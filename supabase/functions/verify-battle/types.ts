@@ -1,0 +1,145 @@
+export type Element = 'water' | 'fire' | 'lightning'
+export type Rarity = 'white' | 'green' | 'blue' | 'purple' | 'orange'
+/** 6 lớp tem như game gốc: Người – Tanker – Quỷ – Thần – Hồi sức – Nguyên liệu. */
+export type Role = 'human' | 'tanker' | 'demon' | 'god' | 'healer' | 'material'
+export type SkillEffect = 'damage' | 'heal' | 'shield' | 'stun' | 'burn' | 'drain'
+export type Grade = 1 | 2 | 3
+
+export interface StampDef {
+  key: string
+  name: string
+  element: Element
+  role: Role
+  rarity: Rarity
+  /** Art mẫu tự tạo: emoji + gradient. Sau này thay bằng ảnh trong trường `art` này. */
+  emoji: string
+  gradient: string
+  /** Đường dẫn ảnh mẫu trong `public/placeholders/`. Không có thì dùng emoji. */
+  art?: string
+  hp: number
+  atk: number
+  def: number
+  spd: number
+  skillName: string
+  skillDesc: string
+  skillEffect: SkillEffect
+  /** Hệ số sát thương / hồi máu của kỹ năng so với ATK. */
+  skillMult: number
+  /** Dạng tiến hóa: kỹ năng mới + emoji mới (đổi hình). Chỉ dùng khi đã tiến hóa. */
+  evolvedSkillName?: string
+  evolvedSkillDesc?: string
+  evolvedSkillEffect?: SkillEffect
+  evolvedSkillMult?: number
+  evolvedEmoji?: string
+}
+
+export type Collection = Record<string, number>
+export const collKey = (key: string, grade: Grade) => `${key}|${grade}`
+
+export interface TeamSlot {
+  key: string
+  grade: Grade
+}
+
+/** Đá nguyên liệu cường hóa / tiến hóa, theo hệ + đá hỗn mang. */
+export interface Materials { water: number; fire: number; lightning: number; chaos: number }
+
+export type BuildingKey = 'tower' | 'mine' | 'camp'
+export interface BuildingState { level: number; lastCollected: number }
+export interface CampState { tower: BuildingState; mine: BuildingState; camp: BuildingState }
+
+export interface GameState {
+  version: number
+  coins: number
+  gems: number
+  collection: Collection
+  /** Đội 5 tem, đánh tuần tự: hết máu thì tem tiếp theo trong đội ra trận. */
+  team: (TeamSlot | null)[]
+  /** Tem thủ lĩnh: buff cả đội cùng hệ trong trận. */
+  leader: TeamSlot | null
+  /** Cấp cường hóa theo từng tem+bậc: collKey -> 0..10. */
+  enhance: Record<string, number>
+  /** Đã tiến hóa theo từng tem+bậc: collKey -> true. */
+  evolved: Record<string, boolean>
+  materials: Materials
+  /** Quân trại: 3 công trình tích tài nguyên theo thời gian. */
+  camp: CampState
+  /** Điểm danh vọng đấu trường giả lập. Đủ 100 mở Tử Thần Trận (màn 8). */
+  honour: number
+  /** Các mốc danh vọng đã nhận thưởng. */
+  honourRewards: number[]
+  /** Bộ tem Thủ: đội phòng thủ cho đấu trường (người khác đánh vào). */
+  defenseTeam: (TeamSlot | null)[]
+  /** Ngày đã nhận rương hằng ngày. */
+  dailyChestDate: string | null
+  /** Số gói tem đã mở liên tiếp không ra tem Tím/Cam (bảo hiểm pity). */
+  pity: number
+  packsOpened: number
+  /** Tem do người chơi tự tạo. */
+  customStamps: StampDef[]
+  muted: boolean
+  /** Ngày (YYYY-MM-DD) đã nhận thưởng sự kiện Chinh Phạt Siêu Siêu Hiếm, 1 lần/ngày. */
+  eventClearedDate: string | null
+  /** Tuần hiện tại của nhiệm vụ tuần: ngày thứ Hai (YYYY-MM-DD) đầu tuần. */
+  weeklyId: string | null
+  /** Tiến trình nhiệm vụ tuần: id nhiệm vụ -> số lần đã làm trong tuần. */
+  weeklyProgress: Record<string, number>
+  /** Id nhiệm vụ tuần đã nhận thưởng trong tuần này. */
+  weeklyClaimed: string[]
+  /** Id thành tích đã nhận thưởng. */
+  achievementClaimed: string[]
+  unlockedStage: number
+  clearedStage: number
+  wins: number
+  losses: number
+  toast: string
+}
+
+/** Nhân vật đang đánh của một bên: tem còn sống đầu tiên trong danh sách. */
+export function activeUnit(units: BattleUnit[], side: BattleUnit['side']): BattleUnit | undefined {
+  return units.find((u) => u.side === side && u.hp > 0)
+}
+
+/* ---------- Battle ---------- */
+
+export interface BattleUnit {
+  uid: string
+  side: 'player' | 'enemy'
+  key: string
+  grade: Grade
+  name: string
+  element: Element
+  role: Role
+  emoji: string
+  gradient: string
+  art?: string
+  rarity: Rarity
+  skillName: string
+  skillDesc: string
+  skillEffect: SkillEffect
+  skillMult: number
+  evolvedEmoji?: string
+  enhanceLevel: number
+  evolved: boolean
+  isLeader: boolean
+  isBoss: boolean
+  maxHp: number
+  hp: number
+  atk: number
+  def: number
+  spd: number
+  energy: number
+  shield: number
+  stun: boolean
+  burn: number
+  acted: boolean
+}
+
+export interface BattleEvent {
+  kind: 'attack' | 'skill' | 'heal' | 'shield' | 'stun' | 'burn' | 'ko' | 'info'
+  actorUid: string
+  targetUid: string | null
+  amount: number
+  text: string
+  element: Element
+}

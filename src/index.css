@@ -1,0 +1,86 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+html, body, #root { height: 100%; }
+body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #050310; overflow: hidden; }
+@keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+.shake { animation: shake .45s ease-in-out; }
+@keyframes lunge { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(10px) scale(1.06); } 100% { transform: translateY(0) scale(1); } }
+.lunge { animation: lunge .45s ease-out; }
+@keyframes burstPop { 0% { transform: scale(.4); opacity: 0; } 30% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+.burst { animation: burstPop .35s ease-out; }
+@keyframes floatUp { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-34px); opacity: 0; } }
+.float-up { animation: floatUp .9s ease-out forwards; }
+@keyframes glowPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(250,204,21,.55); } 50% { box-shadow: 0 0 0 6px rgba(250,204,21,0); } }
+.turn-glow { animation: glowPulse 1.2s infinite; }
+.scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: rgba(255,255,255,.35); border-radius: 999px; }
+/* Viền răng cưa kiểu tem thư: đường đứt nét trắng mờ bên trong viền màu. */
+.stamp-perf { border-radius: 6px; box-shadow: 0 8px 20px rgba(0,0,0,.45); }
+.stamp-perf::after { content: ''; position: absolute; inset: 4px; border: 1.5px dashed rgba(255,255,255,.35); border-radius: 4px; pointer-events: none; }
+/* Nền chung: bầu trời đêm có sao + sương tím, để thẻ và bản đồ nổi lên. */
+.app-bg {
+  background-color: #050310;
+  background-image:
+    radial-gradient(rgba(255,255,255,.4) 1px, transparent 1.6px),
+    radial-gradient(rgba(255,255,255,.25) 1.2px, transparent 1.8px),
+    radial-gradient(ellipse at 15% -10%, rgba(124,58,237,.55), transparent 55%),
+    radial-gradient(ellipse at 90% 0%, rgba(29,78,216,.45), transparent 50%),
+    radial-gradient(ellipse at 50% 115%, rgba(212,175,55,.22), transparent 55%);
+  background-size: 72px 72px, 110px 110px, auto, auto, auto;
+}
+/* Nền cảnh riêng từng trang (v19): ảnh phủ kín + lớp tối mờ để chữ đọc rõ. */
+.scene-bg { position: absolute; inset: 0; background-size: cover; background-position: center; pointer-events: none; }
+.scene-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,3,16,.55) 0%, rgba(5,3,16,.32) 45%, rgba(5,3,16,.72) 100%); }
+/* Phong cách phù thủy: chữ tựa serif + khung viền vàng + panel tím đen. */
+.wizard-title { font-family: Georgia, 'Times New Roman', serif; letter-spacing: .02em; }
+.gold-frame { border: 2px solid rgba(212,175,55,.85); box-shadow: 0 0 0 1px rgba(124,90,16,.6), 0 0 24px rgba(212,175,55,.18), inset 0 0 24px rgba(124,58,237,.15); }
+.panel-magic { background: linear-gradient(160deg, rgba(30,16,66,.92), rgba(10,6,32,.94)); }
+/* Hiệu ứng foil lấp lánh cho thẻ SSR/UR (v20). */
+.card-foil { position: absolute; inset: 0; z-index: 5; pointer-events: none; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.28) 46%, rgba(250,204,21,.35) 50%, rgba(255,255,255,.28) 54%, transparent 70%); background-size: 250% 100%; animation: foilSweep 3.2s ease-in-out infinite; }
+@keyframes foilSweep { 0%, 100% { background-position: 120% 0; } 50% { background-position: -20% 0; } }
+/* Modal v20: xuất hiện nảy nhẹ. */
+@keyframes modalPop { 0% { transform: scale(.92) translateY(10px); opacity: 0; } 100% { transform: scale(1) translateY(0); opacity: 1; } }
+.modal-pop { animation: modalPop .22s ease-out; }
+/* Sân chiến đấu: ảnh hòn đảo bay lấy từ game Vườn Nhà Bé (bg-island.webp).
+   Ảnh đặt bằng inline style trong App.tsx để Vite đóng gói đúng đường dẫn. */
+.battle-field { background-color: #7ecbf2; }
+.battle-field::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,.12) 0%, transparent 32%, rgba(0,0,0,.10) 100%); pointer-events: none; }
+@keyframes cloudDrift { 0%,100% { transform: translateX(0); } 50% { transform: translateX(12px); } }
+.cloud-drift { animation: cloudDrift 6s ease-in-out infinite; }
+@keyframes twinkle { 0%,100% { opacity: .35; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
+.twinkle { animation: twinkle 2.6s ease-in-out infinite; }
+/* Bản đồ màn chơi kiểu ảnh map: đảo xanh trên nền biển đêm, đường mòn chấm. */
+.world-map {
+  background:
+    radial-gradient(circle at 88% 8%, #fff7b0 0 22px, rgba(255,233,122,.4) 23px 48px, transparent 49px),
+    radial-gradient(ellipse 46% 16% at 50% 0%, rgba(255,255,255,.22), transparent 70%),
+    radial-gradient(ellipse 72% 58% at 42% 52%, #3f9b3a 0%, #2f7d2e 55%, #256b26 78%, transparent 79%),
+    radial-gradient(ellipse 34% 30% at 84% 62%, #e2572b 0%, #b23c17 45%, #7c2a10 72%, transparent 73%),
+    radial-gradient(ellipse 30% 24% at 16% 22%, #4a7d46 0%, transparent 70%),
+    linear-gradient(180deg, #1b2a6b 0%, #27408f 38%, #2f6ea8 68%, #3a8ab8 100%);
+}
+.world-map::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.5) 1.5px, transparent 2px); background-size: 34px 34px; opacity: .35; pointer-events: none; }
+@keyframes nodePulse { 0%,100% { box-shadow: 0 0 0 0 rgba(250,204,21,.6); } 50% { box-shadow: 0 0 0 9px rgba(250,204,21,0); } }
+.map-node-current { animation: nodePulse 1.4s infinite; }
+@keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.floaty { animation: floaty 2.4s ease-in-out infinite; }
+/* --- Animation tung skill: không dùng thêm thư viện, chỉ CSS + state React --- */
+@keyframes skillBannerIn { 0% { transform: scale(.5) rotate(-3deg); opacity: 0; } 18% { transform: scale(1.12) rotate(1deg); opacity: 1; } 30% { transform: scale(1); } 78% { opacity: 1; } 100% { transform: scale(1.02); opacity: 0; } }
+.skill-banner { animation: skillBannerIn 1.15s ease-out forwards; }
+@keyframes skillFlash { 0% { opacity: 0; } 12% { opacity: .85; } 100% { opacity: 0; } }
+.skill-flash { animation: skillFlash 1.15s ease-out forwards; }
+@keyframes skillShake { 0%,100% { transform: translate(0,0); } 15% { transform: translate(-7px,3px); } 30% { transform: translate(7px,-3px); } 45% { transform: translate(-5px,-2px); } 60% { transform: translate(5px,2px); } 75% { transform: translate(-3px,1px); } }
+.skill-shake { animation: skillShake .55s ease-in-out; }
+@keyframes particleFly { 0% { transform: translate(0,0) scale(.6) rotate(0deg); opacity: 0; } 18% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1.25) rotate(140deg); opacity: 0; } }
+.skill-particle { animation: particleFly 1s ease-out forwards; }
+@keyframes ringBurst { 0% { transform: translate(-50%,-50%) scale(.3); opacity: .9; } 100% { transform: translate(-50%,-50%) scale(2.4); opacity: 0; } }
+.skill-ring { animation: ringBurst .8s ease-out forwards; }
+@keyframes chargeGlow { 0%,100% { box-shadow: 0 0 0 0 rgba(250,204,21,.7), 0 0 18px rgba(250,204,21,.6); } 50% { box-shadow: 0 0 0 5px rgba(250,204,21,0), 0 0 30px rgba(250,204,21,.9); } }
+.skill-ready { animation: chargeGlow 1s infinite; }
+/* Aura theo hệ phía sau nhân vật trong trận, kiểu nền tối phát sáng trong ảnh mẫu. */
+.unit-aura { filter: blur(2px); }
+/* Bảng tên + thanh HP kiểu ảnh chiến đấu mẫu: bảng xiên 2 đầu, viền tối, thanh HP có số. */
+.hp-plate { clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%); box-shadow: 0 4px 0 rgba(0,0,0,.35); }
+.hp-bar-track { clip-path: polygon(0 0, 100% 0, 97% 100%, 3% 100%); }
+.hp-bar-fill { transition: width .45s ease-out; }
