@@ -1,18 +1,20 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { RARITY_BORDER } from '../data/stamps'
 import type { Rarity } from '../game/types'
+import { borderClassName, resolveCardFx, type CardFx } from './cardFx'
 
 /**
- * Khung ngoài cho thẻ tem (v23, port từ mẫu App.sample.tsx + nâng cấp):
- * viền conic XOAY quanh thẻ, càng VIP càng rực + xoay càng nhanh —
- * class `nft-slot--*` đặt theo rarity, màu/glow/tốc độ trong nft-theme.css:
- * N (white) xám tĩnh · R (green) cyan→lam 10s · SR (blue) tím→cyan 8s ·
- * SSR (purple) magenta→vàng→tím 6s · UR (orange) cầu vồng 4s + glow mạnh.
- * `--rc` giữ cho quầng sáng ::before của mẫu. Không đụng tới bên trong StampCard.
+ * Khung ngoài cho thẻ tem (v23: viền conic xoay theo bậc; v24: viền theo
+ * registry cardFx — class `cfx-b-*` do prop fx quyết định, mặc định theo
+ * bậc: N trơn · R sao chổi · SR xoay · SSR xoay · UR aurora).
+ * `--rc` giữ cho quầng sáng cũ (nếu CSS nào còn dùng). Không đụng tới
+ * bên trong StampCard. Truyền `fx` để custom 1 thẻ riêng; không truyền
+ * thì lấy default theo bậc.
  */
-export function NftSlot({ rarity, children }: { rarity: Rarity; children: ReactNode }) {
+export function NftSlot({ rarity, fx, children }: { rarity: Rarity; fx?: Partial<CardFx>; children: ReactNode }) {
+  const resolved = resolveCardFx(rarity, fx)
   return (
-    <div className={`nft-slot nft-slot--${rarity}`} style={{ '--rc': RARITY_BORDER[rarity] } as CSSProperties}>
+    <div className={`nft-slot nft-slot--${rarity} ${borderClassName(resolved)}`} style={{ '--rc': RARITY_BORDER[rarity] } as CSSProperties}>
       {children}
     </div>
   )

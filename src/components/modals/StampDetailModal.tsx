@@ -2,6 +2,7 @@ import { ELEMENT_ICON, ELEMENT_LABEL, CLASS_DESC, RANK_LABEL, RARITY_BORDER, RAR
 import type { Grade, StampDef } from '../../game/types'
 import type { CSSProperties } from 'react'
 import { X } from 'lucide-react'
+import { CardArtSwap, getCardFaces, resolveCardFx } from '../cardFx'
 
 /** Modal chi tiết tem (v20): bấm vào thẻ bất kỳ để mở — đầy đủ chỉ số, kỹ năng, lớp. */
 export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isLeader, onClose }: {
@@ -15,6 +16,11 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
   const skillDesc = evolved && def.evolvedSkillDesc ? def.evolvedSkillDesc : def.skillDesc
   const skillMult = evolved && def.evolvedSkillMult ? def.evolvedSkillMult : def.skillMult
   const portraitEmoji = evolved && def.evolvedEmoji ? def.evolvedEmoji : def.emoji
+  // Đổi ảnh (v24): chỉ SSR mới đổi mặt (UR không đổi) — dùng chung registry
+  // với StampCard để modal và thẻ luôn cùng 1 hiệu ứng.
+  const detailFx = resolveCardFx(def.rarity)
+  const detailFaces = getCardFaces(def, evolved)
+  const detailSwapOn = detailFx.swap !== 'none' && detailFaces.length > 1
   const effectLabel = { damage: 'Sát thương', heal: 'Hồi máu', shield: 'Khiên', stun: 'Choáng', burn: 'Đốt', drain: 'Hút máu' }[def.skillEffect]
   const rows = [
     { label: 'Công', icon: '⚔️', value: atk, max: 120 },
@@ -28,7 +34,9 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
         <div className="flex items-start justify-between">
           <div className="flex gap-3">
             <div className={`nft-portrait relative h-28 w-28 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br ${def.gradient} shadow-lg`} style={{ border: `3px solid ${RARITY_BORDER[def.rarity]}`, '--c': RARITY_BORDER[def.rarity] } as CSSProperties}>
-              {def.art ? <img src={def.art} alt={def.name} className="h-full w-full object-cover object-top" style={evolved ? { filter: 'saturate(1.5) brightness(1.08)' } : undefined} /> : <div className="flex h-full items-center justify-center text-6xl">{portraitEmoji}</div>}
+              {detailSwapOn ? (
+                <CardArtSwap faces={detailFaces} style={detailFx.swap} emojiClassName="text-6xl" />
+              ) : def.art ? <img src={def.art} alt={def.name} className="h-full w-full object-cover object-top" style={evolved ? { filter: 'saturate(1.5) brightness(1.08)' } : undefined} /> : <div className="flex h-full items-center justify-center text-6xl">{portraitEmoji}</div>}
             </div>
             <div className="min-w-0">
               <p className="text-lg font-black leading-tight">{isLeader ? '👑 ' : ''}{evolved ? '✦ ' : ''}{def.name}{enhanceLevel > 0 ? ` +${enhanceLevel}` : ''}</p>

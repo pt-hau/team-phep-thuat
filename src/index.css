@@ -96,13 +96,8 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
   padding: .55rem .8rem; font-weight: 700; font-size: .9rem; color: #fff; outline: none; width: 100%; }
 .nft-input:focus { border-color: rgba(167,139,250,.7); box-shadow: 0 0 0 3px rgba(139,92,246,.25); }
 .nft-input::placeholder { color: rgba(255,255,255,.4); font-weight: 500; }
-/* Hiệu ứng foil lấp lánh cho thẻ SSR/UR (v20) + holo xoay cho UR (v22). */
-.card-foil { position: absolute; inset: 0; z-index: 5; pointer-events: none; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.32) 46%, rgba(250,204,21,.45) 50%, rgba(255,255,255,.32) 54%, transparent 70%); background-size: 250% 100%; animation: foilSweep 3.2s ease-in-out infinite; }
-@keyframes foilSweep { 0%, 100% { background-position: 120% 0; } 50% { background-position: -20% 0; } }
-@keyframes holoSpin { to { transform: rotate(360deg); } }
-.card-holo { position: absolute; inset: -60%; z-index: 6; pointer-events: none; opacity: .55; mix-blend-mode: screen;
-  background: conic-gradient(from 0deg, transparent 0deg, rgba(255,215,0,.4) 60deg, rgba(255,255,255,.35) 120deg, rgba(217,70,239,.35) 200deg, transparent 300deg);
-  animation: holoSpin 4.5s linear infinite; }
+/* Hiệu ứng foil/holo cũ cho thẻ SSR/UR (v20/v22) — đã thay bằng registry
+   cardFx v24 (class cfx-g-* trong src/card-fx.css), xóa để khỏi chết. */
 /* Modal v20: xuất hiện nảy nhẹ. */
 @keyframes modalPop { 0% { transform: scale(.92) translateY(10px); opacity: 0; } 100% { transform: scale(1) translateY(0); opacity: 1; } }
 .modal-pop { animation: modalPop .22s ease-out; }

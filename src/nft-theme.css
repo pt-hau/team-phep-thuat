@@ -243,39 +243,20 @@
 .nft-root .nft-grid button:not([data-testid="card"]) { font-size: 11px; line-height: 1.15; }
 .nft-root .nft-grid p { font-size: 11px; }
 
-/* ---------- Lưới thẻ nhỏ + khung NFT VIỀN XOAY theo bậc (v23) ----------
-   Kỹ thuật: @property --nft-a + conic-gradient border-box (như .panel-magic
-   của mẫu). Càng VIP viền càng rực + xoay càng nhanh — N xám tĩnh ·
-   R cyan→lam 10s · SR tím→cyan 8s · SSR magenta→vàng→tím 6s ·
-   UR cầu vồng đủ màu 4s + glow mạnh (foil/holo sẵn có trong StampCard
-   giữ nguyên). Tắt xoay khi prefers-reduced-motion (xem cuối file). */
+/* ---------- Lưới thẻ nhỏ + khung NFT (v23, viền/gloss chuyển sang card-fx.css) ----------
+   Khung .nft-slot chỉ giữ vị trí/zoom/hover-nghiêng. Viền quanh thẻ
+   (class cfx-b-*) + màu/tốc độ/glow theo bậc (.nft-slot--*) + tráng gương
+   (cũ: ::after hover-only) đều nằm trong src/card-fx.css theo registry
+   cardFx.tsx — viền vẽ bằng background border-box với biến --cfx-ring. */
 .nft-root .nft-slot {
   position: relative; isolation: isolate; border-radius: 12px; zoom: var(--nft-card-zoom);
   border: 2px solid transparent;
-  background: linear-gradient(180deg, #1d1038, #0b0618) padding-box, var(--nft-ring, linear-gradient(135deg, #cbd5e1, #64748b)) border-box;
+  background: linear-gradient(180deg, #1d1038, #0b0618) padding-box, var(--cfx-ring, linear-gradient(135deg, #cbd5e1, #64748b)) border-box;
   transition: transform .28s cubic-bezier(.2, .8, .2, 1), filter .28s;
 }
-.nft-root .nft-slot::before {
-  all: unset; content: ''; position: absolute; inset: -2px; z-index: -1; border-radius: 14px; pointer-events: none;
-  background: linear-gradient(135deg, var(--rc, #a855f7), transparent 45%, var(--rc, #a855f7) 95%);
-  box-shadow: 0 0 20px -2px var(--rc, #a855f7); opacity: .55; transition: opacity .25s;
-}
-.nft-root .nft-slot::after {
-  all: unset; content: ''; position: absolute; inset: 0; z-index: 2; border-radius: 12px; pointer-events: none; opacity: 0; transition: opacity .25s;
-  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .5) 44%, rgba(255, 60, 172, .45) 50%, rgba(34, 211, 238, .45) 56%, transparent 70%);
-  background-size: 260% 100%; mix-blend-mode: color-dodge;
-}
 .nft-root .nft-slot:hover { transform: perspective(700px) rotateX(3deg) rotateY(-4deg) translateY(-3px) scale(1.04); z-index: 5; }
-.nft-root .nft-slot:hover::before { opacity: 1; }
-.nft-root .nft-slot:hover::after { opacity: 1; animation: nft-foil 1.4s linear infinite; }
 .nft-root .nft-reveal { perspective: 700px; }
 .nft-root .nft-reveal .nft-slot { zoom: 1; }
-/* Viền xoay theo bậc — class nft-slot--* do component NftSlot đặt theo rarity. */
-.nft-root .nft-slot--white { --nft-ring: linear-gradient(135deg, #cbd5e1, #94a3b8 55%, #64748b); }
-.nft-root .nft-slot--green { --nft-ring: conic-gradient(from var(--nft-a), #22d3ee, #3b82f6, #22c55e, #22d3ee); animation: nft-spin 10s linear infinite; box-shadow: 0 0 12px -2px rgba(34, 211, 238, .45); }
-.nft-root .nft-slot--blue { --nft-ring: conic-gradient(from var(--nft-a), #a855f7, #22d3ee, #3b82f6, #a855f7); animation: nft-spin 8s linear infinite; box-shadow: 0 0 16px -2px rgba(168, 85, 247, .55); }
-.nft-root .nft-slot--purple { --nft-ring: conic-gradient(from var(--nft-a), #ff3cac, #fbbf24, #a855f7, #ff3cac); animation: nft-spin 6s linear infinite; box-shadow: 0 0 20px -2px rgba(255, 60, 172, .6); }
-.nft-root .nft-slot--orange { --nft-ring: conic-gradient(from var(--nft-a), #22d3ee, #a855f7, #ff3cac, #fbbf24, #22d3ee); animation: nft-spin 4s linear infinite; box-shadow: 0 0 24px -2px rgba(255, 60, 172, .7), 0 0 32px -6px rgba(251, 191, 36, .55); }
 
 /* ---------- Trận đánh ---------- */
 .nft-root .nft-field {
@@ -425,6 +406,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .app-bg .nft-aurora::before, .app-bg .nft-aurora::after, .app-bg .nft-grid-floor, .nft-root .nft-field-fx::after,
-  .nft-root section.nft-panel, .nft-root .nft-glitch, .nft-root .nft-vs,
-  .nft-root .nft-slot--green, .nft-root .nft-slot--blue, .nft-root .nft-slot--purple, .nft-root .nft-slot--orange { animation: none; }
+  .nft-root section.nft-panel, .nft-root .nft-glitch, .nft-root .nft-vs { animation: none; }
+  /* viền/gloss/đổi ảnh thẻ tắt trong card-fx.css (xem file đó). */
 }
