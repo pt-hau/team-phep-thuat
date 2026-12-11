@@ -2,7 +2,7 @@ import { ELEMENT_ICON, ELEMENT_LABEL, CLASS_DESC, RANK_LABEL, RARITY_BORDER, RAR
 import type { Grade, StampDef } from '../../game/types'
 import type { CSSProperties } from 'react'
 import { X } from 'lucide-react'
-import { CardArtSwap, getCardFaces, resolveCardFx } from '../cardFx'
+import { CardArtSwap, getCardFaces, rankBadgeClassName, resolveCardFx } from '../cardFx'
 
 /** Modal chi tiết tem (v20): bấm vào thẻ bất kỳ để mở — đầy đủ chỉ số, kỹ năng, lớp. */
 export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isLeader, onClose }: {
@@ -41,7 +41,7 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
             <div className="min-w-0">
               <p className="text-lg font-black leading-tight">{isLeader ? '👑 ' : ''}{evolved ? '✦ ' : ''}{def.name}{enhanceLevel > 0 ? ` +${enhanceLevel}` : ''}</p>
               <p className="mt-1 flex flex-wrap items-center gap-1.5">
-                <span className="rounded bg-amber-300 px-1.5 py-0.5 text-[11px] font-black text-slate-900">{RANK_LABEL[def.rarity]}</span>
+                <span className={`rounded px-1.5 py-0.5 text-[11px] font-black ${rankBadgeClassName(def.rarity)}`}>{RANK_LABEL[def.rarity]}</span>
                 <span className="text-sm font-black text-yellow-200">{gradeStars(grade)}</span>
                 <span className="text-xs text-white/60">Bậc {grade}</span>
               </p>

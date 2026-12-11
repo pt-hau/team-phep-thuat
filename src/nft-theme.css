@@ -12,7 +12,8 @@
      `.nft-scan` hạ từ z 60 xuống 52, render làm sibling ở root — trên nội
      dung (40) / header (45) / banner skill (50), dưới modal (55) / toast (60).
    - `.panel-magic` của mẫu đã chết ở v22 → port viền conic xoay + 2 góc HUD
-     sang `.nft-panel`; viền thẻ xoay theo bậc ở `.nft-slot--*` (xem dưới).
+     sang `.nft-panel`; viền thẻ 2 vệt chạy theo bậc ở `.nft-slot--*` (v30,
+     xem src/card-fx.css — bỏ viền conic xoay vì gây lag).
    Muốn chỉnh nhanh: sửa các biến ở :root ngay bên dưới.
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,600;1,700&display=swap');
@@ -65,7 +66,8 @@
     repeating-linear-gradient(0deg, rgba(34, 211, 238, .35) 0 1px, transparent 1px 56px);
   transform: perspective(380px) rotateX(62deg); transform-origin: 50% 100%;
   mask-image: linear-gradient(0deg, #000 10%, transparent 90%);
-  animation: nft-gridmove 3.2s linear infinite;
+  /* v30: bỏ animation nft-gridmove (background-position = repaint 1 lớp lớn
+     mỗi khung hình). Lưới sàn giữ tĩnh — vẫn là sàn lưới phối cảnh. */
 }
 /* v23: BỎ rule làm tối/mờ/đổi màu .scene-bg của mẫu — ảnh nền cảnh đã duyệt, giữ nguyên. */
 .app-bg .nft-veil {
@@ -118,8 +120,11 @@
     linear-gradient(165deg, rgba(28, 13, 56, .94), rgba(9, 5, 26, .96)) padding-box,
     conic-gradient(from var(--nft-a), #fb7185, #f43f5e, #a855f7, #fb7185) border-box;
 }
-.nft-root section.nft-panel { animation: nft-spin 14s linear infinite; }
-.nft-root .nft-panel:is(:hover, :focus-visible) { animation: nft-spin 4s linear infinite; }
+/* v30: bỏ vòng xoay conic trên panel — cả xoay vô hạn lẫn xoay khi hover.
+   Viền conic tĩnh giữ nguyên (nhìn vẫn đẹp). Lý do: rule hover chạy GẦN
+   NHƯ LIÊN TỤC ngoài đời thật (trang Bộ tem/đấu trường có section panel
+   phủ gần hết trang nên chuột lúc nào cũng đang hover panel) → repaint
+   viền conic + backdrop-filter blur mỗi khung hình cho cả trang = lag. */
 .nft-root .nft-panel::after {
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background:
@@ -212,12 +217,10 @@
 
 .nft-root span[class~="bg-violet-600"] { background: radial-gradient(circle at 30% 25%, #c084fc, #6d28d9 60%, #2e1065); box-shadow: 0 0 14px -2px #a855f7; }
 
-/* thẻ rank (S/A/B…): nhãn hologram vát chéo */
-.nft-root span[class~="bg-amber-300"], .nft-root span[class~="bg-violet-400"] {
-  background: var(--nft-holo); background-size: 220% 100%; animation: nft-foil 4s linear infinite;
-  color: #12061f; border-radius: 4px; transform: skewX(-10deg); letter-spacing: .06em;
-  box-shadow: 0 0 10px -2px rgba(255, 60, 172, .7);
-}
+/* v30: BỎ hiệu ứng foil xoay (nft-foil, background-position) trên span
+   bg-amber-300/bg-violet-400 — đó chính là nhãn bậc (và vài chip nhỏ):
+   bậc thường phải ĐƠN SẮC, VIP mới gradient (xem .rank-badge--* trong
+   card-fx.css); foil chạy vô hạn trên mọi badge cũng là 1 nguồn lag. */
 .nft-root span[class~="bg-amber-400"][class~="text-slate-900"] { background: linear-gradient(120deg, #fde68a, #fbbf24, #f9a8d4); }
 
 /* ---------- Ô nhập liệu ---------- */
@@ -248,13 +251,15 @@
    (class cfx-b-*) + màu/tốc độ/glow theo bậc (.nft-slot--*) + tráng gương
    (cũ: ::after hover-only) đều nằm trong src/card-fx.css theo registry
    cardFx.tsx — viền vẽ bằng background border-box với biến --cfx-ring. */
+/* v30: bỏ hover phóng to/nghiêng cả thẻ (scale 1.04) — hover chỉ nghiêng
+   nhẹ CHÂN DUNG (.stamp-portrait trong card-fx.css), kích thước thẻ
+   không đổi. Slot giữ transition cho filter (tráng gương sáng lên khi hover). */
 .nft-root .nft-slot {
   position: relative; isolation: isolate; border-radius: 12px; zoom: var(--nft-card-zoom);
   border: 4px solid transparent;
   background: linear-gradient(180deg, #1d1038, #0b0618) padding-box, var(--cfx-ring, linear-gradient(135deg, #cbd5e1, #64748b)) border-box;
-  transition: transform .28s cubic-bezier(.2, .8, .2, 1), filter .28s;
+  transition: filter .28s;
 }
-.nft-root .nft-slot:hover { transform: perspective(700px) rotateX(3deg) rotateY(-4deg) translateY(-3px) scale(1.04); z-index: 5; }
 .nft-root .nft-reveal { perspective: 700px; }
 .nft-root .nft-reveal .nft-slot { zoom: 1; }
 

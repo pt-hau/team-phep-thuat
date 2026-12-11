@@ -589,7 +589,7 @@ export default function App() {
   }
 
   return (
-    <FallingParticles images={SNOW_IMAGES} count={120} direction="down-sway" speed={[0.5, 1.5]} size={[14, 28]} zIndex={[0, 100]}>
+    <FallingParticles images={SNOW_IMAGES} count={70} direction="down-sway" speed={[0.5, 1.5]} size={[14, 28]} zIndex={[0, 100]}>
       <div className="nft-root relative flex h-[100dvh] flex-col overflow-hidden text-white">
       {/* Lop nen o z -20/-15: thap hon hat tuyet z am de hat sau noi dung van thay duoc. */}
       <div className="app-bg absolute inset-0" style={{ zIndex: -20 }} aria-hidden>

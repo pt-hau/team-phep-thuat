@@ -1,5 +1,6 @@
 import { StampCard } from '../StampCard'
 import { NftSlot } from '../NftSlot'
+import { rankBadgeClassName } from '../cardFx'
 import { Filter } from './Filter'
 import { ELEMENT_ICON, ELEMENT_LABEL, MATERIAL_STAMPS, RANK_LABEL, RANK_NAME, RARITY_LABEL, RARITY_ORDER, matKey } from '../../data/stamps'
 import type { Element, GameState, Grade, StampDef } from '../../game/types'
@@ -26,7 +27,7 @@ export function CollectionPage({ state, allStamps, elementFilter, onFilterChange
         return (
           <section key={rarity} className="mb-5" data-testid={`rank-section-${rarity}`}>
             <div className="mb-2 flex items-center gap-2">
-              <span className="rounded bg-amber-300 px-2 py-0.5 text-sm font-black text-slate-900">{RANK_LABEL[rarity]}</span>
+              <span className={`rounded px-2 py-0.5 text-sm font-black ${rankBadgeClassName(rarity)}`}>{RANK_LABEL[rarity]}</span>
               <h2 className="font-black">Cấp {RARITY_LABEL[rarity]} · {RANK_NAME[rarity]}</h2>
               <span className="text-xs text-white/60">{ownedCount} tem đang có · {defs.length} loại tem</span>
               <span className="h-px flex-1 bg-white/15" />

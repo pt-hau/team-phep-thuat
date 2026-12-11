@@ -1,10 +1,13 @@
 import type { StampDef, Rarity } from '../game/types'
 
 /* ============================================================================
-   REGISTRY HIỆU ỨNG THẺ — v24 (đọc file này trước khi custom từng thẻ)
+   REGISTRY HIỆU ỨNG THẺ — v24 (đọc file này trước khi custom từng thẻ),
+   viết lại v30: bỏ viền xoay conic-gradient (repaint mỗi khung hình gây
+   lag) → viền = 2 vệt sáng song song chạy quanh chu vi thẻ bằng
+   offset-path + transform (GPU), tráng gương cũng chuyển sang transform.
    ----------------------------------------------------------------------------
    Mỗi thẻ có 3 lớp hiệu ứng độc lập, chọn theo TÊN (không cần đụng CSS):
-     fx = { border: 'spin', gloss: 'holo', swap: 'crossfade' }
+     fx = { border: 'dual', gloss: 'holo', swap: 'crossfade' }
    Gắn vào thẻ qua prop `fx` của <NftSlot> (viền) và <StampCard> (tráng gương
    + đổi ảnh) — truyền cùng 1 object cho cả 2 chỗ. Không truyền fx thì lấy
    mặc định theo bậc (DEFAULT_CARD_FX bên dưới), nên mọi thẻ cũ vẫn đúng
@@ -12,38 +15,29 @@ import type { StampDef, Rarity } from '../game/types'
 
    --- BẢNG STYLE (tên — trông thế nào — dùng khi nào) ---
    VIỀN (BorderStyle) — chạy trên khung NftSlot, LUÔN BẬT, không cần hover:
-     'none'   — Viền trơn 1 màu theo bậc, không động. Dùng cho N, hoặc khi
-                muốn thẻ yên tĩnh, không gây chú ý.
-     'spin'   — Viền conic xoay đều quanh thẻ (góc --cfx-a quay 360°).
-                Dùng cho SR (xanh dương, 8s) và SSR (tím/vàng, 6s).
-     'comet'  — Viền trơn + 1 vệt sáng trắng ("sao chổi") chạy vòng quanh
-                thẻ. Dùng cho R (xanh lá, 10s): đúng nghĩa "đường viền
-                di chuyển" user mô tả, nhẹ hơn spin.
-     'flow'   — Viền conic đổi hướng qua lại (quay tới rồi quay lui) chậm,
-                mềm như nước chảy. Dùng khi muốn động mà không chóng mặt.
-     'pulse'  — Viền tĩnh + quầng sáng thở (sáng dần rồi mờ dần, ~3s).
-                Dùng cho thẻ cần nổi bật nhưng không xoay.
-     'aurora' — [RIÊNG CHO UR] Viền cầu vồng holo xoay nhanh (4s) + quầng
-                sáng cầu vồng mờ (blur) bao ngoài thẻ, vừa xoay vừa thở.
-                Chỉ UR mới có lớp quầng sáng này — nhìn là biết UR ngay,
-                khác hẳn SSR về LOẠI hiệu ứng chứ không chỉ khác màu.
+     'none' — Viền trơn 1 màu theo bậc, không động. Dùng cho thẻ cần yên tĩnh.
+     'dual' — Viền trơn theo bậc + 2 vệt sáng mỏng (2px) song song chạy dọc
+              quanh chu vi thẻ theo đường bo góc (offset-path inset, 1 vệt
+              đi trước 1 vệt đi sau cách nhau nửa chu vi). Màu/tốc độ theo
+              bậc: N xám chậm (16s), R xanh lá (12s), SR xanh dương (10s),
+              SSR gradient tím→vàng (8s), UR cầu vồng (6s). Mặc định mọi bậc.
    TRÁNG GƯƠNG (GlossStyle) — vệt sáng trên mặt ảnh chân dung, LUÔN BẬT:
-   (mượt = chỉ dùng transform/background-position + opacity, easing nhẹ,
-   chu kỳ CHẬM 6–8 giây theo dặn của user — vệt quét trôi chậm và mềm;
-   hover chỉ tăng độ sáng, không phải điều kiện để hiện)
+   (mượt = chỉ dùng transform + opacity, vệt là 1 dải sáng quét bằng
+   translateX, chu kỳ CHẬM 7 giây theo dặn của user — quét 1 chiều ~3s
+   rồi nghỉ ~4s; hover chỉ tăng độ sáng, không phải điều kiện để hiện)
      'none'       — Không tráng gương. Dùng cho N và R.
-     'sheen'      — Vệt sáng trắng-xám nghiêng quét 1 chiều qua ảnh rồi
+     'sheen'      — Dải sáng trắng-xám nghiêng quét 1 chiều qua ảnh rồi
                     nghỉ ~4s (chu kỳ 7s, ease-in-out), mờ nhạt. Mặc định
                     SR (xám, muted).
-     'sheen-soft' — Không quét: vệt sáng đứng yên, chỉ thở sáng–mờ (5s).
+     'sheen-soft' — Không quét: vệt sáng đứng yên, chỉ thở sáng–mờ (7s).
                     Nhẹ nhất, dùng khi muốn gương mà kín đáo.
-     'holo'       — Vệt cầu vồng (cyan→tím→magenta) quét 1 chiều qua ảnh
+     'holo'       — Dải cầu vồng (cyan→tím→magenta) quét 1 chiều qua ảnh
                     rồi nghỉ ~4s (chu kỳ 7s).
                     Mặc định SSR — rực hơn sheen rõ rệt.
-     'prism'      — [RIÊNG CHO UR] 3 vệt sáng lệch nhau 1 chút (trắng +
+     'prism'      — [RIÊNG CHO UR] 3 dải sáng lệch nhau 1 chút (trắng +
                     cầu vồng + vệt mảnh) quét chồng 1 chiều rồi nghỉ
                     cùng nhau, như lăng kính đổi màu. Khác hẳn 'holo'
-                    (chỉ 1 vệt) về LOẠI hiệu ứng.
+                    (chỉ 1 dải) về LOẠI hiệu ứng.
    ĐỔI ẢNH (SwapStyle) — CHỈ SSR mới có (UR không đổi ảnh, theo spec mới):
    (tem phải có từ 2 mặt trở lên — xem getCardFaces: mặt thường + mặt
    tiến hóa; tem chỉ 1 mặt thì tự giữ tĩnh dù style có đặt)
@@ -54,9 +48,14 @@ import type { StampDef, Rarity } from '../game/types'
                     Dùng khi muốn chuyển ảnh rõ ràng, có hướng.
      'flip'       — Thẻ lật 3D (rotateY) sang mặt 2 rồi lật về. Dùng khi
                     muốn hiệu ứng "lật bài" ấn tượng (nặng nhất).
+
+   NHÃN BẬC (rankBadgeClassName) — v30, đơn sắc cho bậc thường:
+     N xám phẳng · R xanh lá phẳng · SR xanh dương phẳng (không gradient,
+     không glow, không animation); SSR gradient tím→vàng + glow nhẹ;
+     UR gradient cầu vồng + glow mạnh. Dùng ở mọi nơi badge bậc xuất hiện.
    ========================================================================== */
 
-export type BorderStyle = 'none' | 'spin' | 'comet' | 'flow' | 'pulse' | 'aurora'
+export type BorderStyle = 'none' | 'dual'
 export type GlossStyle = 'none' | 'sheen' | 'sheen-soft' | 'holo' | 'prism'
 export type SwapStyle = 'none' | 'crossfade' | 'slide' | 'flip'
 
@@ -67,7 +66,7 @@ export interface CardFx {
 }
 
 /** Tên style viền (để UI chọn sau này, hoặc để kiểm chứng đủ số lượng). */
-export const BORDER_STYLE_NAMES: BorderStyle[] = ['none', 'spin', 'comet', 'flow', 'pulse', 'aurora']
+export const BORDER_STYLE_NAMES: BorderStyle[] = ['none', 'dual']
 /** Tên style tráng gương. */
 export const GLOSS_STYLE_NAMES: GlossStyle[] = ['none', 'sheen', 'sheen-soft', 'holo', 'prism']
 /** Tên style đổi ảnh. */
@@ -75,12 +74,8 @@ export const SWAP_STYLE_NAMES: SwapStyle[] = ['none', 'crossfade', 'slide', 'fli
 
 /** Mô tả 1 dòng mỗi style viền (để user chọn trong UI custom sau này). */
 export const BORDER_STYLE_DESC: Record<BorderStyle, string> = {
-  none: 'Viền trơn 1 màu theo bậc, không động — dùng cho N hoặc thẻ cần yên tĩnh.',
-  spin: 'Viền conic xoay đều quanh thẻ — dùng cho SR (8s) và SSR (6s).',
-  comet: 'Viền trơn + vệt sáng trắng "sao chổi" chạy vòng quanh — dùng cho R (10s).',
-  flow: 'Viền conic đổi hướng qua lại chậm, mềm như nước chảy — động mà không chóng mặt.',
-  pulse: 'Viền tĩnh + quầng sáng thở sáng–mờ (~3s) — nổi bật nhưng không xoay.',
-  aurora: 'RIÊNG UR: viền cầu vồng xoay nhanh + quầng sáng cầu vồng mờ bao ngoài thẻ, vừa xoay vừa thở.',
+  none: 'Viền trơn 1 màu theo bậc, không động — dùng cho thẻ cần yên tĩnh.',
+  dual: 'Viền trơn theo bậc + 2 vệt sáng mỏng song song chạy dọc quanh chu vi thẻ (1 vệt đi trước 1 vệt đi sau, cách nhau nửa chu vi) — mặc định mọi bậc, màu/tốc độ theo bậc.',
 }
 /** Mô tả 1 dòng mỗi style tráng gương. */
 export const GLOSS_STYLE_DESC: Record<GlossStyle, string> = {
@@ -98,19 +93,26 @@ export const SWAP_STYLE_DESC: Record<SwapStyle, string> = {
   flip: 'Thẻ lật 3D (rotateY) sang mặt 2 rồi lật về — hiệu ứng "lật bài", ấn tượng nhất.',
 }
 
-/** Hiệu ứng mặc định theo bậc (user chốt v24, đã sửa theo spec mới):
- *  N (white):   viền trắng trơn, không gương, không đổi ảnh.
- *  R (green):   viền xanh lá + sao chổi chạy quanh, không gương, không đổi ảnh.
- *  SR (blue):   viền xanh dương xoay + gương xám nhạt, không đổi ảnh.
- *  SSR (purple): viền động + gương holo + ĐỔI ẢNH (crossfade).
- *  UR (orange): viền cầu vồng + quầng aurora + gương lăng kính — hiệu ứng
+/** Hiệu ứng mặc định theo bậc (v30: viền 2 vệt chạy quanh cho mọi bậc):
+ *  N (white):   viền xám + 2 vệt xám chạy chậm (16s), không gương, không đổi ảnh.
+ *  R (green):   viền xanh lá + 2 vệt xanh lá (12s), không gương, không đổi ảnh.
+ *  SR (blue):   viền xanh dương + 2 vệt xanh dương (10s) + gương xám nhạt.
+ *  SSR (purple): viền gradient tím→vàng + 2 vệt tím→vàng (8s) + gương holo + ĐỔI ẢNH.
+ *  UR (orange): viền cầu vồng + 2 vệt cầu vồng (6s) + gương lăng kính — hiệu ứng
  *                RIÊNG, khác hẳn SSR về loại (không đổi ảnh). */
 export const DEFAULT_CARD_FX: Record<Rarity, CardFx> = {
-  white: { border: 'none', gloss: 'none', swap: 'none' },
-  green: { border: 'comet', gloss: 'none', swap: 'none' },
-  blue: { border: 'spin', gloss: 'sheen', swap: 'none' },
-  purple: { border: 'spin', gloss: 'holo', swap: 'crossfade' },
-  orange: { border: 'aurora', gloss: 'prism', swap: 'none' },
+  white: { border: 'dual', gloss: 'none', swap: 'none' },
+  green: { border: 'dual', gloss: 'none', swap: 'none' },
+  blue: { border: 'dual', gloss: 'sheen', swap: 'none' },
+  purple: { border: 'dual', gloss: 'holo', swap: 'crossfade' },
+  orange: { border: 'dual', gloss: 'prism', swap: 'none' },
+}
+
+/** Class màu cho nhãn bậc (v30): N/R/SR ĐƠN SẮC (1 màu phẳng, không
+ *  gradient/glow/animation); SSR gradient tím→vàng + glow nhẹ; UR gradient
+ *  cầu vồng + glow mạnh. Chỉ trả về lớp MÀU — kích thước/chữ giữ ở chỗ gọi. */
+export function rankBadgeClassName(rarity: Rarity): string {
+  return `rank-badge--${rarity}`
 }
 
 /** Gộp override (prop fx) lên default theo bậc. Chỉ override key nào có. */
