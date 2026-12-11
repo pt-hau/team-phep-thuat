@@ -12,8 +12,8 @@
      `.nft-scan` hạ từ z 60 xuống 52, render làm sibling ở root — trên nội
      dung (40) / header (45) / banner skill (50), dưới modal (55) / toast (60).
    - `.panel-magic` của mẫu đã chết ở v22 → port viền conic xoay + 2 góc HUD
-     sang `.nft-panel`; viền thẻ 2 vệt chạy theo bậc ở `.nft-slot--*` (v30,
-     xem src/card-fx.css — bỏ viền conic xoay vì gây lag).
+     sang `.nft-panel`; viền thẻ xoay conic theo bậc ở `.nft-slot--*`
+     (v32 khôi phục đúng v29, xem src/card-fx.css).
    Muốn chỉnh nhanh: sửa các biến ở :root ngay bên dưới.
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,600;1,700&display=swap');
@@ -217,10 +217,12 @@
 
 .nft-root span[class~="bg-violet-600"] { background: radial-gradient(circle at 30% 25%, #c084fc, #6d28d9 60%, #2e1065); box-shadow: 0 0 14px -2px #a855f7; }
 
-/* v30: BỎ hiệu ứng foil xoay (nft-foil, background-position) trên span
-   bg-amber-300/bg-violet-400 — đó chính là nhãn bậc (và vài chip nhỏ):
-   bậc thường phải ĐƠN SẮC, VIP mới gradient (xem .rank-badge--* trong
-   card-fx.css); foil chạy vô hạn trên mọi badge cũng là 1 nguồn lag. */
+/* thẻ rank (S/A/B…): nhãn hologram vát chéo — v32 khôi phục đúng v29 */
+.nft-root span[class~="bg-amber-300"], .nft-root span[class~="bg-violet-400"] {
+  background: var(--nft-holo); background-size: 220% 100%; animation: nft-foil 4s linear infinite;
+  color: #12061f; border-radius: 4px; transform: skewX(-10deg); letter-spacing: .06em;
+  box-shadow: 0 0 10px -2px rgba(255, 60, 172, .7);
+}
 .nft-root span[class~="bg-amber-400"][class~="text-slate-900"] { background: linear-gradient(120deg, #fde68a, #fbbf24, #f9a8d4); }
 
 /* ---------- Ô nhập liệu ---------- */
@@ -247,17 +249,17 @@
 .nft-root .nft-grid p { font-size: 11px; }
 
 /* ---------- Lưới thẻ nhỏ + khung NFT (v23, viền/gloss chuyển sang card-fx.css) ----------
-   Khung .nft-slot chỉ giữ vị trí/zoom/hover-nghiêng. Viền quanh thẻ
-   (class cfx-b-*) + màu/tốc độ/glow theo bậc (.nft-slot--*) + tráng gương
-   (cũ: ::after hover-only) đều nằm trong src/card-fx.css theo registry
-   cardFx.tsx — viền vẽ bằng background border-box với biến --cfx-ring. */
+   Khung .nft-slot chỉ giữ vị trí/zoom/hover-nghiêng + nền thẻ. Viền 2 vệt
+   chạy (v33, đúng demo user gửi) vẽ bằng 2 span con trong NftSlot
+   (.cfx-line/.cfx-line-glow trong src/card-fx.css) — slot không còn vẽ
+   viền bằng background border-box nữa. */
 /* v30: bỏ hover phóng to/nghiêng cả thẻ (scale 1.04) — hover chỉ nghiêng
    nhẹ CHÂN DUNG (.stamp-portrait trong card-fx.css), kích thước thẻ
    không đổi. Slot giữ transition cho filter (tráng gương sáng lên khi hover). */
 .nft-root .nft-slot {
   position: relative; isolation: isolate; border-radius: 12px; zoom: var(--nft-card-zoom);
   border: 4px solid transparent;
-  background: linear-gradient(180deg, #1d1038, #0b0618) padding-box, var(--cfx-ring, linear-gradient(135deg, #cbd5e1, #64748b)) border-box;
+  background: linear-gradient(180deg, #1d1038, #0b0618) padding-box;
   transition: filter .28s;
 }
 .nft-root .nft-reveal { perspective: 700px; }

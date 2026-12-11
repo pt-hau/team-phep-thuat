@@ -1,102 +1,106 @@
 /* ==========================================================================
-   HIỆU ỨNG THẺ v30 — registry CSS cho src/components/cardFx.tsx.
+   HIỆU ỨNG THẺ v33 — registry CSS cho src/components/cardFx.tsx.
+   v33: viền 2 vệt chạy đúng demo user gửi (reference-2line/
+   demo-2line-border.html) — THAY viền xoay conic full vòng của v29.
+   GIỮ NGUYÊN từ v29: nhãn vàng, tráng gương background-position.
+   GIỮ LẠI từ v30: content-visibility trên .nft-slot (chống lag, không đổi
+   ngoại hình) và hover nghiêng chân dung .stamp-portrait (xem dưới).
    Import SAU nft-theme.css (xem src/main.tsx). Mọi hiệu ứng đều LUÔN BẬT,
    không phụ thuộc hover; hover chỉ tăng độ sáng (xem cuối file).
+   Kỹ thuật mượt: chỉ dùng transform / background-position / opacity /
+   góc conic (--cfx-a, đăng ký @property) — không animate width/height.
    ----------------------------------------------------------------------------
-   CHỐNG LAG (v30): bỏ hoàn toàn viền conic-gradient xoay bằng @property
-   --cfx-a và tráng gương bằng background-position — cả 2 bắt trình duyệt
-   vẽ lại (repaint) mỗi khung hình cho từng thẻ (28 thẻ ở Bộ tem = lag).
-   Thay bằng:
-     - Viền: viền tĩnh theo bậc + 2 vệt sáng chạy quanh chu vi bằng
-       offset-path (inset) + offset-distance — chỉ dùng transform/opacity,
-       trình duyệt chạy bằng GPU, không repaint.
-     - Tráng gương: 1 dải sáng quét bằng translateX (transform), giữ chu
-       kỳ 7s + nghỉ ~4s như cũ.
-     - Thẻ ngoài màn hình: content-visibility: auto trên .nft-slot để
-       trình duyệt tạm dừng render/animation khi thẻ ra khỏi viewport.
    Lớp nào làm gì:
-     .nft-slot.cfx-b-*  — viền quanh thẻ (class do NftSlot đặt theo fx).
-     .cfx-runner        — 2 vệt sáng chạy quanh chu vi (span trong NftSlot).
+     .cfx-line / .cfx-line-glow — 2 vệt viền chạy (span con trong NftSlot).
      .cfx-gloss.cfx-g-* — vệt tráng gương trên mặt ảnh (span trong StampCard).
      .cfx-swap.cfx-swap--* — đổi ảnh 2 mặt SSR (component CardArtSwap).
-     .rank-badge--*     — màu nhãn bậc (class do rankBadgeClassName trả về).
-     .stamp-portrait    — chân dung nghiêng 3D nhẹ khi hover thẻ.
-   Màu/tốc độ theo bậc nằm ở .nft-slot--* bên dưới (biến --cfx-*).
+   Màu vệt/tốc độ/glow theo bậc nằm ở .nft-slot--* bên dưới.
    ========================================================================== */
 
-@keyframes cfx-run { from { offset-distance: 0%; } to { offset-distance: 100%; } }
-/* Quét 1 CHIỀU rồi nghỉ: dải sáng quét chậm qua ảnh trong ~3s đầu chu kỳ 7s
-   (translateX -130% → 330% theo chiều rộng của chính dải), rồi giữ nguyên
-   ngoài khung ảnh ~4s rồi mới quét lại. Không có chiều về. */
-@keyframes cfx-sheen-x { 0% { transform: translateX(-130%); } 43% { transform: translateX(330%); } 100% { transform: translateX(330%); } }
+@property --cfx-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
+@keyframes cfx-spin { to { --cfx-a: 360deg; } }
+@keyframes cfx-sheen { 0% { background-position: 140% 0; } 43% { background-position: -40% 0; } 100% { background-position: -40% 0; } }
+/* Quét 1 CHIỀU rồi nghỉ: vệt quét chậm qua thẻ trong ~3s đầu chu kỳ 7s,
+   rồi giữ nguyên (vệt đã ra khỏi thẻ, không thấy) ~4s rồi mới quét lại.
+   Không có chiều về — khác bản cũ đi rồi về. */
 @keyframes cfx-breathe { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
 @keyframes cfx-swap-fade { 0%, 42% { opacity: 0; } 50%, 92% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes cfx-swap-slide { 0%, 42% { transform: translateX(102%); } 50%, 92% { transform: translateX(0); } 100% { transform: translateX(102%); } }
 @keyframes cfx-flip-a { 0%, 40% { transform: rotateY(0deg); } 50%, 90% { transform: rotateY(180deg); } 100% { transform: rotateY(360deg); } }
 @keyframes cfx-flip-b { 0%, 40% { transform: rotateY(180deg); } 50%, 90% { transform: rotateY(360deg); } 100% { transform: rotateY(540deg); } }
 
-/* ---------- Màu + tốc độ + glow + viền tĩnh theo bậc (NftSlot đặt class nft-slot--*) ----------
-   --cfx-ring: viền tĩnh quanh thẻ (lớp border-box của .nft-slot) — gradient
-   tĩnh, vẽ 1 lần, không động. N/R/SR là 2 sắc cùng họ (trông vẫn phẳng,
-   đơn sắc theo đúng nghĩa "1 màu"); SSR tím→vàng; UR cầu vồng.
-   --cfx-runner-bg: dải vệt sáng chạy quanh — cùng họ màu với viền.
-   --cfx-speed: thời gian 1 vòng quanh chu vi (N chậm nhất, UR nhanh nhất). */
-.nft-root .nft-slot--white { --cfx-c1: #e2e8f0; --cfx-c2: #94a3b8; --cfx-c3: #64748b; --cfx-speed: 16s; --cfx-glow-c: #cbd5e1; --cfx-shadow: 0 8px 20px rgba(0, 0, 0, .45); --cfx-ring: linear-gradient(135deg, #e2e8f0, #94a3b8); --cfx-runner-bg: linear-gradient(90deg, transparent, #e2e8f0 30%, #ffffff 50%, #e2e8f0 70%, transparent); }
-.nft-root .nft-slot--green { --cfx-c1: #4ade80; --cfx-c2: #22d3ee; --cfx-c3: #22c55e; --cfx-speed: 12s; --cfx-glow-c: #4ade80; --cfx-shadow: 0 0 14px -2px rgba(34, 197, 94, .55), 0 8px 20px rgba(0, 0, 0, .45); --cfx-ring: linear-gradient(135deg, #4ade80, #22c55e); --cfx-runner-bg: linear-gradient(90deg, transparent, #4ade80 30%, #bbf7d0 50%, #4ade80 70%, transparent); }
-.nft-root .nft-slot--blue { --cfx-c1: #a855f7; --cfx-c2: #22d3ee; --cfx-c3: #3b82f6; --cfx-speed: 10s; --cfx-glow-c: #60a5fa; --cfx-shadow: 0 0 16px -2px rgba(59, 130, 246, .55), 0 8px 20px rgba(0, 0, 0, .45); --cfx-ring: linear-gradient(135deg, #60a5fa, #3b82f6); --cfx-runner-bg: linear-gradient(90deg, transparent, #3b82f6 30%, #bfdbfe 50%, #3b82f6 70%, transparent); }
-.nft-root .nft-slot--purple { --cfx-c1: #ff3cac; --cfx-c2: #fbbf24; --cfx-c3: #a855f7; --cfx-speed: 8s; --cfx-glow-c: #ff3cac; --cfx-shadow: 0 0 20px -2px rgba(255, 60, 172, .6), 0 8px 20px rgba(0, 0, 0, .45); --cfx-ring: linear-gradient(135deg, #a855f7, #fbbf24); --cfx-runner-bg: linear-gradient(90deg, transparent, #a855f7 25%, #fbbf24 50%, #a855f7 75%, transparent); }
-.nft-root .nft-slot--orange { --cfx-c1: #22d3ee; --cfx-c2: #a855f7; --cfx-c3: #ff3cac; --cfx-c4: #fbbf24; --cfx-speed: 6s; --cfx-glow-c: #ff3cac; --cfx-shadow: 0 0 24px -2px rgba(255, 60, 172, .7), 0 0 32px -6px rgba(251, 191, 36, .55), 0 8px 20px rgba(0, 0, 0, .45); --cfx-ring: linear-gradient(135deg, #22d3ee, #a855f7, #ff3cac, #fbbf24); --cfx-runner-bg: linear-gradient(90deg, transparent, #22d3ee 20%, #a855f7 40%, #ff3cac 60%, #fbbf24 80%, transparent); }
+/* ---------- Màu vệt + độ dày + tốc độ + glow theo bậc (NftSlot đặt class nft-slot--*) ----------
+   2 vệt: vệt 1 chạy từ --cfx-c1a sang --cfx-c1b, vệt 2 từ --cfx-c2a sang
+   --cfx-c2b. Bậc 1 màu thì 4 biến bằng nhau (N trắng bạc / R xanh lá /
+   SR xanh dương, viền 2px, không glow). SSR 2 màu (tím + vàng, 3px,
+   glow nhẹ .35). UR nhiều màu nhất (cyan→tím, magenta→vàng, 3px, glow
+   mạnh .55). Tốc độ 4s/vòng cho mọi bậc (chậm lại từ 3s theo dặn v33b). */
+.nft-root .nft-slot--white { --cfx-c1a: #e2e8f0; --cfx-c1b: #e2e8f0; --cfx-c2a: #e2e8f0; --cfx-c2b: #e2e8f0; --cfx-w: 2px; --cfx-t: 4s; --cfx-glow-o: .35; --cfx-shadow: 0 8px 20px rgba(0, 0, 0, .45); }
+.nft-root .nft-slot--green { --cfx-c1a: #22c55e; --cfx-c1b: #22c55e; --cfx-c2a: #22c55e; --cfx-c2b: #22c55e; --cfx-w: 2px; --cfx-t: 4s; --cfx-glow-o: .35; --cfx-shadow: 0 0 14px -2px rgba(34, 197, 94, .55), 0 8px 20px rgba(0, 0, 0, .45); }
+.nft-root .nft-slot--blue { --cfx-c1a: #3b82f6; --cfx-c1b: #3b82f6; --cfx-c2a: #3b82f6; --cfx-c2b: #3b82f6; --cfx-w: 2px; --cfx-t: 4s; --cfx-glow-o: .35; --cfx-shadow: 0 0 16px -2px rgba(59, 130, 246, .55), 0 8px 20px rgba(0, 0, 0, .45); }
+.nft-root .nft-slot--purple { --cfx-c1a: #a855f7; --cfx-c1b: #a855f7; --cfx-c2a: #fbbf24; --cfx-c2b: #fbbf24; --cfx-w: 3px; --cfx-t: 4s; --cfx-glow-o: .35; --cfx-shadow: 0 0 20px -2px rgba(255, 60, 172, .6), 0 8px 20px rgba(0, 0, 0, .45); }
+.nft-root .nft-slot--orange { --cfx-c1a: #22d3ee; --cfx-c1b: #a855f7; --cfx-c2a: #ff3cac; --cfx-c2b: #fbbf24; --cfx-w: 3px; --cfx-t: 4s; --cfx-glow-o: .55; --cfx-shadow: 0 0 24px -2px rgba(255, 60, 172, .7), 0 0 32px -6px rgba(251, 191, 36, .55), 0 8px 20px rgba(0, 0, 0, .45); }
 
-/* Khung thẻ lấy viền tĩnh từ --cfx-ring + glow theo bậc. Thẻ ngoài màn hình
-   thì trình duyệt tạm dừng render/animation (content-visibility) — giảm tải
-   khi lưới có nhiều thẻ; contain-intrinsic-size giữ chỗ để không nhảy cuộn. */
+/* Khung thẻ: bóng đổ theo bậc + content-visibility (giữ từ v30, chống lag,
+   không đổi ngoại hình); contain-intrinsic-size giữ chỗ để không nhảy
+   cuộn. Viền 2 vệt vẽ bằng 2 span con (.cfx-line/.cfx-line-glow, xem
+   mục VIỀN bên dưới) — slot không còn vẽ viền bằng background nữa. */
 .nft-root .nft-slot { box-shadow: var(--cfx-shadow, 0 8px 20px rgba(0, 0, 0, .45)); content-visibility: auto; contain-intrinsic-size: auto 280px; }
 
-/* ---------- VIỀN 2 VỆT (class cfx-b-* trên NftSlot) ----------
-   Viền tĩnh vẽ bằng background border-box (border 4px transparent, xem
-   .nft-slot trong nft-theme.css): lớp padding-box là nền thẻ, lớp
-   border-box là --cfx-ring. 2 vệt sáng là 2 span .cfx-runner chạy quanh
-   chu vi thẻ theo offset-path inset(-2px round 10px) — đường đi ôm sát
-   giữa dải viền 4px (containing block của span là padding-box nên inset
-   âm 2px = đúng giữa viền), bo góc 10px khớp viền ngoài 12px.
-   Vệt A chạy từ 0%, vệt B trễ nửa chu vi (animation-delay = -speed/2)
-   nên 2 vệt luôn song song, cách nhau nửa chu vi. Chỉ dùng
-   offset-distance (GPU) — không repaint. */
-.cfx-runner { position: absolute; left: 0; top: 0; z-index: 6; width: 22px; height: 3px; border-radius: 999px; pointer-events: none; background: var(--cfx-runner-bg); box-shadow: 0 0 8px var(--cfx-glow-c, var(--cfx-c1)); offset-path: inset(-2px round 10px); offset-rotate: auto; offset-anchor: 50% 50%; animation: cfx-run var(--cfx-speed, 12s) linear infinite; }
-.cfx-runner--b { animation-delay: calc(var(--cfx-speed, 12s) / -2); }
-.nft-root .nft-slot.cfx-b-none .cfx-runner { display: none; }
+/* ---------- VIỀN 2 VỆT CHẠY (v33, đúng demo user gửi) ----------
+   Kỹ thuật y hệt demo (reference-2line/demo-2line-border.html): 2 vệt màu
+   trong 1 conic-gradient xoay (--cfx-a, 4s/vòng), chỉ hiện phần viền nhờ
+   padding = độ dày viền + mask loại content-box. Vệt vẽ bằng 2 span con
+   thật trong NftSlot (.cfx-line = vệt nét, .cfx-line-glow = bản blur sau
+   thẻ) vì ::before/::after của slot đã dùng cho việc khác.
+   Vệt 1: --cfx-c1a → --cfx-c1b (đỉnh ~60°). Vệt 2: --cfx-c2a → --cfx-c2b
+   (đỉnh ~240°). Bậc 1 màu thì 4 biến bằng nhau nên vệt trơn 1 màu.
+   Glow chỉ hiện ở style dual-glow (mặc định SSR/UR). */
+.cfx-line, .cfx-line-glow {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  padding: var(--cfx-w, 2px);
+  background: conic-gradient(from var(--cfx-a),
+    transparent 0deg, transparent 30deg,
+    var(--cfx-c1a) 48deg, var(--cfx-c1b) 72deg, transparent 90deg,
+    transparent 210deg,
+    var(--cfx-c2a) 228deg, var(--cfx-c2b) 252deg, transparent 270deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: cfx-spin var(--cfx-t, 4s) linear infinite;
+}
+.cfx-line { z-index: 2; }
+.cfx-line-glow { display: none; z-index: -1; filter: blur(9px); opacity: var(--cfx-glow-o, .45); }
+/* dual-glow: hiện lớp blur sau thẻ (đúng .glow trong demo). */
+.nft-root .nft-slot.cfx-b-dual-glow .cfx-line-glow { display: block; }
+/* none: không viền — ẩn cả 2 span. */
+.nft-root .nft-slot.cfx-b-none .cfx-line,
+.nft-root .nft-slot.cfx-b-none .cfx-line-glow { display: none; }
+/* dual-fast: nhanh 1.4s/vòng + viền 3px (đúng biến thể .fast trong demo). */
+.nft-root .nft-slot.cfx-b-dual-fast { --cfx-t: 1.4s; --cfx-w: 3px; }
+/* dual-rev: chạy ngược chiều (đúng biến thể .rev trong demo). */
+.nft-root .nft-slot.cfx-b-dual-rev .cfx-line,
+.nft-root .nft-slot.cfx-b-dual-rev .cfx-line-glow { animation-direction: reverse; }
 
 /* ---------- TRÁNG GƯƠNG (span .cfx-gloss trong chân dung StampCard) ----------
-   Luôn chạy, không cần hover. Dải sáng là chính span (rộng 45% ảnh),
-   quét bằng translateX — không animate background-position nữa.
-   Hover chỉ tăng độ sáng (xem cuối file). */
-.cfx-gloss { position: absolute; top: 0; bottom: 0; left: 0; z-index: 5; pointer-events: none; width: 45%; }
+   Luôn chạy, không cần hover. Hover chỉ tăng độ sáng (xem cuối file). */
+.cfx-gloss { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 .cfx-g-none { display: none; }
-.cfx-g-sheen { background: linear-gradient(90deg, transparent, rgba(226, 232, 240, .32) 50%, transparent); animation: cfx-sheen-x 7s ease-in-out infinite; }
-.cfx-g-sheen-soft { left: 0; width: 100%; background: linear-gradient(90deg, transparent, rgba(226, 232, 240, .28) 50%, transparent); animation: cfx-breathe 7s ease-in-out infinite; }
-.cfx-g-holo { background: linear-gradient(90deg, transparent, rgba(34, 211, 238, .42) 30%, rgba(168, 85, 247, .45) 50%, rgba(255, 60, 172, .42) 70%, transparent); mix-blend-mode: screen; animation: cfx-sheen-x 7s ease-in-out infinite; }
-/* prism — RIÊNG UR: 3 dải lệch nhau (dải chính trắng + ::before cầu vồng
-   lệch trái + ::after vệt mảnh lệch phải) quét chồng 1 chiều rồi nghỉ
-   cùng nhau — như lăng kính đổi màu. */
-.cfx-g-prism { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .22) 50%, transparent); animation: cfx-sheen-x 7s ease-in-out infinite; }
-.cfx-g-prism::before { content: ''; position: absolute; top: 0; bottom: 0; left: -55%; width: 100%; background: linear-gradient(90deg, transparent, rgba(34, 211, 238, .4) 40%, rgba(255, 60, 172, .4) 60%, transparent); mix-blend-mode: screen; }
-.cfx-g-prism::after { content: ''; position: absolute; top: 0; bottom: 0; left: 55%; width: 100%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55) 50%, transparent); }
+.cfx-g-sheen { background: linear-gradient(115deg, transparent 32%, rgba(226, 232, 240, .32) 46%, rgba(226, 232, 240, .08) 52%, transparent 68%); background-size: 250% 100%; animation: cfx-sheen 7s ease-in-out infinite; }
+.cfx-g-sheen-soft { background: linear-gradient(115deg, transparent 30%, rgba(226, 232, 240, .28) 48%, transparent 66%); animation: cfx-breathe 7s ease-in-out infinite; }
+.cfx-g-holo { background: linear-gradient(115deg, transparent 28%, rgba(34, 211, 238, .42) 42%, rgba(168, 85, 247, .45) 50%, rgba(255, 60, 172, .42) 58%, transparent 72%); background-size: 250% 100%; mix-blend-mode: screen; animation: cfx-sheen 7s ease-in-out infinite; }
+/* prism — RIÊNG UR: 3 vệt lệch nhau 1 chút (0 / 0.35s / 0.7s) quét chồng
+   1 chiều rồi nghỉ cùng nhau — như lăng kính đổi màu. */
+.cfx-g-prism { background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, .22) 48%, transparent 64%); background-size: 250% 100%; animation: cfx-sheen 7s ease-in-out infinite; }
+.cfx-g-prism::before { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(34, 211, 238, .4) 44%, rgba(255, 60, 172, .4) 52%, transparent 66%); background-size: 250% 100%; mix-blend-mode: screen; animation: cfx-sheen 7s ease-in-out infinite; animation-delay: 0.35s; }
+.cfx-g-prism::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .55) 50%, transparent 62%); background-size: 250% 100%; animation: cfx-sheen 7s ease-in-out infinite; animation-delay: 0.7s; }
 
 /* Hover CHỈ tăng độ sáng, không phải điều kiện để hiệu ứng xuất hiện. */
 .nft-slot:hover .cfx-gloss { filter: brightness(1.3); }
 
-/* ---------- NHÃN BẬC (class rank-badge--* do rankBadgeClassName trả về) ----------
-   N/R/SR ĐƠN SẮC: 1 màu phẳng, không gradient, không glow, không animation.
-   SSR gradient tím→vàng + glow nhẹ; UR gradient cầu vồng + glow mạnh. */
-.rank-badge--white { background: #94a3b8; color: #0f172a; }
-.rank-badge--green { background: #22c55e; color: #052e16; }
-.rank-badge--blue { background: #3b82f6; color: #ffffff; }
-.rank-badge--purple { background: linear-gradient(90deg, #a855f7, #fbbf24); color: #ffffff; box-shadow: 0 0 10px rgba(168, 85, 247, .55); }
-.rank-badge--orange { background: linear-gradient(90deg, #22d3ee, #a855f7, #ff3cac, #fbbf24); color: #ffffff; box-shadow: 0 0 12px rgba(255, 60, 172, .7); }
-
-/* ---------- HOVER: CHỈ ẢNH NHÂN VẬT NGHIÊNG 3D NHẸ ----------
-   Kích thước thẻ KHÔNG đổi, không scale/lift cả thẻ như trước. Chân dung
-   nghiêng perspective rotateX 5° / rotateY -6° trong ~0.35s, kiểu v17/v18. */
+/* ---------- HOVER (giữ từ v30): CHỈ ẢNH NHÂN VẬT NGHIÊNG 3D NHẸ ----------
+   Kích thước thẻ KHÔNG đổi, không scale/lift cả thẻ. Chân dung nghiêng
+   perspective rotateX 5° / rotateY -6° trong ~0.35s, kiểu v17/v18. */
 .stamp-portrait { transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
 .stamp-perf:hover .stamp-portrait { transform: perspective(600px) rotateX(5deg) rotateY(-6deg); }
 
@@ -116,9 +120,8 @@
 
 /* ---------- Giảm chuyển động: tắt/làm nhẹ animation, hiệu ứng vẫn thấy ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .cfx-runner { animation: none !important; display: none !important; }
-  .cfx-gloss, .cfx-gloss::before, .cfx-gloss::after { animation: none !important; }
-  .cfx-gloss { transform: translateX(120%); }
+  .cfx-line, .cfx-line-glow { animation: none !important; }
+  .cfx-gloss, .cfx-gloss::before, .cfx-gloss::after { animation: none !important; background-position: 50% 0; }
   .stamp-portrait { transition: none; }
   .cfx-swap--crossfade .cfx-swap-face--b,
   .cfx-swap--slide .cfx-swap-face--b,

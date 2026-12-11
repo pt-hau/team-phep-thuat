@@ -1,15 +1,16 @@
 import { ELEMENT_ICON, ELEMENT_LABEL, RANK_LABEL, enhanceMult, gradeMult, gradeStars } from '../data/stamps'
 import type { Grade, StampDef } from '../game/types'
-import { CardArtSwap, getCardFaces, glossClassName, rankBadgeClassName, resolveCardFx, type CardFx } from './cardFx'
+import { CardArtSwap, getCardFaces, glossClassName, resolveCardFx, type CardFx } from './cardFx'
 
 /**
- * Thẻ tem gọn kiểu NFT (v22); hiệu ứng thẻ v24 theo registry cardFx, viết
- * lại v30: viền 2 vệt chạy quanh do NftSlot bọc ngoài, tráng gương quét
- * bằng transform ở đây (class cfx-g-*, LUÔN BẬT không cần hover), nhãn bậc
- * đơn sắc N/R/SR — VIP SSR/UR mới có gradient (rankBadgeClassName).
- * Hover (v30): chỉ chân dung nghiêng 3D nhẹ, kích thước thẻ không đổi
- * (bỏ hover:scale cả thẻ). Truyền `fx` để custom 1 thẻ riêng (cùng object
- * với prop fx của NftSlot bọc ngoài); không truyền thì lấy default theo bậc.
+ * Thẻ tem gọn kiểu NFT (v22); hiệu ứng thẻ v24 theo registry cardFx:
+ * viền do NftSlot bọc ngoài (class cfx-b-*), tráng gương + đổi ảnh ở đây
+ * (class cfx-g-* / CardArtSwap, LUÔN BẬT không cần hover). v32 khôi phục
+ * đúng v29 (viền xoay conic + nhãn vàng + gương cũ), GIỮ từ v30: hover
+ * chỉ nghiêng chân dung 3D nhẹ, kích thước thẻ không đổi (bỏ hover:scale).
+ * Truyền `fx` để custom 1 thẻ riêng (cùng object với prop fx của NftSlot
+ * bọc ngoài); không truyền thì lấy default theo bậc. Viền/border của thẻ
+ * nằm ở NftSlot.
  */
 export function StampCard({ def, grade, count, selected, onClick, testId, compact = false, enhanceLevel = 0, evolved = false, isLeader = false, fx }: {
   def: StampDef; grade: Grade; count?: number; selected?: boolean; onClick?: () => void; testId?: string; compact?: boolean
@@ -30,7 +31,7 @@ export function StampCard({ def, grade, count, selected, onClick, testId, compac
         className="block w-full overflow-hidden rounded-lg bg-gradient-to-b from-[#1d1038] to-[#0b0618] text-left text-white transition active:scale-95">
         <div className="flex items-start justify-between px-1.5 pt-1.5">
           <span className="min-w-0 truncate text-[12px] font-black leading-tight">{isLeader ? '👑 ' : ''}{evolved ? '✦ ' : ''}{def.name}{enhanceLevel > 0 ? ` +${enhanceLevel}` : ''}</span>
-          <span className={`ml-1 shrink-0 rounded-sm px-1 py-px text-[10px] font-black tracking-wide shadow ${rankBadgeClassName(def.rarity)}`}>{RANK_LABEL[def.rarity]}</span>
+          <span className="ml-1 shrink-0 rounded-sm bg-amber-300 px-1 py-px text-[10px] font-black tracking-wide text-slate-900 shadow">{RANK_LABEL[def.rarity]}</span>
         </div>
         <div className={`stamp-portrait relative mx-1.5 mt-1 aspect-square overflow-hidden rounded-md bg-gradient-to-br ${def.gradient}`}>
           {swapOn ? (
