@@ -1,4 +1,5 @@
 import { StampCard } from '../StampCard'
+import { NftSlot } from '../NftSlot'
 import { CUSTOM_CREATE_COINS, CUSTOM_EMOJIS, CUSTOM_GRADIENTS, CUSTOM_MAX, ELEMENT_ICON, ELEMENT_LABEL, RANK_LABEL, RARITY_LABEL, RARITY_ORDER, ROLE_LABEL } from '../../data/stamps'
 import type { Element, GameState, Grade, Rarity, Role, SkillEffect, StampDef } from '../../game/types'
 import { collKey } from '../../game/types'
@@ -85,14 +86,14 @@ export function MakerSection({ state, g, onDetail }: { state: GameState; g: Game
         <div>
           <p className="mb-2 text-xs font-bold text-white/70">Xem trước</p>
           <div className="mx-auto max-w-[280px]">
-            <StampCard def={preview} grade={1} count={1} onClick={() => onDetail(preview, 1)} />
+            <NftSlot rarity={preview.rarity}><StampCard def={preview} grade={1} count={1} onClick={() => onDetail(preview, 1)} /></NftSlot>
           </div>
           <h3 className="mb-2 mt-4 font-black">Tem bạn đã tạo ({state.customStamps.length})</h3>
           {state.customStamps.length === 0 ? <p className="text-sm text-white/60">Chưa có tem tự tạo nào.</p> : (
-            <div className="grid grid-cols-3 gap-2">
+            <div className="nft-grid">
               {state.customStamps.map((c) => (
                 <div key={c.key}>
-                  <StampCard def={c} grade={1} count={state.collection[collKey(c.key, 1)] ?? 0} onClick={() => onDetail(c, 1)} />
+                  <NftSlot rarity={c.rarity}><StampCard def={c} grade={1} count={state.collection[collKey(c.key, 1)] ?? 0} onClick={() => onDetail(c, 1)} /></NftSlot>
                   <button data-testid={`delete-custom-${c.key}`} disabled={inUse(c.key)} onClick={() => g.deleteCustomStamp(c.key)}
                     className="mt-1.5 w-full nft-btn btn-ghost btn-sm disabled:opacity-40">
                     {inUse(c.key) ? 'Đang trong đội, không xóa được' : 'Xóa tem này'}

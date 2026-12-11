@@ -1,5 +1,6 @@
 import { ELEMENT_ICON, ELEMENT_LABEL, CLASS_DESC, RANK_LABEL, RARITY_BORDER, RARITY_LABEL, ROLE_LABEL, enhanceMult, gradeMult, gradeStars } from '../../data/stamps'
 import type { Grade, StampDef } from '../../game/types'
+import type { CSSProperties } from 'react'
 import { X } from 'lucide-react'
 
 /** Modal chi tiết tem (v20): bấm vào thẻ bất kỳ để mở — đầy đủ chỉ số, kỹ năng, lớp. */
@@ -26,7 +27,7 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
       <div className="modal-pop nft-panel nft-panel-roomy max-h-[90dvh] w-full max-w-md overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between">
           <div className="flex gap-3">
-            <div className={`relative h-28 w-28 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br ${def.gradient} shadow-lg`} style={{ border: `3px solid ${RARITY_BORDER[def.rarity]}` }}>
+            <div className={`nft-portrait relative h-28 w-28 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br ${def.gradient} shadow-lg`} style={{ border: `3px solid ${RARITY_BORDER[def.rarity]}`, '--c': RARITY_BORDER[def.rarity] } as CSSProperties}>
               {def.art ? <img src={def.art} alt={def.name} className="h-full w-full object-cover object-top" style={evolved ? { filter: 'saturate(1.5) brightness(1.08)' } : undefined} /> : <div className="flex h-full items-center justify-center text-6xl">{portraitEmoji}</div>}
             </div>
             <div className="min-w-0">

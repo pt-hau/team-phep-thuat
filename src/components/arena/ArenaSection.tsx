@@ -1,5 +1,6 @@
 import { AuthPanel } from '../auth/AuthPanel'
 import { StampCard } from '../StampCard'
+import { NftSlot } from '../NftSlot'
 import { HONOUR_MILESTONES, HONOUR_TO_UNLOCK_STAGE8, STAMP_MAP, rivalsForDay, stampMapWith } from '../../data/stamps'
 import { todayKey } from '../../game/engine'
 import type { GameState, Grade, StampDef, TeamSlot } from '../../game/types'
@@ -146,13 +147,13 @@ export function ArenaSection({ state, g, defsMap, teamSlotsOwned, onStartArena, 
         ))}
       </div>
       {showDefense ? (
-      <div className="mb-5 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+      <div className="mb-5 nft-grid">
         {owned.map((gr) => {
           const def = defsMap[gr.key]
           const inDefense = state.defenseTeam.some((s) => s?.key === gr.key && s?.grade === gr.grade)
           return (
             <div key={`${gr.key}-${gr.grade}`} className="nft-inner nft-inner-sm">
-              <StampCard def={def} grade={gr.grade} count={gr.count} compact onClick={() => onDetail(gr.key, gr.grade)} />
+              <NftSlot rarity={def.rarity}><StampCard def={def} grade={gr.grade} count={gr.count} compact onClick={() => onDetail(gr.key, gr.grade)} /></NftSlot>
               <button data-testid={`defense-select-${gr.key}-${gr.grade}`} disabled={inDefense || defenseCount >= 5}
                 onClick={() => { const empty = state.defenseTeam.findIndex((s) => !s); if (empty >= 0) g.setDefenseSlot(empty, { key: gr.key, grade: gr.grade }) }}
                 className="mt-1.5 w-full nft-btn btn-ghost btn-sm disabled:opacity-40">

@@ -1,4 +1,5 @@
 import { StampCard } from '../StampCard'
+import { NftSlot } from '../NftSlot'
 import { Filter } from './Filter'
 import { ELEMENT_ICON, ELEMENT_LABEL, MATERIAL_STAMPS, RANK_LABEL, RANK_NAME, RARITY_LABEL, RARITY_ORDER, matKey } from '../../data/stamps'
 import type { Element, GameState, Grade, StampDef } from '../../game/types'
@@ -30,13 +31,13 @@ export function CollectionPage({ state, allStamps, elementFilter, onFilterChange
               <span className="text-xs text-white/60">{ownedCount} tem đang có · {defs.length} loại tem</span>
               <span className="h-px flex-1 bg-white/15" />
             </div>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+            <div className="nft-grid">
               {defs.map((def) => {
                 const owned = [1, 2, 3].map((gr) => ({ grade: gr as Grade, count: state.collection[collKey(def.key, gr as Grade)] ?? 0 })).filter((x) => x.count > 0)
                 if (owned.length === 0) {
                   return (
                     <div key={def.key} className="opacity-60">
-                      <StampCard def={def} grade={1} count={0} onClick={() => onDetail(def, 1)} />
+                      <NftSlot rarity={def.rarity}><StampCard def={def} grade={1} count={0} onClick={() => onDetail(def, 1)} /></NftSlot>
                       <p className="mt-1.5 text-center text-xs text-white/60">Chưa sở hữu · Mở tem để nhận</p>
                     </div>
                   )
@@ -45,8 +46,8 @@ export function CollectionPage({ state, allStamps, elementFilter, onFilterChange
                   const isLeader = !!state.leader && state.leader.key === def.key && state.leader.grade === grade
                   return (
                     <div key={`${def.key}-${grade}`}>
-                      <StampCard def={def} grade={grade} count={count} selected={false} testId={`card-${def.key}-${grade}`} onClick={() => onDetail(def, grade)}
-                        enhanceLevel={state.enhance[collKey(def.key, grade)] ?? 0} evolved={!!state.evolved[collKey(def.key, grade)]} isLeader={isLeader} />
+                      <NftSlot rarity={def.rarity}><StampCard def={def} grade={grade} count={count} selected={false} testId={`card-${def.key}-${grade}`} onClick={() => onDetail(def, grade)}
+                        enhanceLevel={state.enhance[collKey(def.key, grade)] ?? 0} evolved={!!state.evolved[collKey(def.key, grade)]} isLeader={isLeader} /></NftSlot>
                     </div>
                   )
                 })

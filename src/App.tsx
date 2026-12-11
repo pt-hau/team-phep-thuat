@@ -586,9 +586,11 @@ export default function App() {
 
   return (
     <FallingParticles images={SNOW_IMAGES} count={120} direction="down-sway" speed={[0.5, 1.5]} size={[14, 28]} zIndex={[0, 100]}>
-      <div className="relative flex h-[100dvh] flex-col overflow-hidden text-white">
+      <div className="nft-root relative flex h-[100dvh] flex-col overflow-hidden text-white">
       {/* Lop nen o z -20/-15: thap hon hat tuyet z am de hat sau noi dung van thay duoc. */}
-      <div className="app-bg absolute inset-0" style={{ zIndex: -20 }} aria-hidden />
+      <div className="app-bg absolute inset-0" style={{ zIndex: -20 }} aria-hidden>
+        <div className="nft-aurora" aria-hidden /><div className="nft-grid-floor" aria-hidden /><div className="nft-veil" aria-hidden />
+      </div>
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,#7c3aed55_0%,transparent_55%)]" style={{ zIndex: -15 }} />
       {!battle && !liveSession && PAGE_BG[page] ? <div className="scene-bg" style={{ backgroundImage: `url(${PAGE_BG[page]})`, zIndex: -15 }} /> : null}
 
@@ -644,6 +646,8 @@ export default function App() {
       {showProfile ? <ProfileModal state={state} onlineName={onlineName} onClose={() => setShowProfile(false)} /> : null}
 
 {incomingInvite ? <InviteModal invite={incomingInvite} teamCount={state.team.filter(Boolean).length} onAccept={() => void acceptIncomingInvite()} onDecline={() => void declineIncomingInvite()} /> : null}
+      {/* v23: lớp scanline + vignette — sibling ở root, z 52 (trên nội dung, dưới modal/toast). */}
+      <div className="nft-scan" aria-hidden />
       </div>
     </FallingParticles>
   )

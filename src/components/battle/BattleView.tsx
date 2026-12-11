@@ -1,13 +1,13 @@
 import bgIslandImg from '../../assets/bg-island.webp'
 import { ParticleBurst } from '../ParticleBurst'
 import { SoloUnit } from './SoloUnit'
-import { SpeedLines } from './SpeedLines'
-import { SlashArc } from './SlashArc'
+import { SkillFxLayer } from './NftFx'
 import { KoOverlay } from './KoOverlay'
 import { TeamRoster } from './TeamRoster'
 import type { BattleState, SkillFx } from './types'
 import { ELEMENT_COLOR, ELEMENT_ICON, STAGES } from '../../data/stamps'
 import { motion } from 'framer-motion'
+import type { CSSProperties } from 'react'
 import type { BattleUnit } from '../../game/types'
 import { activeUnit } from '../../game/types'
 import { ArrowLeftRight, Trophy, Zap, Swords } from 'lucide-react'
@@ -21,6 +21,10 @@ export function BattleView({ battle, currentActor, fx, skillFx, onAct, onSwap, o
   const isPlayerTurn = !!currentActor && currentActor.side === 'player'
   const skillIcon = skillFx ? (skillFx.effect === 'heal' ? '💚' : skillFx.effect === 'shield' ? '🛡️' : skillFx.effect === 'stun' ? '💫' : skillFx.effect === 'burn' ? '🔥' : skillFx.effect === 'drain' ? '🩸' : ELEMENT_ICON[skillFx.element]) : ''
   const skillTarget = skillFx ? battle.units.find((u) => u.uid === skillFx.targetUid) ?? battle.units.find((u) => u.uid === skillFx.actorUid) : null
+  const skillActor = skillFx ? battle.units.find((u) => u.uid === skillFx.actorUid) : undefined
+  const fxTarget = fx ? battle.units.find((u) => u.uid === fx.uid) : null
+  /** Đòn thường gây sát thương (không phải hồi máu, không phải lúc tung chiêu): hiện đường tốc độ + lao tới + nhát chém. */
+  const isHitFx = !!fx && !skillFx && fx.text.startsWith('-')
   return (
     <section className="flex min-h-0 flex-1 flex-col">
       <div className="mb-2 flex items-center justify-between">
@@ -35,46 +39,31 @@ export function BattleView({ battle, currentActor, fx, skillFx, onAct, onSwap, o
         <TeamRoster units={battle.units.filter((u) => u.side === 'enemy')} activeUid={enemy.uid} currentUid={currentActor?.uid} label="ĐỘI ĐỊCH" side="enemy" />
       </div>
 
-      <motion.div className="battle-field relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl p-3 ring-2 ring-amber-300/60 sm:p-4"
+      <motion.div className="battle-field nft-field relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl p-3 ring-2 ring-amber-300/60 sm:p-4"
         animate={skillFx ? { x: [0, -9, 9, -6, 6, 0], y: [0, 3, -3, 2, 0] } : fx ? { x: [0, -5, 5, -3, 3, 0] } : { x: 0, y: 0 }}
         transition={{ duration: 0.45 }}
         style={{ backgroundImage: `url(${bgIslandImg})`, backgroundSize: 'cover', backgroundPosition: 'center 42%' }}>
+        <div className="nft-field-fx" aria-hidden />
         {fx ? <ParticleBurst key={`hit-${fx.id}`} triggerId={fx.id} color={ELEMENT_COLOR[battle.units.find((u) => u.uid === fx.uid)?.element ?? 'water']} originX={battle.units.find((u) => u.uid === fx.uid)?.side === 'enemy' ? 78 : 22} originY={battle.units.find((u) => u.uid === fx.uid)?.side === 'enemy' ? 30 : 68} count={30} /> : null}
-        {fx ? <SpeedLines key={`sl-${fx.id}`} dir={battle.units.find((u) => u.uid === fx.uid)?.side === 'enemy' ? 1 : -1} /> : null}
         {skillFx ? <ParticleBurst key={`skill-${skillFx.id}`} triggerId={skillFx.id} color={ELEMENT_COLOR[skillFx.element]} originX={skillTarget?.side === 'enemy' ? 78 : 22} originY={skillTarget?.side === 'enemy' ? 30 : 68} count={60} /> : null}
+        {isHitFx && fx ? <div key={`sp-${fx.id}`} className="nft-speed" aria-hidden
+          style={{ '--x': fxTarget?.side === 'enemy' ? '78%' : '22%', '--y': fxTarget?.side === 'enemy' ? '30%' : '68%', '--c': ELEMENT_COLOR[fxTarget?.element ?? 'water'] } as CSSProperties} /> : null}
         <motion.p key={battle.winner ?? currentActor?.uid ?? 'prep'} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="relative z-10 mx-auto mb-2 w-fit rounded-full bg-black/45 px-3 py-1 text-center text-sm font-bold text-white">
           {battle.winner ? (battle.winner === 'player' ? '🏆 Bạn thắng!' : '💥 Bạn thua trận.') : currentActor ? `Lượt của: ${currentActor.name} (${currentActor.side === 'player' ? 'bên bạn' : 'bên địch'})` : 'Chuẩn bị vòng mới…'}
         </motion.p>
         {/* So le như ảnh mẫu: địch (phải) nằm trên, bạn (trái) nằm dưới. */}
         <div className="relative z-10 min-h-0 flex-1">
           <div className="absolute right-0 top-0 w-[46%]">
-            <SoloUnit unit={enemy} fx={fx} variant="enemy" isCurrent={currentActor?.uid === enemy.uid} skillActive={skillFx?.actorUid === enemy.uid} />
+            <SoloUnit unit={enemy} fx={fx} variant="enemy" isCurrent={currentActor?.uid === enemy.uid} skillActive={skillFx?.actorUid === enemy.uid} attacking={isHitFx && fx?.uid !== enemy.uid} skillOn={!!skillFx} />
           </div>
           <div className="absolute bottom-0 left-0 w-[46%]">
-            <SoloUnit unit={player} fx={fx} variant="player" isCurrent={currentActor?.uid === player.uid} skillActive={skillFx?.actorUid === player.uid} />
+            <SoloUnit unit={player} fx={fx} variant="player" isCurrent={currentActor?.uid === player.uid} skillActive={skillFx?.actorUid === player.uid} attacking={isHitFx && fx?.uid !== player.uid} skillOn={!!skillFx} />
           </div>
-          <span className="absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2 text-3xl drop-shadow">⚔️</span>
-          {fx ? (
-            <div className={`pointer-events-none absolute ${battle.units.find((u) => u.uid === fx.uid)?.side === 'enemy' ? 'right-0 top-0' : 'bottom-0 left-0'} z-20 h-1/2 w-[46%]`}>
-              <SlashArc key={fx.id} color={ELEMENT_COLOR[battle.units.find((u) => u.uid === fx.uid)?.element ?? 'water']} />
-            </div>
-          ) : null}
+          <span className="absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2" aria-hidden><span className="nft-vs">VS</span></span>
         </div>
         <KoOverlay winner={battle.winner} />
         <p className="relative z-10 mx-auto mt-2 w-fit rounded-full bg-black/35 px-3 py-0.5 text-center text-xs font-bold text-white">Nước khắc Lửa · Lửa khắc Sét · Sét khắc Nước · Hệ khắc gây 1.4x, hệ bị khắc chỉ 0.7x</p>
-        {skillFx ? (
-            <div key={skillFx.id} className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center">
-              <div className="absolute inset-0 opacity-45" style={{ background: `radial-gradient(circle at ${skillTarget?.side === 'enemy' ? '78%' : '22%'} 50%, ${ELEMENT_COLOR[skillFx.element]}, transparent 62%)` }} />
-              <div data-testid="skill-overlay" className="skill-banner relative rounded-3xl px-8 py-4 text-center shadow-2xl"
-                style={{ backgroundColor: '#020617', boxShadow: `0 0 44px ${ELEMENT_COLOR[skillFx.element]}aa`, border: `3px solid ${ELEMENT_COLOR[skillFx.element]}` }}>
-                <p className="text-5xl">{skillIcon}</p>
-                <p className="mt-1 text-2xl font-black tracking-widest" style={{ color: ELEMENT_COLOR[skillFx.element], textShadow: '0 2px 12px rgba(0,0,0,.7)' }}>{skillFx.skillName.toUpperCase()}</p>
-                <p className="text-xs font-bold text-white/85">{skillTarget ? (skillFx.effect === 'heal' || skillFx.effect === 'shield' ? `${skillTarget.name} tự dùng lên bản thân!` : `${skillTarget.name} trúng chiêu!`) : ''}</p>
-              </div>
-              <motion.span initial={{ scale: 0.3, opacity: 0.9 }} animate={{ scale: 2.6, opacity: 0 }} transition={{ duration: 0.8, ease: 'easeOut' }}
-                className="absolute h-24 w-24 rounded-full border-4" style={{ left: skillTarget?.side === 'enemy' ? '78%' : '22%', top: skillTarget?.side === 'enemy' ? '30%' : '70%', borderColor: ELEMENT_COLOR[skillFx.element], translate: '-50% -50%' }} />
-            </div>
-          ) : null}
+        {skillFx ? <SkillFxLayer key={skillFx.id} fx={skillFx} target={skillTarget} actor={skillActor} icon={skillIcon} /> : null}
       </motion.div>
 
       <div className="mx-auto mt-2 max-w-xl nft-inner text-xs leading-relaxed ring-1 ring-amber-300/25">
@@ -84,7 +73,7 @@ export function BattleView({ battle, currentActor, fx, skillFx, onAct, onSwap, o
       </div>
 
       {/* Thanh kỹ năng ở dưới cùng — như ảnh mẫu. */}
-      <motion.div className="nft-panel nft-panel-amber mt-2 p-2 backdrop-blur">
+      <motion.div className="nft-actionbar mt-2 rounded-3xl bg-slate-950/90 p-2 backdrop-blur">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <motion.div animate={isPlayerTurn ? { scale: [1, 1.06, 1] } : {}} transition={{ duration: 1.4, repeat: Infinity }}

@@ -1,4 +1,5 @@
 import { StampCard } from '../StampCard'
+import { NftSlot } from '../NftSlot'
 import { fmt } from '../shared'
 import { ELEMENT_ICON, ENHANCE_MAX, EVOLVE_MAT_CHAOS, EVOLVE_MAT_SAME, EVOLVE_MIN_ENHANCE, MATERIAL_LABEL, MATERIAL_STAMPS, MATERIAL_STAMP_MAP, SACRIFICE_COINS, enhanceCost, evolveCost, gradeStars, matKey, materialFor } from '../../data/stamps'
 import type { GameState, Grade, StampDef } from '../../game/types'
@@ -20,13 +21,13 @@ export function UpgradePage({ state, g, defsMap, ownedGroups, upgradeSub, onSubC
       </div>
       <h2 className="wizard-title mb-1 text-lg font-black text-amber-200">Ghép tem lên bậc</h2>
       <p className="mb-3 text-sm text-white/70">3 tem giống nhau cùng bậc → 1 tem bậc cao hơn (tối đa bậc 3).</p>
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+      <div className="nft-grid">
         {ownedGroups.filter((gr) => gr.grade < 3).map((gr) => {
           const def = defsMap[gr.key]
           const can = gr.count >= 3
           return (
             <div key={collKey(gr.key, gr.grade)} className="nft-inner nft-inner-sm">
-              <StampCard def={def} grade={gr.grade} count={gr.count} compact onClick={() => onDetail(def, gr.grade)} />
+              <NftSlot rarity={def.rarity}><StampCard def={def} grade={gr.grade} count={gr.count} compact onClick={() => onDetail(def, gr.grade)} /></NftSlot>
               <p className="my-2 text-center text-xs text-white/70">→ Bậc {gr.grade + 1} · {gradeStars((gr.grade + 1) as Grade)}</p>
               <button data-testid={`merge-${gr.key}-${gr.grade}`} disabled={!can} onClick={() => g.merge(gr.key, gr.grade)}
                 className="w-full nft-btn btn-primary disabled:opacity-40">
@@ -38,9 +39,9 @@ export function UpgradePage({ state, g, defsMap, ownedGroups, upgradeSub, onSubC
         {ownedGroups.filter((gr) => gr.grade < 3).length === 0 ? <p className="text-white/70">Chưa có tem nào để ghép.</p> : null}
       </div>
       <h3 className="mb-2 mt-6 font-black">Tem bậc 3 (tối đa)</h3>
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+      <div className="nft-grid">
         {ownedGroups.filter((gr) => gr.grade === 3).map((gr) => (
-          <StampCard key={collKey(gr.key, gr.grade)} def={defsMap[gr.key]} grade={gr.grade} count={gr.count} onClick={() => onDetail(defsMap[gr.key], gr.grade)} />
+          <NftSlot key={collKey(gr.key, gr.grade)} rarity={defsMap[gr.key].rarity}><StampCard def={defsMap[gr.key]} grade={gr.grade} count={gr.count} onClick={() => onDetail(defsMap[gr.key], gr.grade)} /></NftSlot>
         ))}
         {ownedGroups.filter((gr) => gr.grade === 3).length === 0 ? <p className="text-sm text-white/60">Chưa có tem bậc 3 nào.</p> : null}
       </div>
@@ -67,7 +68,7 @@ export function UpgradePage({ state, g, defsMap, ownedGroups, upgradeSub, onSubC
         className="mb-3 nft-btn btn-ghost">
         Tách tất cả tem thừa → đá + xu
       </button>
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+      <div className="nft-grid">
         {ownedGroups.map((gr) => {
           const def = defsMap[gr.key]
           const k = collKey(gr.key, gr.grade)
@@ -84,7 +85,7 @@ export function UpgradePage({ state, g, defsMap, ownedGroups, upgradeSub, onSubC
           const canEvolve = gr.grade === 3 && level >= EVOLVE_MIN_ENHANCE && !evolved && state.coins >= evCost.coins && state.gems >= evCost.gems && state.materials.chaos >= evCost.chaos && matSameCount >= EVOLVE_MAT_SAME && matChaosCount >= EVOLVE_MAT_CHAOS
           return (
             <div key={k} className="nft-inner nft-inner-sm">
-              <StampCard def={def} grade={gr.grade} count={gr.count} compact enhanceLevel={level} evolved={evolved} onClick={() => onDetail(def, gr.grade)} />
+              <NftSlot rarity={def.rarity}><StampCard def={def} grade={gr.grade} count={gr.count} compact enhanceLevel={level} evolved={evolved} onClick={() => onDetail(def, gr.grade)} /></NftSlot>
               <p className="my-1.5 text-center text-xs text-white/70">Cường hóa +{level}/{ENHANCE_MAX}{evolved ? ' · Đã tiến hóa ✦' : ''}</p>
               <div className="flex gap-1.5">
                 <button data-testid={`enhance-${gr.key}-${gr.grade}`} disabled={!canEnhance} onClick={() => g.enhance(gr.key, gr.grade)}

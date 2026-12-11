@@ -1,5 +1,7 @@
 import { StampCard } from '../StampCard'
+import { NftSlot } from '../NftSlot'
 import { MATERIAL_STAMP_MAP, STAMP_MAP } from '../../data/stamps'
+import { motion } from 'framer-motion'
 import { X } from 'lucide-react'
 
 export function PackResultModal({ packResult, pity, onClose }: { packResult: string[]; pity: number; onClose: () => void }) {
@@ -18,7 +20,12 @@ export function PackResultModal({ packResult, pity, onClose }: { packResult: str
                 <p className="mt-2 text-sm font-black">{MATERIAL_STAMP_MAP[key.slice(4)].name}</p>
                 <p className="text-[11px] text-white/60">Tem Nguyên liệu · chỉ để hiến</p>
               </div>
-            ) : <StampCard key={i} def={STAMP_MAP[key]} grade={1} compact />)}
+            ) : (
+              <motion.div key={i} className="nft-reveal" initial={{ rotateY: 100, opacity: 0, scale: 0.6 }} animate={{ rotateY: 0, opacity: 1, scale: 1 }}
+                transition={{ delay: i * 0.25, type: 'spring', stiffness: 150, damping: 13 }}>
+                <NftSlot rarity={STAMP_MAP[key].rarity}><StampCard def={STAMP_MAP[key]} grade={1} compact /></NftSlot>
+              </motion.div>
+            ))}
           </div>
         </div>
       </div>

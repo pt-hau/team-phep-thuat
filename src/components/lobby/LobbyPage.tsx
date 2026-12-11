@@ -25,7 +25,7 @@ export function LobbyPage({ state, onlineUser, onlineName, onGo, onExit, onReset
       <div className="nft-panel mb-4 flex items-center gap-3">
         <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-violet-600 text-5xl ring-2 ring-amber-300/70">🧙‍♂️</span>
         <div className="min-w-0 flex-1 text-left">
-          <h2 className="wizard-title text-2xl font-black text-amber-200">Sảnh Chờ Phù Thủy</h2>
+          <h2 className="wizard-title nft-glitch text-2xl font-black text-amber-200">Sảnh Chờ Phù Thủy</h2>
           <p className="truncate text-sm text-white/70">Chào mừng, {onlineName || onlineUser?.email || 'Pháp sư khách'}</p>
         </div>
         <button data-testid="open-profile" onClick={onProfile} className="shrink-0 nft-btn btn-gold transition hover:brightness-110">📜 Hồ sơ</button>

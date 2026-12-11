@@ -1,0 +1,430 @@
+/* ==========================================================================
+   NFT x Anime x Ma mị — giao diện phủ lên toàn game (import SAU index.css).
+   Bản v23: từ file mẫu reference-nft/nft-theme.css, chỉnh lại cho khớp v22:
+   - Scope gốc của mẫu là `.app-bg` (root); ở v22 `.app-bg` chỉ là div nền
+     (z -20, nền sao trong index.css) nên mọi rule UI đổi sang `.nft-root`
+     (class đặt ở div root trong App.tsx / LoginGate.tsx). Chỉ 3 lớp nền
+     (nft-aurora / nft-grid-floor / nft-veil) vẫn nằm dưới `.app-bg`.
+   - Background GIỮ NGUYÊN: bỏ nền void `html .app-bg` của mẫu (giữ nền sao
+     tím của index.css) và bỏ rule làm tối/mờ/đổi màu `.scene-bg` (ảnh nền
+     cảnh đã duyệt, không được đụng tới).
+   - Thang z-index KHÔNG đổi (tuyết 0..100, UI 40..60 — xem đầu index.css):
+     `.nft-scan` hạ từ z 60 xuống 52, render làm sibling ở root — trên nội
+     dung (40) / header (45) / banner skill (50), dưới modal (55) / toast (60).
+   - `.panel-magic` của mẫu đã chết ở v22 → port viền conic xoay + 2 góc HUD
+     sang `.nft-panel`; viền thẻ xoay theo bậc ở `.nft-slot--*` (xem dưới).
+   Muốn chỉnh nhanh: sửa các biến ở :root ngay bên dưới.
+   ========================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,600;0,700;1,600;1,700&display=swap');
+
+@property --nft-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
+:root {
+  --nft-void: #05030c;
+  --nft-cyan: #22d3ee;
+  --nft-violet: #a855f7;
+  --nft-magenta: #ff3cac;
+  --nft-gold: #fbbf24;
+  --nft-line: rgba(168, 85, 247, .42);
+  --nft-card-min: 118px;   /* cỡ tối thiểu 1 thẻ trong lưới: nhỏ hơn = thẻ nhỏ hơn, nhiều cột hơn */
+  --nft-card-zoom: .92;    /* thu nhỏ nội dung bên trong thẻ */
+  --nft-font: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+  --nft-holo: linear-gradient(115deg, #22d3ee, #a855f7 30%, #ff3cac 55%, #fbbf24 80%, #22d3ee);
+}
+
+@keyframes nft-spin { to { --nft-a: 360deg; } }
+@keyframes nft-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes nft-pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes nft-foil { from { background-position: 160% 0; } to { background-position: -60% 0; } }
+@keyframes nft-sweep { from { translate: -140% 0; } to { translate: 260% 0; } }
+@keyframes nft-drift-a { 0%, 100% { translate: 0 0; } 50% { translate: 6vw 4vh; } }
+@keyframes nft-drift-b { 0%, 100% { translate: 0 0; } 50% { translate: -5vw -5vh; } }
+@keyframes nft-rise { from { background-position: 0 0, 0 0; } to { background-position: 0 -320px, 0 -520px; } }
+@keyframes nft-gridmove { from { background-position: 0 0, 0 0; } to { background-position: 0 56px, 0 0; } }
+@keyframes nft-rot { to { transform: rotate(360deg); } }
+@keyframes nft-rot-r { to { transform: rotate(-360deg); } }
+@keyframes nft-glitch {
+  0%, 90%, 100% { text-shadow: 0 0 14px rgba(168, 85, 247, .9); transform: none; }
+  91% { text-shadow: -3px 0 #ff3cac, 3px 0 #22d3ee; transform: translateX(2px); }
+  93% { text-shadow: 3px 0 #ff3cac, -3px 0 #22d3ee; transform: translateX(-2px) skewX(-8deg); }
+  95% { text-shadow: -2px 0 #22d3ee, 2px 0 #ff3cac; transform: translateX(1px); }
+}
+
+/* ---------- Nền: hư không tím + cực quang + lưới sàn + hạt sáng ---------- */
+/* v23: BỎ nền void của mẫu ở đây — giữ nền sao tím + sương của index.css. */
+.app-bg .nft-aurora { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.app-bg .nft-aurora::before, .app-bg .nft-aurora::after {
+  content: ''; position: absolute; width: 60vw; height: 60vw; max-width: 720px; max-height: 720px; border-radius: 50%; filter: blur(70px);
+}
+.app-bg .nft-aurora::before { left: -12%; top: -18%; background: radial-gradient(circle, rgba(168, 85, 247, .5), transparent 65%); animation: nft-drift-a 18s ease-in-out infinite; }
+.app-bg .nft-aurora::after { right: -14%; bottom: -22%; background: radial-gradient(circle, rgba(34, 211, 238, .35), transparent 65%); animation: nft-drift-b 22s ease-in-out infinite; }
+.app-bg .nft-grid-floor {
+  position: absolute; left: -10%; right: -10%; bottom: -2%; height: 38%; z-index: 0; pointer-events: none; opacity: .5;
+  background:
+    repeating-linear-gradient(90deg, rgba(168, 85, 247, .4) 0 1px, transparent 1px 56px),
+    repeating-linear-gradient(0deg, rgba(34, 211, 238, .35) 0 1px, transparent 1px 56px);
+  transform: perspective(380px) rotateX(62deg); transform-origin: 50% 100%;
+  mask-image: linear-gradient(0deg, #000 10%, transparent 90%);
+  animation: nft-gridmove 3.2s linear infinite;
+}
+/* v23: BỎ rule làm tối/mờ/đổi màu .scene-bg của mẫu — ảnh nền cảnh đã duyệt, giữ nguyên. */
+.app-bg .nft-veil {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(8, 3, 20, .55), rgba(20, 5, 40, .25) 45%, rgba(4, 2, 12, .75));
+}
+/* v23: z 52 (mẫu để 60) — trên nội dung/header/banner, dưới modal 55/toast 60. */
+.nft-root .nft-scan {
+  position: absolute; inset: 0; z-index: 52; pointer-events: none;
+  background:
+    radial-gradient(ellipse at center, transparent 55%, rgba(2, 0, 8, .55) 100%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .03) 0 1px, transparent 1px 3px);
+}
+
+/* ---------- Chữ ---------- */
+.nft-root button, .nft-root h1, .nft-root h2, .nft-root h3, .nft-root .font-black { font-family: var(--nft-font); }
+.nft-root .wizard-title {
+  font-family: var(--nft-font); letter-spacing: .03em; text-shadow: none;
+  background: linear-gradient(92deg, #fff 0%, #ddd6fe 35%, #67e8f9 68%, #f0abfc 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 10px rgba(168, 85, 247, .55));
+}
+.nft-root .wizard-title svg { color: #c4b5fd; -webkit-text-fill-color: initial; }
+.nft-root .nft-glitch {
+  background: none; filter: none; -webkit-background-clip: border-box; background-clip: border-box;
+  color: #fff; -webkit-text-fill-color: #fff; animation: nft-glitch 5s infinite;
+}
+
+/* ---------- Khung (panel): kính tối + viền cầu vồng + 2 góc HUD ---------- */
+/* ---------- Khung (panel) v23: port kỹ thuật viền conic xoay + 2 góc HUD của
+   .panel-magic (mẫu, đã chết ở v22) sang .nft-panel (v22 dùng class này).
+   ::before giữ vệt sáng giữa mép trên của index.css nên 2 góc HUD vẽ bằng
+   ::after (4 vạch gradient ở góc trên-trái cyan / dưới-phải magenta). */
+.nft-root .nft-panel {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(165deg, rgba(28, 13, 56, .94), rgba(9, 5, 26, .96)) padding-box,
+    conic-gradient(from var(--nft-a), #22d3ee, #a855f7, #ff3cac, #fbbf24, #22d3ee) border-box;
+  backdrop-filter: blur(10px) saturate(1.25);
+  box-shadow: 0 12px 40px -14px rgba(168, 85, 247, .65), 0 0 26px -10px rgba(34, 211, 238, .45);
+}
+/* Giữ sắc riêng của 2 biến thể panel v22 (vàng / hồng) trong viền conic. */
+.nft-root .nft-panel-amber {
+  background:
+    linear-gradient(165deg, rgba(28, 13, 56, .94), rgba(9, 5, 26, .96)) padding-box,
+    conic-gradient(from var(--nft-a), #fde68a, #f59e0b, #ff3cac, #fbbf24, #fde68a) border-box;
+}
+.nft-root .nft-panel-rose {
+  background:
+    linear-gradient(165deg, rgba(28, 13, 56, .94), rgba(9, 5, 26, .96)) padding-box,
+    conic-gradient(from var(--nft-a), #fb7185, #f43f5e, #a855f7, #fb7185) border-box;
+}
+.nft-root section.nft-panel { animation: nft-spin 14s linear infinite; }
+.nft-root .nft-panel:is(:hover, :focus-visible) { animation: nft-spin 4s linear infinite; }
+.nft-root .nft-panel::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(#22d3ee, #22d3ee) left 6px top 6px / 14px 2px,
+    linear-gradient(#22d3ee, #22d3ee) left 6px top 6px / 2px 14px,
+    linear-gradient(#ff3cac, #ff3cac) right 6px bottom 6px / 14px 2px,
+    linear-gradient(#ff3cac, #ff3cac) right 6px bottom 6px / 2px 14px;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 4px rgba(34, 211, 238, .6));
+}
+
+/* Ô thông tin nhỏ (kệ thẻ, nhiệm vụ, hồ sơ…) */
+.nft-root [class~="bg-slate-900/60"] {
+  background: linear-gradient(180deg, rgba(34, 17, 64, .72), rgba(10, 6, 24, .88));
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px rgba(168, 85, 247, .3), 0 8px 18px -10px #000, inset 0 1px 0 rgba(255, 255, 255, .06);
+  transition: box-shadow .2s, transform .2s;
+}
+.nft-root [class~="bg-slate-900/60"]:hover { box-shadow: 0 0 0 1px rgba(34, 211, 238, .55), 0 0 18px -4px rgba(34, 211, 238, .45), 0 8px 18px -10px #000; }
+.nft-root div[class~="bg-white/5"], .nft-root p[class~="bg-white/5"] {
+  background: linear-gradient(90deg, rgba(168, 85, 247, .12), rgba(34, 211, 238, .05)); border-radius: 10px;
+  box-shadow: inset 0 0 0 1px rgba(168, 85, 247, .18);
+}
+.nft-root [class~="bg-amber-400/10"] {
+  background: linear-gradient(90deg, rgba(255, 60, 172, .14), rgba(168, 85, 247, .12)); border-radius: 10px;
+  box-shadow: inset 0 0 0 1px rgba(255, 60, 172, .4);
+}
+.nft-root div[class~="bg-slate-900"], .nft-root div[class~="bg-slate-800"] { border-radius: 14px; }
+.nft-root div[class~="bg-slate-800"] { background: linear-gradient(180deg, rgba(34, 17, 64, .9), rgba(10, 6, 24, .95)); box-shadow: 0 0 0 1px rgba(168, 85, 247, .4); }
+.nft-root p[class~="bg-slate-900/70"] {
+  background: linear-gradient(90deg, rgba(34, 211, 238, .1), rgba(168, 85, 247, .16), rgba(255, 60, 172, .1));
+  box-shadow: inset 0 0 0 1px rgba(168, 85, 247, .4), 0 0 18px -8px var(--nft-violet); backdrop-filter: blur(8px); border-radius: 10px;
+}
+.nft-root div[class~="bg-black/70"] {
+  background: radial-gradient(circle at 50% 40%, rgba(76, 29, 149, .4), rgba(3, 0, 10, .88));
+  backdrop-filter: blur(6px) saturate(1.3);
+}
+
+/* ---------- Nút: góc vuông mềm, viền neon, vệt sáng quét khi hover ---------- */
+.nft-root button { transition: transform .15s, filter .15s, box-shadow .2s; }
+.nft-root button:not(:disabled):active { transform: translateY(1px) scale(.98); }
+.nft-root button:disabled { filter: grayscale(.7) brightness(.8); box-shadow: none; cursor: not-allowed; }
+
+/* nút chữ nhật (có padding ngang+dọc) — nút tròn icon giữ nguyên hình tròn */
+.nft-root :is(button, span)[class*="rounded-full"][class*="px-"][class*="py-"],
+.nft-root button[class*="rounded-full"][class*="py-"][class*="w-full"] { border-radius: 10px; }
+
+.nft-root :is(button[class~="bg-violet-500"], button[class~="bg-violet-600"], button[class~="bg-fuchsia-500"]) {
+  position: relative; overflow: hidden; color: #fff; letter-spacing: .02em;
+  background: linear-gradient(135deg, #7c3aed, #c026d3 55%, #ec4899);
+  box-shadow: 0 0 0 1px rgba(240, 171, 252, .6), 0 0 16px -2px rgba(192, 38, 211, .7), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+.nft-root button[class~="bg-emerald-500"] {
+  position: relative; overflow: hidden; color: #04121a;
+  background: linear-gradient(135deg, #22d3ee, #34d399);
+  box-shadow: 0 0 0 1px rgba(165, 243, 252, .7), 0 0 16px -2px rgba(34, 211, 238, .7), inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+.nft-root :is(button[class~="bg-rose-500"], button[class*="from-rose-400"]) {
+  position: relative; overflow: hidden; color: #fff;
+  background: linear-gradient(135deg, #be123c, #f43f5e 55%, #fb7185);
+  box-shadow: 0 0 0 1px rgba(253, 164, 175, .7), 0 0 18px -2px rgba(244, 63, 94, .8), inset 0 1px 0 rgba(255, 255, 255, .4);
+}
+.nft-root :is(button[class~="bg-amber-400"], button[class~="bg-amber-300"], button[class*="from-amber-300"]) {
+  position: relative; overflow: hidden; color: #1a0a2e;
+  background: linear-gradient(120deg, #fde68a, #fbbf24 40%, #f9a8d4 75%, #a5f3fc);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .6), 0 0 18px -2px rgba(251, 191, 36, .75), inset 0 1px 0 rgba(255, 255, 255, .7);
+}
+.nft-root :is(button[class~="bg-violet-500"], button[class~="bg-violet-600"], button[class~="bg-fuchsia-500"], button[class~="bg-emerald-500"], button[class~="bg-rose-500"], button[class*="from-rose-400"], button[class~="bg-amber-400"], button[class~="bg-amber-300"], button[class*="from-amber-300"]):not(:disabled):hover {
+  filter: brightness(1.12) saturate(1.1); transform: translateY(-1px);
+}
+.nft-root :is(button[class~="bg-violet-500"], button[class~="bg-violet-600"], button[class~="bg-fuchsia-500"], button[class~="bg-emerald-500"], button[class~="bg-rose-500"], button[class*="from-rose-400"], button[class~="bg-amber-400"], button[class~="bg-amber-300"], button[class*="from-amber-300"])::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 38%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .55), transparent); skew: -20deg; translate: -140% 0;
+}
+.nft-root :is(button[class~="bg-violet-500"], button[class~="bg-violet-600"], button[class~="bg-fuchsia-500"], button[class~="bg-emerald-500"], button[class~="bg-rose-500"], button[class*="from-rose-400"], button[class~="bg-amber-400"], button[class~="bg-amber-300"], button[class*="from-amber-300"]):not(:disabled):hover::after {
+  animation: nft-sweep .7s ease;
+}
+
+/* nút/chip kính (nền trắng mờ) */
+.nft-root :is(button, span)[class~="bg-white/10"] {
+  background: linear-gradient(180deg, rgba(168, 85, 247, .16), rgba(34, 211, 238, .06));
+  box-shadow: 0 0 0 1px rgba(168, 85, 247, .38), inset 0 1px 0 rgba(255, 255, 255, .08);
+  backdrop-filter: blur(6px);
+}
+.nft-root button[class~="bg-white/10"]:not(:disabled):hover { box-shadow: 0 0 0 1px rgba(34, 211, 238, .7), 0 0 14px -3px rgba(34, 211, 238, .6); }
+.nft-root button[class~="bg-white/5"] { background: transparent; box-shadow: 0 0 0 1px rgba(255, 255, 255, .1); }
+.nft-root button[class~="bg-rose-500/20"] { background: linear-gradient(135deg, rgba(190, 18, 60, .3), rgba(76, 5, 25, .35)); box-shadow: 0 0 0 1px rgba(251, 113, 133, .55), 0 0 16px -6px #f43f5e; border-radius: 14px; }
+.nft-root span[class~="bg-emerald-500/30"], .nft-root button[class~="bg-emerald-500/30"] { background: linear-gradient(135deg, rgba(34, 211, 238, .25), rgba(52, 211, 153, .2)); box-shadow: 0 0 0 1px rgba(103, 232, 249, .55); }
+.nft-root span[class~="bg-violet-500/25"] { background: rgba(168, 85, 247, .22); box-shadow: 0 0 0 1px rgba(196, 181, 253, .5), 0 0 12px -4px #a855f7; }
+
+.nft-root span[class~="bg-violet-600"] { background: radial-gradient(circle at 30% 25%, #c084fc, #6d28d9 60%, #2e1065); box-shadow: 0 0 14px -2px #a855f7; }
+
+/* thẻ rank (S/A/B…): nhãn hologram vát chéo */
+.nft-root span[class~="bg-amber-300"], .nft-root span[class~="bg-violet-400"] {
+  background: var(--nft-holo); background-size: 220% 100%; animation: nft-foil 4s linear infinite;
+  color: #12061f; border-radius: 4px; transform: skewX(-10deg); letter-spacing: .06em;
+  box-shadow: 0 0 10px -2px rgba(255, 60, 172, .7);
+}
+.nft-root span[class~="bg-amber-400"][class~="text-slate-900"] { background: linear-gradient(120deg, #fde68a, #fbbf24, #f9a8d4); }
+
+/* ---------- Ô nhập liệu ---------- */
+.nft-root :is(input, textarea, select):not([type="checkbox"]):not([type="radio"]) {
+  background: rgba(5, 3, 14, .78); color: #f5f3ff; border-radius: 10px; font-family: var(--nft-font);
+  box-shadow: 0 0 0 1px rgba(168, 85, 247, .45), inset 0 2px 8px rgba(0, 0, 0, .6);
+  transition: box-shadow .18s;
+}
+.nft-root :is(input, textarea, select)::placeholder { color: rgba(196, 181, 253, .45); }
+.nft-root :is(input, textarea, select):not([type="checkbox"]):not([type="radio"]):focus {
+  outline: none; box-shadow: 0 0 0 1px var(--nft-cyan), 0 0 0 4px rgba(34, 211, 238, .15), 0 0 22px -4px rgba(34, 211, 238, .7), inset 0 2px 8px rgba(0, 0, 0, .6);
+}
+
+/* ---------- Thanh tiến độ ---------- */
+.nft-root [class*="from-violet-400"][class*="to-amber-300"] {
+  background-image: linear-gradient(90deg, #22d3ee, #a855f7 55%, #ff3cac); box-shadow: 0 0 12px rgba(168, 85, 247, .8);
+}
+.nft-root div[class~="bg-white/10"][class*="rounded-full"] { background: rgba(5, 3, 14, .7); box-shadow: inset 0 0 0 1px rgba(168, 85, 247, .3); }
+
+/* ---------- Lưới thẻ nhỏ + khung NFT ---------- */
+.nft-root .nft-grid { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(var(--nft-card-min), 1fr)); }
+.nft-root .nft-grid [class~="bg-slate-900/60"] { padding: .35rem; }
+.nft-root .nft-grid button:not([data-testid="card"]) { font-size: 11px; line-height: 1.15; }
+.nft-root .nft-grid p { font-size: 11px; }
+
+/* ---------- Lưới thẻ nhỏ + khung NFT VIỀN XOAY theo bậc (v23) ----------
+   Kỹ thuật: @property --nft-a + conic-gradient border-box (như .panel-magic
+   của mẫu). Càng VIP viền càng rực + xoay càng nhanh — N xám tĩnh ·
+   R cyan→lam 10s · SR tím→cyan 8s · SSR magenta→vàng→tím 6s ·
+   UR cầu vồng đủ màu 4s + glow mạnh (foil/holo sẵn có trong StampCard
+   giữ nguyên). Tắt xoay khi prefers-reduced-motion (xem cuối file). */
+.nft-root .nft-slot {
+  position: relative; isolation: isolate; border-radius: 12px; zoom: var(--nft-card-zoom);
+  border: 2px solid transparent;
+  background: linear-gradient(180deg, #1d1038, #0b0618) padding-box, var(--nft-ring, linear-gradient(135deg, #cbd5e1, #64748b)) border-box;
+  transition: transform .28s cubic-bezier(.2, .8, .2, 1), filter .28s;
+}
+.nft-root .nft-slot::before {
+  all: unset; content: ''; position: absolute; inset: -2px; z-index: -1; border-radius: 14px; pointer-events: none;
+  background: linear-gradient(135deg, var(--rc, #a855f7), transparent 45%, var(--rc, #a855f7) 95%);
+  box-shadow: 0 0 20px -2px var(--rc, #a855f7); opacity: .55; transition: opacity .25s;
+}
+.nft-root .nft-slot::after {
+  all: unset; content: ''; position: absolute; inset: 0; z-index: 2; border-radius: 12px; pointer-events: none; opacity: 0; transition: opacity .25s;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .5) 44%, rgba(255, 60, 172, .45) 50%, rgba(34, 211, 238, .45) 56%, transparent 70%);
+  background-size: 260% 100%; mix-blend-mode: color-dodge;
+}
+.nft-root .nft-slot:hover { transform: perspective(700px) rotateX(3deg) rotateY(-4deg) translateY(-3px) scale(1.04); z-index: 5; }
+.nft-root .nft-slot:hover::before { opacity: 1; }
+.nft-root .nft-slot:hover::after { opacity: 1; animation: nft-foil 1.4s linear infinite; }
+.nft-root .nft-reveal { perspective: 700px; }
+.nft-root .nft-reveal .nft-slot { zoom: 1; }
+/* Viền xoay theo bậc — class nft-slot--* do component NftSlot đặt theo rarity. */
+.nft-root .nft-slot--white { --nft-ring: linear-gradient(135deg, #cbd5e1, #94a3b8 55%, #64748b); }
+.nft-root .nft-slot--green { --nft-ring: conic-gradient(from var(--nft-a), #22d3ee, #3b82f6, #22c55e, #22d3ee); animation: nft-spin 10s linear infinite; box-shadow: 0 0 12px -2px rgba(34, 211, 238, .45); }
+.nft-root .nft-slot--blue { --nft-ring: conic-gradient(from var(--nft-a), #a855f7, #22d3ee, #3b82f6, #a855f7); animation: nft-spin 8s linear infinite; box-shadow: 0 0 16px -2px rgba(168, 85, 247, .55); }
+.nft-root .nft-slot--purple { --nft-ring: conic-gradient(from var(--nft-a), #ff3cac, #fbbf24, #a855f7, #ff3cac); animation: nft-spin 6s linear infinite; box-shadow: 0 0 20px -2px rgba(255, 60, 172, .6); }
+.nft-root .nft-slot--orange { --nft-ring: conic-gradient(from var(--nft-a), #22d3ee, #a855f7, #ff3cac, #fbbf24, #22d3ee); animation: nft-spin 4s linear infinite; box-shadow: 0 0 24px -2px rgba(255, 60, 172, .7), 0 0 32px -6px rgba(251, 191, 36, .55); }
+
+/* ---------- Trận đánh ---------- */
+.nft-root .nft-field {
+  box-shadow: 0 0 0 1px rgba(168, 85, 247, .8), 0 0 34px -4px rgba(168, 85, 247, .6), inset 0 0 70px rgba(0, 0, 0, .65);
+  border-radius: 16px;
+}
+.nft-root .nft-field-fx { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; border-radius: inherit; }
+.nft-root .nft-field-fx::before {
+  content: ''; position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 115%, rgba(168, 85, 247, .5), transparent 60%),
+    radial-gradient(ellipse at 50% -20%, rgba(34, 211, 238, .22), transparent 55%),
+    linear-gradient(180deg, rgba(5, 2, 15, .62), rgba(20, 5, 40, .28) 50%, rgba(5, 2, 15, .7));
+}
+.nft-root .nft-field-fx::after {
+  content: ''; position: absolute; inset: -40% 0 0 0; opacity: .75; mix-blend-mode: screen;
+  background-image:
+    radial-gradient(circle, rgba(255, 60, 172, .9) 0 1.2px, transparent 2px),
+    radial-gradient(circle, rgba(103, 232, 249, .85) 0 1px, transparent 2px);
+  background-size: 90px 130px, 140px 190px; background-position: 0 0, 40px 60px;
+  animation: nft-rise 9s linear infinite;
+  mask-image: linear-gradient(0deg, #000 15%, transparent 85%);
+}
+.nft-root .nft-vs {
+  font-family: var(--nft-font); font-style: italic; font-weight: 700; font-size: 34px; letter-spacing: .08em; color: #fff;
+  text-shadow: 3px 0 #ff3cac, -3px 0 #22d3ee, 0 0 22px #a855f7; animation: nft-glitch 3s infinite;
+}
+.nft-root .nft-actionbar {
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(24, 12, 46, .92), rgba(6, 3, 14, .96)) !important;
+  box-shadow: 0 0 0 1px rgba(168, 85, 247, .6), 0 -6px 30px -10px rgba(168, 85, 247, .7), 0 18px 40px rgba(0, 0, 0, .55) !important;
+}
+.nft-root .turn-glow { box-shadow: 0 0 0 2px var(--nft-cyan), 0 0 18px 2px rgba(34, 211, 238, .85) !important; animation: nft-pulse 1.1s ease-in-out infinite; }
+.nft-root .skill-ready { animation: nft-ready 1s ease-in-out infinite; }
+@keyframes nft-ready {
+  0%, 100% { box-shadow: 0 0 0 1px #fff, 0 0 14px 0 rgba(251, 191, 36, .8); filter: brightness(1); }
+  50% { box-shadow: 0 0 0 2px #fff, 0 0 32px 6px rgba(255, 60, 172, .9); filter: brightness(1.2); }
+}
+
+/* chân dung nhân vật: khung neon theo hệ + ánh foil */
+.nft-root .nft-portrait {
+  --c: #a855f7; border-radius: 14px; overflow: hidden;
+  box-shadow: 0 0 0 2px rgba(5, 3, 12, .95), 0 0 24px var(--c), 0 0 70px -12px var(--c) !important;
+}
+.nft-root .nft-portrait::after {
+  content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; mix-blend-mode: color-dodge; opacity: .55;
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, .5) 45%, rgba(255, 60, 172, .4) 50%, rgba(34, 211, 238, .4) 55%, transparent 68%);
+  background-size: 260% 100%; animation: nft-foil 3.4s linear infinite;
+}
+.nft-root .nft-hitflash { position: absolute; inset: 0; z-index: 4; pointer-events: none; animation: nft-hitflash .42s ease-out both; }
+@keyframes nft-hitflash {
+  0% { background: #fff; opacity: .95; }
+  35% { background: rgba(255, 30, 80, .55); opacity: .8; }
+  100% { background: transparent; opacity: 0; }
+}
+
+/* vòng ma pháp dưới chân */
+.nft-root .nft-sigil { --c: #a855f7; --s: 150px; position: relative; height: calc(var(--s) * .34); margin-top: -14px; pointer-events: none; }
+.nft-root .nft-sigil svg {
+  position: absolute; left: 50%; top: 50%; width: var(--s); height: var(--s); translate: -50% -50%; transform: scaleY(.34); overflow: visible;
+  fill: none; stroke: var(--c); stroke-width: 1.2; filter: drop-shadow(0 0 3px var(--c));
+}
+.nft-root .nft-sigil .spin { transform-box: fill-box; transform-origin: center; animation: nft-rot 18s linear infinite; }
+.nft-root .nft-sigil .spin2 { transform-box: fill-box; transform-origin: center; animation: nft-rot-r 11s linear infinite; }
+.nft-root .nft-sigil .dash { stroke-dasharray: 3 3; }
+.nft-root .nft-sigil .glow { fill: var(--c); fill-opacity: .12; stroke: none; }
+.nft-root .nft-sigil--hot svg { stroke-width: 2; filter: drop-shadow(0 0 6px var(--c)) drop-shadow(0 0 14px var(--c)); }
+.nft-root .nft-sigil--hot .spin { animation-duration: 5s; }
+.nft-root .nft-sigil--hot .spin2 { animation-duration: 3s; }
+.nft-root .nft-bigsigil { position: absolute; z-index: 24; translate: -50% -50%; pointer-events: none; animation: nft-bigsigil 1.1s ease-out both; }
+.nft-root .nft-bigsigil .nft-sigil { margin: 0; }
+@keyframes nft-bigsigil { 0% { opacity: 0; scale: .3; } 25% { opacity: 1; } 100% { opacity: 0; scale: 1.5; } }
+
+/* nhát chém */
+.nft-root .nft-slash {
+  --c: #22d3ee; --d: 0s; position: absolute; left: 50%; top: 52%; width: 170px; height: 170px; translate: -50% -50%; z-index: 20; pointer-events: none; overflow: visible;
+}
+.nft-root .nft-slash path { fill: none; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: nft-slash .4s cubic-bezier(.2, .9, .2, 1) var(--d) forwards; }
+.nft-root .nft-slash .halo { stroke: var(--c); stroke-width: 9; filter: blur(2px); }
+.nft-root .nft-slash .core { stroke: #fff; stroke-width: 2.6; }
+.nft-root .nft-slash .s2 { animation-delay: calc(var(--d) + .09s); }
+.nft-root .nft-slash .s3 { animation-delay: calc(var(--d) + .17s); }
+@keyframes nft-slash { 0% { stroke-dashoffset: 1; opacity: 1; } 45% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+.nft-root .nft-slash .burst { fill: var(--c); stroke: #fff; stroke-width: 1.5; transform-box: fill-box; transform-origin: center; opacity: 0; animation: nft-burst .45s ease-out var(--d) both; }
+.nft-root .nft-slash .ring { fill: none; stroke: var(--c); stroke-width: 3; transform-box: fill-box; transform-origin: center; opacity: 0; animation: nft-ring .55s ease-out calc(var(--d) + .05s) both; }
+@keyframes nft-burst { 0% { opacity: 1; scale: .15; rotate: 0deg; } 35% { opacity: .95; scale: .6; } 100% { opacity: 0; scale: .85; rotate: 25deg; } }
+@keyframes nft-ring { 0% { opacity: 1; scale: .3; } 100% { opacity: 0; scale: 2.8; } }
+
+/* chữ sát thương kiểu truyện tranh */
+.nft-root .nft-dmg {
+  font-family: var(--nft-font); font-style: italic; font-weight: 700; font-size: 26px; letter-spacing: .02em;
+  background: linear-gradient(180deg, #fff 10%, #fde047 45%, #fb923c 100%); -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent; -webkit-text-stroke: 1.5px #3b0764; paint-order: stroke fill;
+  filter: drop-shadow(0 3px 0 #3b0764) drop-shadow(0 0 10px rgba(255, 60, 172, .9)); background-color: transparent !important; transform: skewX(-8deg);
+}
+.nft-root .nft-dmg--heal { background-image: linear-gradient(180deg, #fff 10%, #86efac 50%, #22d3ee 100%); }
+
+/* đường tốc độ (speed lines) */
+.nft-root .nft-speed {
+  --x: 50%; --y: 50%; --c: #fff; position: absolute; inset: -20%; z-index: 18; pointer-events: none;
+  background:
+    repeating-conic-gradient(from 3deg at var(--x) var(--y), transparent 0 3.2deg, rgba(255, 255, 255, .85) 3.4deg 3.8deg, transparent 4deg 7.1deg),
+    repeating-conic-gradient(from 0deg at var(--x) var(--y), transparent 0 5deg, color-mix(in srgb, var(--c) 80%, transparent) 5.2deg 5.7deg, transparent 6deg 11deg);
+  mask-image: radial-gradient(circle at var(--x) var(--y), transparent 9%, #000 46%);
+  animation: nft-speed .55s ease-out both; mix-blend-mode: screen;
+}
+.nft-root .nft-speed--skill { animation-duration: 1.1s; }
+@keyframes nft-speed { 0% { opacity: 0; scale: 1.5; } 18% { opacity: .95; } 100% { opacity: 0; scale: .8; } }
+.nft-root .nft-flash { position: absolute; inset: 0; z-index: 19; pointer-events: none; background: #fff; animation: nft-flash .5s ease-out both; mix-blend-mode: screen; }
+@keyframes nft-flash { 0% { opacity: .85; } 100% { opacity: 0; } }
+.nft-root .nft-beam { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 21; pointer-events: none; overflow: visible; }
+.nft-root .nft-beam path { fill: none; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: nft-beam .5s cubic-bezier(.3, .8, .2, 1) both; }
+.nft-root .nft-beam .halo { stroke-width: 14; filter: blur(5px); opacity: .9; }
+.nft-root .nft-beam .core { stroke: #fff; stroke-width: 4; }
+@keyframes nft-beam { 0% { stroke-dashoffset: 1; opacity: 1; } 55% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+
+/* cut-in chiêu cuối */
+.nft-root .nft-cutin { --c: #a855f7; position: absolute; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; display: flex; align-items: center; }
+.nft-root .nft-cutin-dim {
+  position: absolute; inset: 0; animation: nft-dim 1.2s ease both;
+  background: radial-gradient(ellipse at center, transparent 25%, rgba(0, 0, 0, .7) 100%), linear-gradient(0deg, color-mix(in srgb, var(--c) 30%, transparent), transparent 60%);
+}
+@keyframes nft-dim { 0% { opacity: 0; } 12% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+.nft-root .nft-cutin-band {
+  position: relative; width: 135%; margin-left: -17%; padding: 12px 0; border-block: 2px solid #fff; animation: nft-band 1.2s cubic-bezier(.2, .85, .2, 1) both;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 85%, #000) 16%, #0b0418 52%, color-mix(in srgb, var(--c) 70%, #000) 86%, transparent);
+  box-shadow: 0 0 44px var(--c), inset 0 0 30px rgba(0, 0, 0, .5);
+}
+@keyframes nft-band {
+  0% { transform: translateX(-110%) skewY(-4deg); }
+  14% { transform: translateX(0) skewY(-4deg); }
+  80% { transform: translateX(3%) skewY(-4deg); opacity: 1; }
+  100% { transform: translateX(112%) skewY(-4deg); opacity: 0; }
+}
+.nft-root .nft-cutin-inner { display: flex; align-items: center; justify-content: center; gap: 14px; transform: skewY(4deg); padding-inline: 8%; }
+.nft-root .nft-cutin-icon { font-size: 46px; filter: drop-shadow(0 0 14px var(--c)); }
+.nft-root .nft-cutin-tag { font-size: 11px; font-weight: 700; letter-spacing: .3em; color: color-mix(in srgb, var(--c) 60%, #fff); text-transform: uppercase; }
+.nft-root .nft-cutin-name {
+  font-family: var(--nft-font); font-style: italic; font-weight: 700; font-size: clamp(22px, 5.4vw, 40px); letter-spacing: .1em; color: #fff; line-height: 1.05;
+  text-shadow: 3px 0 #ff3cac, -3px 0 #22d3ee, 0 0 20px var(--c);
+}
+.nft-root .nft-cutin-sub { font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, .85); margin-top: 2px; }
+.nft-root .nft-cutin-ghost {
+  position: absolute; right: 3%; top: 50%; translate: 0 -50%; white-space: nowrap; font-family: var(--nft-font); font-style: italic; font-weight: 700;
+  font-size: min(17vw, 140px); color: transparent; -webkit-text-stroke: 2px color-mix(in srgb, var(--c) 75%, transparent); opacity: .3; animation: nft-dim 1.2s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-bg .nft-aurora::before, .app-bg .nft-aurora::after, .app-bg .nft-grid-floor, .nft-root .nft-field-fx::after,
+  .nft-root section.nft-panel, .nft-root .nft-glitch, .nft-root .nft-vs,
+  .nft-root .nft-slot--green, .nft-root .nft-slot--blue, .nft-root .nft-slot--purple, .nft-root .nft-slot--orange { animation: none; }
+}

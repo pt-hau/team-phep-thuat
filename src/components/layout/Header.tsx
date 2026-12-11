@@ -15,7 +15,7 @@ export function AppHeader({ state, onlineUser, onlineName, onHome, onOpenPack, o
         className="flex h-8 w-8 items-center justify-center rounded-full bg-violet-600 text-lg ring-2 ring-amber-300/70">🏠</button>
       <div className="flex items-center gap-2 nft-chip nft-panel-amber">
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-violet-600 text-lg">🔮</span>
-        <p className="wizard-title text-sm font-black text-amber-100">Tem Phép Thuật</p>
+        <p className="wizard-title nft-glitch text-sm font-black text-amber-100">Tem Phép Thuật</p>
       </div>
       <span data-testid="currency-bar" title="Xu · Ngọc · Danh vọng (đủ 100 mở Tử Thần Trận)" className="flex items-center gap-2 nft-btn btn-ghost">
         <span className="flex items-center gap-1"><Coins className="h-4 w-4 text-amber-400" />{fmt(state.coins)}</span>

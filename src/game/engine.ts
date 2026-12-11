@@ -329,5 +329,13 @@ export function applySwapUnits(units: BattleUnit[], side: BattleUnit['side'], ta
   if (!chosen || chosen.hp <= 0 || !current || chosen.uid === current.uid) return units
   const rest = members.filter((u) => u.uid !== targetUid)
   const reordered = [chosen, ...rest].map((u) => u.uid === targetUid ? { ...u, acted: true } : u)
-  return units.map((u) => u.side !== side ? u : reordered.find((r) => r.uid === u.uid) ?? u)
+  // Trả về mảng đã xếp lại thật: tem được chọn lên đầu đội đó (giữ nguyên vị
+  // trí của phía còn lại). Bản cũ dùng units.map theo thứ tự gốc nên thứ tự
+  // không đổi, activeUnit (lấy tem sống đầu tiên) vẫn trỏ tem cũ.
+  const out = [...units]
+  let j = 0
+  for (let i = 0; i < out.length; i++) {
+    if (out[i].side === side) out[i] = reordered[j++]
+  }
+  return out
 }
