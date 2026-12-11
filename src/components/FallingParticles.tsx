@@ -24,7 +24,10 @@ export type FallingParticlesProps = {
   children: ReactNode;
   /** Số lượng hạt. Mặc định 200. */
   count?: number;
-  /** Khoảng z-index của từng hạt (xếp lớp giữa các hạt với nhau). Mặc định [-10, 20]. */
+  /** Khoảng z-index của từng hạt so với nội dung trang (KHÔNG còn xếp hạng nội bộ
+   *  trong overlay nữa — xem ghi chú ở dưới). Mặc định [0, 100]: hạt z < 40 rơi
+   *  SAU nội dung (trên nền cảnh), z 40–59 xen kẽ với UI, z 60–100 trên cả
+   *  modal lẫn toast. */
   zIndex?: [number, number];
   /** Khoảng tốc độ (px/frame ở 60fps). Mặc định [0.5, 1.5]. */
   speed?: [number, number];
@@ -35,8 +38,6 @@ export type FallingParticlesProps = {
   /** Độ trôi ngang mỗi frame cho hướng 'down-diagonal' (px/frame, số dương trôi sang phải).
    *  Muốn trôi sang trái thì truyền số âm, ví dụ [-0.9, -0.3]. Mặc định [0.3, 0.9]. */
   drift?: [number, number];
-  /** z-index của lớp phủ hạt (nằm trên nội dung được bọc, không chặn click). Mặc định 10. */
-  overlayZIndex?: number;
   /** className thêm cho thẻ bọc ngoài. */
   className?: string;
   /** style thêm cho thẻ bọc ngoài. */
@@ -169,6 +170,13 @@ const isOutOfBounds = (particle: ParticleState, width: number, height: number) =
  * Thẻ được bọc to bao nhiêu thì hạt bay trong đúng vùng đó bấy nhiêu
  * (tự đo kích thước bằng ResizeObserver, đổi kích thước vẫn chạy tiếp).
  *
+ * Z-index từng hạt có ý nghĩa THẬT so với nội dung trang: lớp phủ KHÔNG đặt
+ * z-index nên không tạo stacking context riêng — mỗi hạt mang z-index của
+ * nó và xếp lớp chung với header/modal/toast của trang (xem thang z-index
+ * ở đầu src/index.css). Hạt z thấp (0–39) rơi sau nội dung nhưng vẫn thấy
+ * được vì lớp nền trang (app-bg / scene-bg) được đặt ở z -20/-15, thấp hơn hạt.
+ * Lớp phủ và hạt đều pointer-events: none nên không chặn click.
+ *
  * @example
  * ```tsx
  * <FallingParticles
@@ -176,7 +184,7 @@ const isOutOfBounds = (particle: ParticleState, width: number, height: number) =
  *   count={120}
  *   direction="down-sway"
  *   speed={[0.5, 1.5]}
- *   zIndex={[-10, 20]}
+ *   zIndex={[0, 100]}
  * >
  *   <GameScreen />
  * </FallingParticles>
@@ -186,12 +194,11 @@ const FallingParticles = ({
   images,
   children,
   count = 200,
-  zIndex = [-10, 20],
+  zIndex = [0, 100],
   speed = [0.5, 1.5],
   size = [15, 30],
   direction = 'down-sway',
   drift = [0.3, 0.9],
-  overlayZIndex = 10,
   className,
   style,
 }: FallingParticlesProps) => {
@@ -200,7 +207,7 @@ const FallingParticles = ({
   const [box, setBox] = useState({ width: 0, height: 0 });
 
   // Key dạng chuỗi để useMemo không tạo lại hạt mỗi lần render
-  // khi props truyền vào là array literal mới (ví dụ zIndex={[-10, 20]}).
+  // khi props truyền vào là array literal mới (ví dụ zIndex={[0, 100]}).
   const imagesKey = images.join('|');
   const directionKey = Array.isArray(direction) ? direction.join('|') : direction;
 
@@ -290,7 +297,6 @@ const FallingParticles = ({
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 overflow-hidden"
-          style={{ zIndex: overlayZIndex }}
         >
           {particles.map((particle, index) => (
             <img

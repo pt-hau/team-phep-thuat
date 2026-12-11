@@ -1,0 +1,45 @@
+import { fmt } from '../shared'
+import { PACK_COST } from '../../data/stamps'
+import type { GameState } from '../../game/types'
+import type { OnlineUser } from '../../lib/online'
+import { ONLINE_ENABLED } from '../../lib/supabase'
+import { Coins, Gem, Sparkles } from 'lucide-react'
+
+export function AppHeader({ state, onlineUser, onlineName, onHome, onOpenPack, onToggleMute, onGoArena }: {
+  state: GameState; onlineUser: OnlineUser | null; onlineName: string
+  onHome: () => void; onOpenPack: () => void; onToggleMute: () => void; onGoArena: () => void
+}) {
+  return (
+    <header className="relative z-[45] flex flex-wrap items-center gap-2 px-2 pt-2">
+      <button data-testid="go-lobby" onClick={onHome} title="Về sảnh chờ"
+        className="flex h-8 w-8 items-center justify-center rounded-full bg-violet-600 text-lg ring-2 ring-amber-300/70">🏠</button>
+      <div className="flex items-center gap-2 nft-chip nft-panel-amber">
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-violet-600 text-lg">🔮</span>
+        <p className="wizard-title text-sm font-black text-amber-100">Tem Phép Thuật</p>
+      </div>
+      <span data-testid="currency-bar" title="Xu · Ngọc · Danh vọng (đủ 100 mở Tử Thần Trận)" className="flex items-center gap-2 nft-btn btn-ghost">
+        <span className="flex items-center gap-1"><Coins className="h-4 w-4 text-amber-400" />{fmt(state.coins)}</span>
+        <span className="h-4 w-px bg-white/25" />
+        <span className="flex items-center gap-1"><Gem className="h-4 w-4 text-sky-400" />{state.gems}</span>
+        <span className="h-4 w-px bg-white/25" />
+        <span className="flex items-center gap-1">🛡️ {state.honour}</span>
+      </span>
+      {ONLINE_ENABLED ? (
+        onlineUser ? (
+          <button onClick={onGoArena} title="Tài khoản online — bấm để mở đấu trường"
+            className="nft-chip nft-chip-jade">🌐 {onlineName || onlineUser.email}</button>
+        ) : (
+          <button data-testid="header-login" onClick={onGoArena}
+            className="nft-btn btn-ghost">🌐 Đăng nhập</button>
+        )
+      ) : null}
+      <button data-testid="mute-toggle" title={state.muted ? 'Bật tiếng' : 'Tắt tiếng'} onClick={onToggleMute}
+        className="nft-btn btn-ghost btn-icon">{state.muted ? '🔇' : '🔊'}</button>
+      <div className="ml-auto flex gap-2">
+        <button data-testid="open-pack" disabled={state.coins < PACK_COST}
+          onClick={onOpenPack}
+          className="flex items-center gap-1.5 nft-btn btn-gold disabled:opacity-50"><Sparkles className="h-4 w-4" />Mở tem · {PACK_COST} xu</button>
+      </div>
+    </header>
+  )
+}

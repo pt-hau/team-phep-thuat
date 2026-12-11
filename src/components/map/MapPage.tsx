@@ -1,0 +1,74 @@
+import { WorldMap } from './WorldMap'
+import { HONOUR_TO_UNLOCK_STAGE8, CHAPTERS, STAMP_MAP, STAGES, chapterOf } from '../../data/stamps'
+import { playClick } from '../../game/sound'
+import type { GameState, TeamSlot } from '../../game/types'
+import { Play, Map as MapIcon } from 'lucide-react'
+
+export function MapPage({ state, teamSlotsOwned, mapChapter, onChapterChange, eventClearedToday, onSelect }: {
+  state: GameState; teamSlotsOwned: (TeamSlot | null)[]
+  mapChapter: number; onChapterChange: (c: number) => void; eventClearedToday: boolean
+  onSelect: (id: number) => void
+}) {
+  return (
+    <section className="nft-panel p-3">
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <h2 className="wizard-title flex items-center gap-2 text-lg font-black text-amber-200"><MapIcon className="h-5 w-5" />Bản đồ chiến đấu · 5 đấu 5 tuần tự</h2>
+        <span className="nft-chip">Đội bạn: {teamSlotsOwned.length}/5 tem</span>
+      </div>
+      <p className="mb-3 text-sm text-white/70">Bấm nút màn để vào trận 5v5 · thắng để mở màn tiếp · Nước khắc Lửa, Lửa khắc Sét, Sét khắc Nước.</p>
+
+      <div className="mb-3 flex flex-wrap gap-1.5">
+        {CHAPTERS.map((c) => (
+          <button key={c.id} data-testid={`map-chapter-${c.id}`} onClick={() => { playClick(); onChapterChange(c.id) }}
+            className={`rounded-full px-3 py-1.5 text-xs font-black ring-1 ${mapChapter === c.id ? 'bg-violet-500 text-white ring-violet-300' : 'bg-white/10 text-white/80 ring-white/20 hover:bg-white/20'}`}>
+            {c.label} · Màn {c.from}–{c.to}
+          </button>
+        ))}
+      </div>
+
+      <WorldMap
+        chapter={mapChapter}
+        teamReady={teamSlotsOwned.length > 0}
+        unlockedStage={state.unlockedStage}
+        clearedStage={state.clearedStage}
+        eventClearedToday={eventClearedToday}
+        honour={state.honour}
+        onSelect={onSelect}
+      />
+
+      <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {STAGES.filter((stage) => stage.event || chapterOf(stage.id) === mapChapter).map((stage) => {
+          const isEvent = stage.event === 'siege'
+          const honourLocked = stage.id === 8 && state.honour < HONOUR_TO_UNLOCK_STAGE8 && state.clearedStage < 8
+          const locked = isEvent ? false : honourLocked || stage.id > state.unlockedStage
+          const cleared = isEvent ? eventClearedToday : stage.id <= state.clearedStage
+          return (
+            <div key={stage.id} className={`nft-inner ring-1 ${isEvent ? 'ring-amber-300/60' : 'ring-white/10'}`}>
+              <p className="font-black">{stage.icon} {stage.name} {cleared ? '✅' : locked ? '🔒' : ''}</p>
+              {isEvent ? <p className="mt-1 text-xs font-bold text-amber-300">Sự kiện 1 lần/ngày · Thắng nhận 1 tem Đế Vương Sấm Sét + 4 tem Nguyên liệu{eventClearedToday ? ' · Đã nhận hôm nay, mai quay lại!' : ''}</p> : null}
+              {honourLocked ? <p className="mt-1 text-xs font-bold text-amber-300">🔒 Cần {HONOUR_TO_UNLOCK_STAGE8} danh vọng đấu trường (đang có {state.honour})</p> : null}
+              <div className="my-2 flex gap-1.5">
+                {stage.team.map((t, i) => {
+                  const d = STAMP_MAP[t.key]
+                  return (
+                    <div key={i} className="flex-1 overflow-hidden rounded-lg bg-white/5 p-1 text-center ring-1 ring-white/10" title={`${d.name} · Bậc ${t.grade}`}>
+                      {d.art ? <img src={d.art} alt={d.name} className="mx-auto h-9 w-9 rounded object-cover object-top" /> : <div className="text-2xl">{d.emoji}</div>}
+                      <p className="truncate text-[10px]">{d.name} · B{t.grade}</p>
+                    </div>
+                  )
+                })}
+              </div>
+              <p className="mb-2 text-xs text-white/70">{stage.boss ? 'BOSS x1.5 · ' : ''}Thưởng: {stage.rewardCoins} xu + {stage.rewardGems} ngọc{stage.materialReward ? ` + ${Object.entries(stage.materialReward).map(([mk, mv]) => `${{ water: '💧', fire: '🔥', lightning: '⚡', chaos: '🌀' }[mk as 'water' | 'fire' | 'lightning' | 'chaos']}${mv}`).join(' ')}` : ''}</p>
+              <button data-testid={`stage-list-${stage.id}`} disabled={locked || teamSlotsOwned.length === 0 || (isEvent && eventClearedToday)}
+                onClick={() => onSelect(stage.id)}
+                className="flex w-full items-center justify-center gap-2 nft-btn btn-danger disabled:opacity-40">
+                <Play className="h-4 w-4" />{honourLocked ? 'Cần danh vọng' : locked ? 'Chưa mở' : isEvent && eventClearedToday ? 'Đã nhận hôm nay' : 'Vào trận 5v5'}
+              </button>
+            </div>
+          )
+        })}
+      </div>
+    </section>
+
+  )
+}
