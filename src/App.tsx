@@ -15,6 +15,7 @@ import { InviteModal } from './components/modals/InviteModal'
 import { LobbyPage } from './components/lobby/LobbyPage'
 import { MakerSection } from './components/maker/MakerSection'
 import { ProfileModal } from './components/modals/ProfileModal'
+import { AccountModal } from './components/modals/AccountModal'
 import { StampDetailModal } from './components/modals/StampDetailModal'
 import { Page, PAGE_BG, SNOW_IMAGES, GUEST_KEY } from './components/shared'
 import { TeamPage } from './components/team/TeamPage'
@@ -44,6 +45,7 @@ export default function App() {
   const [detailStamp, setDetailStamp] = useState<{ def: StampDef; grade: Grade } | null>(null)
   /** Modal hồ sơ pháp sư (v20): mở từ nút 📜 Hồ sơ ở sảnh. */
   const [showProfile, setShowProfile] = useState(false)
+  const [showAccount, setShowAccount] = useState(false)
   const [entered, setEntered] = useState<boolean>(() => {
     try { return localStorage.getItem(GUEST_KEY) === '1' } catch { return false }
   })
@@ -596,7 +598,7 @@ export default function App() {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,#7c3aed55_0%,transparent_55%)]" style={{ zIndex: -15 }} />
       {!battle && !liveSession && PAGE_BG[page] ? <div className="scene-bg" style={{ backgroundImage: `url(${PAGE_BG[page]})`, zIndex: -15 }} /> : null}
 
-      <AppHeader state={state} onlineUser={onlineUser} onlineName={onlineName} onHome={() => { playClick(); setPage('lobby'); setBattle(null) }} onOpenPack={() => { const got = g.openPack(); setPackResult(got) }} onToggleMute={() => g.toggleMute()} onGoArena={() => setPage('arena')} />
+      <AppHeader state={state} onlineUser={onlineUser} onlineName={onlineName} onHome={() => { playClick(); setPage('lobby'); setBattle(null) }} onOpenPack={() => { const got = g.openPack(); setPackResult(got) }} onToggleMute={() => g.toggleMute()} onOpenAccount={() => setShowAccount(true)} />
 
       {!battle && !liveSession ? <p className="relative z-[60] mx-3 mt-2 rounded-full bg-slate-900/70 px-4 py-1.5 text-center text-sm text-white/90 ring-1 ring-amber-300/30">{state.toast}</p> : null}
 
@@ -626,7 +628,7 @@ export default function App() {
         ) : page === 'camp' ? (
           <CampSection state={state} g={g} nowTick={nowTick} />
         ) : page === 'arena' ? (
-          <ArenaSection state={state} g={g} defsMap={defsMap} teamSlotsOwned={teamSlotsOwned} onStartArena={startArenaBattle} onDetail={(key, grade) => setDetailStamp({ def: defsMap[key], grade })} live={{ queueing: liveQueueing, teamReady: teamSlotsOwned.length === 5, onFindMatch: () => setLiveQueueing(true), onCancelQueue: cancelLiveQueue }} online={{ enabled: ONLINE_ENABLED, user: onlineUser, displayName: onlineName, syncNote, syncBusy, opponents, leaderboard, recentBattles, onLoginDone: handleOnlineLogin, onLogout: handleOnlineLogout, onUpload: handleCloudUpload, onDownload: handleCloudDownload, onRefresh: () => onlineUser && refreshOnlineLists(onlineUser.id, state.honour), onStartOnline: startOnlineArenaBattle }} />
+          <ArenaSection state={state} g={g} defsMap={defsMap} teamSlotsOwned={teamSlotsOwned} onStartArena={startArenaBattle} onDetail={(key, grade) => setDetailStamp({ def: defsMap[key], grade })} live={{ queueing: liveQueueing, teamReady: teamSlotsOwned.length === 5, onFindMatch: () => setLiveQueueing(true), onCancelQueue: cancelLiveQueue }} online={{ enabled: ONLINE_ENABLED, user: onlineUser, displayName: onlineName, opponents, leaderboard, recentBattles, onRefresh: () => onlineUser && refreshOnlineLists(onlineUser.id, state.honour), onStartOnline: startOnlineArenaBattle }} onOpenAccount={() => setShowAccount(true)} />
         ) : page === 'maker' ? (
           <MakerSection state={state} g={g} onDetail={(def, grade) => setDetailStamp({ def, grade })} />
         ) : (
@@ -646,6 +648,10 @@ export default function App() {
           onClose={() => setDetailStamp(null)} />
       ) : null}
       {showProfile ? <ProfileModal state={state} onlineName={onlineName} onClose={() => setShowProfile(false)} /> : null}
+      {showAccount ? <AccountModal enabled={ONLINE_ENABLED} user={onlineUser} displayName={onlineName} syncNote={syncNote} busy={syncBusy}
+        onLoginDone={(u, n) => { handleOnlineLogin(u, n); setShowAccount(false) }}
+        onLogout={() => { handleOnlineLogout(); setShowAccount(false) }}
+        onUpload={handleCloudUpload} onDownload={handleCloudDownload} onClose={() => setShowAccount(false)} /> : null}
 
 {incomingInvite ? <InviteModal invite={incomingInvite} teamCount={state.team.filter(Boolean).length} onAccept={() => void acceptIncomingInvite()} onDecline={() => void declineIncomingInvite()} /> : null}
       {/* v23: lớp scanline + vignette — sibling ở root, z 52 (trên nội dung, dưới modal/toast). */}

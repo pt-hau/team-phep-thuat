@@ -2,12 +2,11 @@ import { fmt } from '../shared'
 import { PACK_COST } from '../../data/stamps'
 import type { GameState } from '../../game/types'
 import type { OnlineUser } from '../../lib/online'
-import { ONLINE_ENABLED } from '../../lib/supabase'
 import { Coins, Gem, Sparkles } from 'lucide-react'
 
-export function AppHeader({ state, onlineUser, onlineName, onHome, onOpenPack, onToggleMute, onGoArena }: {
+export function AppHeader({ state, onlineUser, onlineName, onHome, onOpenPack, onToggleMute, onOpenAccount }: {
   state: GameState; onlineUser: OnlineUser | null; onlineName: string
-  onHome: () => void; onOpenPack: () => void; onToggleMute: () => void; onGoArena: () => void
+  onHome: () => void; onOpenPack: () => void; onToggleMute: () => void; onOpenAccount: () => void
 }) {
   return (
     <header className="relative z-[45] flex flex-wrap items-center gap-2 px-2 pt-2">
@@ -24,15 +23,14 @@ export function AppHeader({ state, onlineUser, onlineName, onHome, onOpenPack, o
         <span className="h-4 w-px bg-white/25" />
         <span className="flex items-center gap-1">🛡️ {state.honour}</span>
       </span>
-      {ONLINE_ENABLED ? (
-        onlineUser ? (
-          <button onClick={onGoArena} title="Tài khoản online — bấm để mở đấu trường"
-            className="nft-chip nft-chip-jade">🌐 {onlineName || onlineUser.email}</button>
-        ) : (
-          <button data-testid="header-login" onClick={onGoArena}
-            className="nft-btn btn-ghost">🌐 Đăng nhập</button>
-        )
-      ) : null}
+      {/* Icon tài khoản duy nhất (v29): bấm mở modal nhỏ chứa email, đồng bộ
+          đám mây, Lưu/Tải đám mây, Đăng xuất — cụm này từng nằm trong đấu trường.
+          Chấm xanh = đã đăng nhập. */}
+      <button data-testid="header-account" onClick={onOpenAccount}
+        title={onlineUser ? `Tài khoản: ${onlineName || onlineUser.email}` : 'Tài khoản online'}
+        className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-600 text-lg ring-2 ring-amber-300/70">👤
+        {onlineUser ? <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-950" aria-hidden /> : null}
+      </button>
       <button data-testid="mute-toggle" title={state.muted ? 'Bật tiếng' : 'Tắt tiếng'} onClick={onToggleMute}
         className="nft-btn btn-ghost btn-icon">{state.muted ? '🔇' : '🔊'}</button>
       <div className="ml-auto flex gap-2">
