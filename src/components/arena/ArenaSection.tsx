@@ -117,7 +117,7 @@ export function ArenaSection({ state, g, defsMap, teamSlotsOwned, onStartArena, 
                 {online.opponents.length === 0 ? (
                   <p className="text-sm text-white/70">Chưa có đối thủ nào xếp đủ đội thủ. Xếp đủ 5 tem đội thủ bên dưới để người khác thách đấu bạn, và quay lại sau.</p>
                 ) : (
-                  <div className="grid gap-2 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                     {online.opponents.map((opp, i) => {
                       const oppDefs = stampMapWith(opp.customStamps)
                       return (
@@ -186,7 +186,7 @@ export function ArenaSection({ state, g, defsMap, teamSlotsOwned, onStartArena, 
 
           <ArenaCard bg={bgCampImg}>
             <h3 className="font-black">Đối thủ giả lập hôm nay</h3>
-            <div className="mt-2 grid gap-2 sm:grid-cols-3">
+            <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
               {rivals.map((rival, i) => (
                 <div key={rival.name} className="nft-inner">
                   <p className="text-4xl">{rival.emoji}</p>

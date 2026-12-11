@@ -31,6 +31,14 @@ export function WorldMap({ chapter, teamReady, unlockedStage, clearedStage, even
         const cleared = isEvent ? eventClearedToday : stage.id <= clearedStage
         const isCurrent = !isEvent && stage.id === unlockedStage && !cleared
         const enemy = STAMP_MAP[stage.team[0].key]
+        // v34: nút PHẢI nằm đúng tọa độ bản đồ. Trước đây nhãn tên (con block)
+        // làm khung nút rộng bằng nhãn rồi nút dồn về mép trái khung → nút
+        // lệch trái 22–45px khỏi vị trí thật, nhãn tràn mép phải bị cắt
+        // (đo: màn 5 nút ở 73% thay vì 86%, nhãn tới 105%; màn 8: 79%/111%).
+        // Giờ nhãn là absolute (không ảnh hưởng khung nút), nút 44px căn
+        // đúng tọa độ; nhãn căn giữa dưới nút, riêng nút gần mép thì dồn
+        // nhãn vào trong (trái: left-0, phải: right-0) để không bị cắt.
+        const labelAlign = stage.map.x < 20 ? 'left-0' : stage.map.x > 78 ? 'right-0' : 'left-1/2 -translate-x-1/2'
         return (
           <div key={stage.id} className="absolute -translate-x-1/2 -translate-y-1/2 text-center" style={{ left: `${stage.map.x}%`, top: `${stage.map.y}%` }}>
             <button data-testid={`map-stage-${stage.id}`} disabled={locked || !teamReady || (isEvent && eventClearedToday)} onClick={() => onSelect(stage.id)}
@@ -38,7 +46,7 @@ export function WorldMap({ chapter, teamReady, unlockedStage, clearedStage, even
               aria-label={stage.name}>
               {isEvent ? '🎁' : cleared ? '✓' : locked ? '🔒' : stage.id}
             </button>
-            <span className="mt-1 block whitespace-nowrap rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold">{isEvent ? '🎁 Chinh Phạt Siêu Siêu Hiếm' : `${stage.icon} ${enemy.name}`}</span>
+            <span className={`absolute top-full mt-1 whitespace-nowrap rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold ${labelAlign}`}>{isEvent ? '🎁 Chinh Phạt Siêu Siêu Hiếm' : `${stage.icon} ${enemy.name}`}</span>
           </div>
         )
       })}

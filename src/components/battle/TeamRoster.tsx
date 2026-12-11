@@ -8,7 +8,7 @@ export function TeamRoster({ units, activeUid, currentUid, label, side, canSwap 
 }) {
   return (
     <div className="flex-1">
-      <p className={`mb-1 text-[11px] font-black tracking-widest ${side === 'enemy' ? 'text-right' : ''} text-white/70`}>{label} · {units.filter((u) => u.hp > 0).length}/5 còn sống{canSwap ? ' · bấm tem dự bị để đổi' : ''}</p>
+      <p className={`mb-1 text-[11px] font-black leading-tight tracking-widest ${side === 'enemy' ? 'text-right' : ''} text-white/70`}>{label} · {units.filter((u) => u.hp > 0).length}/5 còn sống{canSwap ? <span className="hidden sm:inline"> · bấm tem dự bị để đổi</span> : ''}</p>
       <div className={`flex gap-1 ${side === 'enemy' ? 'justify-end' : ''}`}>
         {units.map((u, i) => {
           const dead = u.hp <= 0
@@ -18,8 +18,8 @@ export function TeamRoster({ units, activeUid, currentUid, label, side, canSwap 
             <motion.button key={u.uid} data-testid={`roster-${side}-${i}`} title={`${u.name} · ${u.hp}/${u.maxHp}${swappable ? ' · Bấm để đổi tem' : ''}`}
               disabled={!swappable} onClick={() => onSwap?.(u.uid)}
               whileTap={swappable ? { scale: 0.92 } : undefined}
-              className={`relative block w-11 overflow-hidden rounded-xl ring-2 transition sm:w-12 ${isActive ? 'ring-yellow-300' : 'ring-white/20'} ${dead ? 'opacity-45 grayscale' : ''} ${currentUid === u.uid ? 'turn-glow' : ''} ${swappable ? 'cursor-pointer hover:ring-emerald-300' : ''}`}>
-              <div className={`flex h-10 items-center justify-center bg-gradient-to-br ${u.gradient} text-xl sm:h-11`}>
+              className={`relative block w-8 overflow-hidden rounded-xl ring-2 transition sm:w-12 ${isActive ? 'ring-yellow-300' : 'ring-white/20'} ${dead ? 'opacity-45 grayscale' : ''} ${currentUid === u.uid ? 'turn-glow' : ''} ${swappable ? 'cursor-pointer hover:ring-emerald-300' : ''}`}>
+              <div className={`flex h-8 items-center justify-center bg-gradient-to-br ${u.gradient} text-xl sm:h-11`}>
                 {u.art ? <img src={u.art} alt={u.name} className="h-full w-full object-cover object-top" style={u.evolved ? { filter: 'saturate(1.5) brightness(1.08)' } : undefined} /> : <span>{u.evolved && u.evolvedEmoji ? u.evolvedEmoji : u.emoji}</span>}
               </div>
               <div className="h-1.5 bg-black/60">

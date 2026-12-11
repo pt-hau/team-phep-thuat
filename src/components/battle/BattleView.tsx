@@ -50,9 +50,9 @@ export function BattleView({ battle, currentActor, fx, skillFx, onAct, onSwap, o
   const isHitFx = !!fx && !skillFx && fx.text.startsWith('-')
   return (
     <section className="flex min-h-0 flex-1 flex-col">
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="font-black">Vòng {battle.round} · {battle.arena ? `Đấu trường · ${battle.arena.rivalName}` : STAGES.find((s) => s.id === battle.stageId)?.name} · 5 đấu 5 tuần tự</h2>
-        <button onClick={onExit} className="nft-btn btn-ghost">Rời trận</button>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h2 className="min-w-0 font-black">Vòng {battle.round} · {battle.arena ? `Đấu trường · ${battle.arena.rivalName}` : STAGES.find((s) => s.id === battle.stageId)?.name} · 5 đấu 5 tuần tự</h2>
+        <button onClick={onExit} className="nft-btn btn-ghost shrink-0">Rời trận</button>
       </div>
 
       {/* Thông tin 5 thành viên mỗi đội, 2 bên ở trên — như ảnh mẫu. Bấm tem dự bị để đổi tem (tốn 1 lượt). */}
@@ -66,7 +66,11 @@ export function BattleView({ battle, currentActor, fx, skillFx, onAct, onSwap, o
         animate={skillFx ? { x: [0, -9, 9, -6, 6, 0], y: [0, 3, -3, 2, 0] } : fx ? { x: [0, -5, 5, -3, 3, 0] } : { x: 0, y: 0 }}
         transition={{ duration: 0.45 }}
         style={{ backgroundImage: `url(${bgIslandImg})`, backgroundSize: 'cover', backgroundPosition: 'center 42%' }}>
-        <div className="nft-field-fx" aria-hidden />
+        <div className="nft-field-shade" aria-hidden />
+        <div className="nft-field-fx" aria-hidden>
+          <div className="nft-field-dots nft-field-dots--a" aria-hidden />
+          <div className="nft-field-dots nft-field-dots--b" aria-hidden />
+        </div>
         {fx ? <ParticleBurst key={`hit-${fx.id}`} triggerId={fx.id} color={ELEMENT_COLOR[battle.units.find((u) => u.uid === fx.uid)?.element ?? 'water']} originX={battle.units.find((u) => u.uid === fx.uid)?.side === 'enemy' ? 78 : 22} originY={battle.units.find((u) => u.uid === fx.uid)?.side === 'enemy' ? 30 : 68} count={30} /> : null}
         {skillFx ? <ParticleBurst key={`skill-${skillFx.id}`} triggerId={skillFx.id} color={ELEMENT_COLOR[skillFx.element]} originX={skillTarget?.side === 'enemy' ? 78 : 22} originY={skillTarget?.side === 'enemy' ? 30 : 68} count={60} /> : null}
         {isHitFx && fx ? <div key={`sp-${fx.id}`} className="nft-speed" aria-hidden
@@ -85,18 +89,22 @@ export function BattleView({ battle, currentActor, fx, skillFx, onAct, onSwap, o
           <span className="absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2" aria-hidden><span className="nft-vs">VS</span></span>
         </div>
         <KoOverlay winner={battle.winner} />
-        <p className="relative z-10 mx-auto mt-2 w-fit rounded-full bg-black/35 px-3 py-0.5 text-center text-xs font-bold text-white">Nước khắc Lửa · Lửa khắc Sét · Sét khắc Nước · Hệ khắc gây 1.4x, hệ bị khắc chỉ 0.7x</p>
+        <p className="relative z-10 mx-auto mt-2 w-fit max-w-full rounded-full bg-black/35 px-3 py-0.5 text-center text-xs font-bold text-white">Nước khắc Lửa · Lửa khắc Sét · Sét khắc Nước · Hệ khắc gây 1.4x, hệ bị khắc chỉ 0.7x</p>
         {skillFx ? <SkillFxLayer key={skillFx.id} fx={skillFx} target={skillTarget} actor={skillActor} icon={skillIcon} /> : null}
       </motion.div>
 
-      <div className="mx-auto mt-2 max-w-xl nft-inner text-xs leading-relaxed ring-1 ring-amber-300/25">
+      {/* v34: min-w-0 + w-full — hộp log là flex-item có mx-auto nên
+          align-self: stretch không còn tác dụng, hộp phình theo dòng log
+          nowrap (390px, lòi 8px khỏi màn hình); w-full ép nó bằng khung. */}
+      <div className="mx-auto mt-2 min-w-0 w-full max-w-xl nft-inner text-xs leading-relaxed ring-1 ring-amber-300/25">
         <div className="max-h-12 overflow-hidden">
           {battle.log.slice(-2).reverse().map((line, i) => <p key={i} className="truncate text-white/80">{line}</p>)}
         </div>
       </div>
 
-      {/* Thanh kỹ năng ở dưới cùng — như ảnh mẫu. */}
-      <motion.div className="nft-actionbar mt-2 rounded-3xl bg-slate-950/90 p-2 backdrop-blur">
+      {/* Thanh kỹ năng ở dưới cùng — như ảnh mẫu. (v34: bỏ backdrop-blur:
+          nền đã 90% đục nên mờ gần như không thấy, chỉ tốn vẽ lại.) */}
+      <motion.div className="nft-actionbar mt-2 rounded-3xl bg-slate-950/90 p-2">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <motion.div animate={isPlayerTurn ? { scale: [1, 1.06, 1] } : {}} transition={{ duration: 1.4, repeat: Infinity }}

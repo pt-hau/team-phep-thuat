@@ -175,7 +175,7 @@ export function FriendsSection({ state, onlineUser, onlineName, inviteWaiting, o
 
       <h3 className="mb-2 font-black">👥 Bạn bè của bạn ({friends.length})</h3>
       {friends.length === 0 ? <p className="mb-2 text-sm text-white/60">Chưa có bạn nào — tìm tên hiển thị của bạn bè ở trên để kết bạn.</p> : (
-        <div data-testid="friends-list" className="grid gap-2 sm:grid-cols-2">
+        <div data-testid="friends-list" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {friends.map((r) => {
             const id = friendIdOf(r)
             const online = onlineIds.has(id)

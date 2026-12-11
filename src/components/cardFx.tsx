@@ -13,8 +13,10 @@ import type { StampDef, Rarity } from '../game/types'
    --- BẢNG STYLE (tên — trông thế nào — dùng khi nào) ---
    VIỀN (BorderStyle) — v33: 2 vệt chạy quanh viền theo ĐÚNG demo user gửi
    (reference-2line/demo-2line-border.html): conic-gradient + mask (chỉ hiện
-   phần viền) + @property --cfx-a xoay 4s/vòng. Vệt vẽ bằng 2 span con thật
-   trong NftSlot (.cfx-line = vệt nét, .cfx-line-glow = bản blur sau thẻ).
+   phần viền). v34: gradient TĨNH trên lớp con vuông .cfx-line-rot, xoay
+   bằng transform 4s/vòng (compositor lo, không repaint) — nhìn Y HỆT
+   như xoay @property trước đây. Vệt vẽ bằng 2 span con thật trong NftSlot
+   (.cfx-line = vệt nét, .cfx-line-glow = bản blur sau thẻ).
      'none'      — Không viền, thẻ yên tĩnh.
      'dual'      — 2 vệt chạy quanh viền (mặc định N/R/SR): vệt 1 ở 60°,
                    vệt 2 ở 240°, cùng xoay 4s/vòng.

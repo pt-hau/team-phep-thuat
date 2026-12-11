@@ -36,11 +36,9 @@
 @keyframes nft-spin { to { --nft-a: 360deg; } }
 @keyframes nft-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 @keyframes nft-pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
-@keyframes nft-foil { from { background-position: 160% 0; } to { background-position: -60% 0; } }
 @keyframes nft-sweep { from { translate: -140% 0; } to { translate: 260% 0; } }
 @keyframes nft-drift-a { 0%, 100% { translate: 0 0; } 50% { translate: 6vw 4vh; } }
 @keyframes nft-drift-b { 0%, 100% { translate: 0 0; } 50% { translate: -5vw -5vh; } }
-@keyframes nft-rise { from { background-position: 0 0, 0 0; } to { background-position: 0 -320px, 0 -520px; } }
 @keyframes nft-gridmove { from { background-position: 0 0, 0 0; } to { background-position: 0 56px, 0 0; } }
 @keyframes nft-rot { to { transform: rotate(360deg); } }
 @keyframes nft-rot-r { to { transform: rotate(-360deg); } }
@@ -106,7 +104,11 @@
   background:
     linear-gradient(165deg, rgba(28, 13, 56, .94), rgba(9, 5, 26, .96)) padding-box,
     conic-gradient(from var(--nft-a), #22d3ee, #a855f7, #ff3cac, #fbbf24, #22d3ee) border-box;
-  backdrop-filter: blur(10px) saturate(1.25);
+  /* v34: BỎ backdrop-filter blur(10px) — nền panel đã 94–96% đục nên lớp
+     mờ sau panel gần như không nhìn thấy, nhưng mỗi khung hình trình duyệt
+     vẫn phải vẽ lại nền sau TOÀN BỘ panel (panel phủ gần hết trang) mỗi
+     khi tuyết/aurora chuyển động phía sau. Đo: Bộ tem mobile 22,2 → 27 fps
+     chỉ nhờ tắt backdrop-filter. */
   box-shadow: 0 12px 40px -14px rgba(168, 85, 247, .65), 0 0 26px -10px rgba(34, 211, 238, .45);
 }
 /* Giữ sắc riêng của 2 biến thể panel v22 (vàng / hồng) trong viền conic. */
@@ -217,12 +219,25 @@
 
 .nft-root span[class~="bg-violet-600"] { background: radial-gradient(circle at 30% 25%, #c084fc, #6d28d9 60%, #2e1065); box-shadow: 0 0 14px -2px #a855f7; }
 
-/* thẻ rank (S/A/B…): nhãn hologram vát chéo — v32 khôi phục đúng v29 */
+/* thẻ rank (S/A/B…): nhãn hologram vát chéo — v32 khôi phục đúng v29.
+   v34: foil TRƯỢT BẰNG TRANSLATE thay vì background-position: gradient
+   holo tĩnh nằm ở nền span, lớp ::before rộng 220% trượt ngang bằng
+   translate (compositor lo, KHÔNG repaint). Trước đây background-position
+   160% → -60% vẽ lại MỌI nhãn (28 thẻ) mỗi khung hình. Nhìn Y HỆT:
+   cùng gradient, cùng 4s/vòng (translate -87,3% → 32,7% tương đương
+   background-position 160% → -60% trên nền rộng 220%). */
 .nft-root span[class~="bg-amber-300"], .nft-root span[class~="bg-violet-400"] {
-  background: var(--nft-holo); background-size: 220% 100%; animation: nft-foil 4s linear infinite;
+  display: inline-block; position: relative; overflow: hidden;
+  background: var(--nft-holo); background-size: 220% 100%;
   color: #12061f; border-radius: 4px; transform: skewX(-10deg); letter-spacing: .06em;
   box-shadow: 0 0 10px -2px rgba(255, 60, 172, .7);
 }
+.nft-root span[class~="bg-amber-300"]::before, .nft-root span[class~="bg-violet-400"]::before {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 220%;
+  background: var(--nft-holo); background-size: 100% 100%;
+  animation: nft-foil-x 4s linear infinite;
+}
+@keyframes nft-foil-x { from { translate: -87.3% 0; } to { translate: 32.7% 0; } }
 .nft-root span[class~="bg-amber-400"][class~="text-slate-900"] { background: linear-gradient(120deg, #fde68a, #fbbf24, #f9a8d4); }
 
 /* ---------- Ô nhập liệu ---------- */
@@ -270,23 +285,44 @@
   box-shadow: 0 0 0 1px rgba(168, 85, 247, .8), 0 0 34px -4px rgba(168, 85, 247, .6), inset 0 0 70px rgba(0, 0, 0, .65);
   border-radius: 16px;
 }
-.nft-root .nft-field-fx { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; border-radius: inherit; }
-.nft-root .nft-field-fx::before {
-  content: ''; position: absolute; inset: 0;
+.nft-root .nft-field-fx { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; border-radius: inherit;
+  /* v34: mặt nạ mờ dần lên trên — giữ đúng độ mờ của bản cũ (đục ở 21%
+     dưới đáy, mờ dần còn ~19% ở mép trên sân). Đặt ở đây (lớp cha tĩnh)
+     để mặt nạ không chạy theo hạt bay. */
+  mask-image: linear-gradient(0deg, #000 21%, rgba(0, 0, 0, .19) 100%);
+  -webkit-mask-image: linear-gradient(0deg, #000 21%, rgba(0, 0, 0, .19) 100%);
+}
+/* Lớp phủ tối + quầng sáng trên sân (tách khỏi .nft-field-fx để mặt nạ
+   mờ dần ở trên không làm mờ luôn lớp này). */
+.nft-root .nft-field-shade {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit;
   background:
     radial-gradient(ellipse at 50% 115%, rgba(168, 85, 247, .5), transparent 60%),
     radial-gradient(ellipse at 50% -20%, rgba(34, 211, 238, .22), transparent 55%),
     linear-gradient(180deg, rgba(5, 2, 15, .62), rgba(20, 5, 40, .28) 50%, rgba(5, 2, 15, .7));
 }
-.nft-root .nft-field-fx::after {
-  content: ''; position: absolute; inset: -40% 0 0 0; opacity: .75; mix-blend-mode: screen;
-  background-image:
-    radial-gradient(circle, rgba(255, 60, 172, .9) 0 1.2px, transparent 2px),
-    radial-gradient(circle, rgba(103, 232, 249, .85) 0 1px, transparent 2px);
-  background-size: 90px 130px, 140px 190px; background-position: 0 0, 40px 60px;
-  animation: nft-rise 9s linear infinite;
-  mask-image: linear-gradient(0deg, #000 15%, transparent 85%);
+/* v34: hạt sáng bay lên — TRƯỢT BẰNG TRANSLATE thay vì background-position:
+   mỗi lớp chấm là 1 div riêng trong .nft-field-fx, trượt lên bằng
+   translate (compositor lo, KHÔNG repaint). Trước đây background-position
+   vẽ lại TOÀN BỘ sân mỗi khung hình (đo: trận desktop 20,5 → 38,3 fps
+   chỉ nhờ tắt hiệu ứng này). Tốc độ giữ nguyên bản cũ: lớp A 320px/9s
+   (= 35,6px/s, trượt -260px trong 7,31s), lớp B 520px/9s (= 57,8px/s,
+   trượt -380px trong 6,58s). Nhìn Y HỆT như cũ. */
+.nft-root .nft-field-dots { position: absolute; left: 0; right: 0; pointer-events: none; mix-blend-mode: screen; opacity: .75; }
+.nft-root .nft-field-dots--a {
+  top: -260px; bottom: -260px;
+  background-image: radial-gradient(circle, rgba(255, 60, 172, .9) 0 1.2px, transparent 2px);
+  background-size: 90px 130px;
+  animation: nft-rise-a 7.31s linear infinite;
 }
+.nft-root .nft-field-dots--b {
+  top: -380px; bottom: -380px;
+  background-image: radial-gradient(circle, rgba(103, 232, 249, .85) 0 1px, transparent 2px);
+  background-size: 140px 190px; background-position: 40px 60px;
+  animation: nft-rise-b 6.58s linear infinite;
+}
+@keyframes nft-rise-a { to { translate: 0 -260px; } }
+@keyframes nft-rise-b { to { translate: 0 -380px; } }
 .nft-root .nft-vs {
   font-family: var(--nft-font); font-style: italic; font-weight: 700; font-size: 34px; letter-spacing: .08em; color: #fff;
   text-shadow: 3px 0 #ff3cac, -3px 0 #22d3ee, 0 0 22px #a855f7; animation: nft-glitch 3s infinite;
@@ -309,10 +345,14 @@
   box-shadow: 0 0 0 2px rgba(5, 3, 12, .95), 0 0 24px var(--c), 0 0 70px -12px var(--c) !important;
 }
 .nft-root .nft-portrait::after {
-  content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; mix-blend-mode: color-dodge; opacity: .55;
+  /* v34: foil TRƯỢT BẰNG TRANSLATE thay vì background-position (như nhãn
+     bậc ở trên): lớp rộng 260% trượt ngang, translate -98,5% → 36,9%
+     tương đương background-position 160% → -60% trên nền rộng 260%. */
+  content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 260%; z-index: 3; pointer-events: none; mix-blend-mode: color-dodge; opacity: .55;
   background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, .5) 45%, rgba(255, 60, 172, .4) 50%, rgba(34, 211, 238, .4) 55%, transparent 68%);
-  background-size: 260% 100%; animation: nft-foil 3.4s linear infinite;
+  background-size: 100% 100%; animation: nft-foil-x2 3.4s linear infinite;
 }
+@keyframes nft-foil-x2 { from { translate: -98.5% 0; } to { translate: 36.9% 0; } }
 .nft-root .nft-hitflash { position: absolute; inset: 0; z-index: 4; pointer-events: none; animation: nft-hitflash .42s ease-out both; }
 @keyframes nft-hitflash {
   0% { background: #fff; opacity: .95; }
@@ -412,7 +452,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-bg .nft-aurora::before, .app-bg .nft-aurora::after, .app-bg .nft-grid-floor, .nft-root .nft-field-fx::after,
+  .app-bg .nft-aurora::before, .app-bg .nft-aurora::after, .app-bg .nft-grid-floor, .nft-root .nft-field-dots--a, .nft-root .nft-field-dots--b,
   .nft-root section.nft-panel, .nft-root .nft-glitch, .nft-root .nft-vs { animation: none; }
   /* viền/gloss/đổi ảnh thẻ tắt trong card-fx.css (xem file đó). */
 }

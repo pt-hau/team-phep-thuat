@@ -82,7 +82,7 @@ export function AuthPanel({ enabled, user, displayName, syncNote, busy, onLoginD
     <div data-testid="online-login" className="mb-4 nft-inner">
       <p className="font-black">🌐 Tài khoản online — chơi với người thật</p>
       <p className="mt-1 text-xs text-white/70">Đăng nhập để đấu với đội thủ của người chơi khác, lên bảng danh vọng và đồng bộ tiến trình lên đám mây.</p>
-      <div className="mt-2 grid gap-2 sm:grid-cols-3">
+      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
         {mode === 'signup' ? (
           <input data-testid="auth-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={20}
             placeholder="Tên hiển thị (ví dụ: Pháp Sư Bé)"

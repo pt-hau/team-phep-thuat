@@ -94,7 +94,7 @@ export function UpgradePage({ state, g, defsMap, ownedGroups, upgradeSub, onSubC
                 </button>
               </div>
               <button data-testid={`sacrifice-${gr.key}-${gr.grade}`} disabled={!canSacrifice} onClick={() => g.sacrificeEnhance(gr.key, gr.grade)}
-                className="mt-1.5 w-full nft-btn btn-primary btn-sm disabled:opacity-40">
+                className="mt-1.5 w-full nft-btn btn-primary btn-sm btn-wrap disabled:opacity-40">
                 Hiến {sacrificeMat.emoji} → +1 cấp · {SACRIFICE_COINS} xu
               </button>
               <button data-testid={`evolve-${gr.key}-${gr.grade}`} disabled={!canEvolve} onClick={() => g.evolve(gr.key, gr.grade)}
@@ -102,7 +102,7 @@ export function UpgradePage({ state, g, defsMap, ownedGroups, upgradeSub, onSubC
                 {evolved ? 'Đã tiến hóa ✦' : gr.grade !== 3 ? 'Cần bậc 3' : level < EVOLVE_MIN_ENHANCE ? `Cần +${EVOLVE_MIN_ENHANCE}` : matSameCount < EVOLVE_MAT_SAME || matChaosCount < EVOLVE_MAT_CHAOS ? 'Thiếu tem NL' : `Tiến hóa · ${evCost.coins} xu + ${evCost.gems} ngọc`}
               </button>
               <button data-testid={`dismantle-${gr.key}-${gr.grade}`} disabled={gr.count < 2} onClick={() => g.dismantle(gr.key, gr.grade)}
-                className="mt-1 w-full text-center text-[11px] font-bold text-white/50 underline disabled:opacity-40">
+                className="mt-1 w-full text-center text-[11px] font-bold leading-tight text-white/50 underline disabled:opacity-40">
                 Tách 1 tem thừa → 1 {MATERIAL_LABEL[def.element]} + 20 xu
               </button>
             </div>

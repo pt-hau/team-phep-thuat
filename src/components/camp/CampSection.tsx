@@ -63,7 +63,7 @@ export function CampSection({ state, g, nowTick }: { state: GameState; g: GameAp
         </div>
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {BUILDINGS.map((def) => {
           const b = state.camp[def.key]
           const pending = buildingPending(def.key, b.level, b.lastCollected, nowTick)

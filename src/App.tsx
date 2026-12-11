@@ -1,24 +1,9 @@
 import FallingParticles from './components/FallingParticles'
-import { ArenaSection } from './components/arena/ArenaSection'
-import { BattleView } from './components/battle/BattleView'
-import { LiveBattle } from './components/battle/LiveBattle'
 import type { BattleState } from './components/battle/types'
-import { CampSection } from './components/camp/CampSection'
-import { FriendsSection } from './components/friends/FriendsSection'
 import { LoginGate } from './components/layout/LoginGate'
 import { AppHeader } from './components/layout/Header'
-import { CollectionPage } from './components/collection/CollectionPage'
-import { UpgradePage } from './components/upgrade/UpgradePage'
-import { MapPage } from './components/map/MapPage'
-import { PackResultModal } from './components/modals/PackResultModal'
-import { InviteModal } from './components/modals/InviteModal'
 import { LobbyPage } from './components/lobby/LobbyPage'
-import { MakerSection } from './components/maker/MakerSection'
-import { ProfileModal } from './components/modals/ProfileModal'
-import { AccountModal } from './components/modals/AccountModal'
-import { StampDetailModal } from './components/modals/StampDetailModal'
 import { Page, PAGE_BG, SNOW_IMAGES, GUEST_KEY } from './components/shared'
-import { TeamPage } from './components/team/TeamPage'
 import { HONOUR_TO_UNLOCK_STAGE8, STAMP_MAP, STAGES, allStampsWith, chapterOf, rivalsForDay, stampMapWith } from './data/stamps'
 import { aiChoose, applyAction, applySwapUnits, battleWinner, makeUnit, startTurn, todayKey, SAVE_KEY } from './game/engine'
 import { playAttack, playClick, playHit, playLose, playSkill, playWin, setSoundMuted } from './game/sound'
@@ -34,9 +19,29 @@ import type { BattleRow, LeaderboardRow, OnlineUser, OpponentProfile } from './l
 import { ONLINE_ENABLED } from './lib/supabase'
 import { verifyBattle } from './lib/verify'
 import type { VerifiedAction } from './lib/verify'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
+/* v34 — code-split: các trang chỉ tải khi mở lần đầu (chunk JS đầu 707KB
+   1 cục → tách ra, trang đầu tải nhanh hơn trên điện thoại). Sảnh + cổng
+   đăng nhập + header giữ eager (cần ngay lúc vào game). */
+const CollectionPage = lazy(() => import('./components/collection/CollectionPage').then((m) => ({ default: m.CollectionPage })))
+const TeamPage = lazy(() => import('./components/team/TeamPage').then((m) => ({ default: m.TeamPage })))
+const UpgradePage = lazy(() => import('./components/upgrade/UpgradePage').then((m) => ({ default: m.UpgradePage })))
+const CampSection = lazy(() => import('./components/camp/CampSection').then((m) => ({ default: m.CampSection })))
+const ArenaSection = lazy(() => import('./components/arena/ArenaSection').then((m) => ({ default: m.ArenaSection })))
+const MakerSection = lazy(() => import('./components/maker/MakerSection').then((m) => ({ default: m.MakerSection })))
+const MapPage = lazy(() => import('./components/map/MapPage').then((m) => ({ default: m.MapPage })))
+const FriendsSection = lazy(() => import('./components/friends/FriendsSection').then((m) => ({ default: m.FriendsSection })))
+const BattleView = lazy(() => import('./components/battle/BattleView').then((m) => ({ default: m.BattleView })))
+const LiveBattle = lazy(() => import('./components/battle/LiveBattle').then((m) => ({ default: m.LiveBattle })))
+const PackResultModal = lazy(() => import('./components/modals/PackResultModal').then((m) => ({ default: m.PackResultModal })))
+const InviteModal = lazy(() => import('./components/modals/InviteModal').then((m) => ({ default: m.InviteModal })))
+const ProfileModal = lazy(() => import('./components/modals/ProfileModal').then((m) => ({ default: m.ProfileModal })))
+const AccountModal = lazy(() => import('./components/modals/AccountModal').then((m) => ({ default: m.AccountModal })))
+const StampDetailModal = lazy(() => import('./components/modals/StampDetailModal').then((m) => ({ default: m.StampDetailModal })))
 
 export default function App() {
+  // v34: man hep (<640px) tuyet 40 bong thay vi 70 — do hieu nang mobile.
+  const isNarrowScreen = typeof window !== 'undefined' && window.innerWidth < 640
   const g = useGame()
   const { state } = g
   const [page, setPage] = useState<Page>('lobby')
@@ -218,12 +223,12 @@ export default function App() {
     setSyncBusy(false)
   }, [onlineUser, g])
   // Vào trận thì cuộn lên đầu để thấy ngay 2 dãy 5 thành viên ở trên trận.
-  useEffect(() => { if (battle) mainRef.current?.scrollTo({ top: 0 }) }, [battle])
+  useEffect(() => { if (battle) mainRef.current?.scrollTo({ top: 0, left: 0 }) }, [battle])
 
   // --- Đấu trực tiếp: phòng chờ + ghép trận ---
   const [liveQueueing, setLiveQueueing] = useState(false)
   const [liveSession, setLiveSession] = useState<{ match: LiveMatchRow; myTag: LiveTag } | null>(null)
-  useEffect(() => { if (liveSession) mainRef.current?.scrollTo({ top: 0 }) }, [liveSession])
+  useEffect(() => { if (liveSession) mainRef.current?.scrollTo({ top: 0, left: 0 }) }, [liveSession])
   useEffect(() => {
     if (!liveQueueing || !onlineUser) return
     let cancelled = false
@@ -589,7 +594,7 @@ export default function App() {
   }
 
   return (
-    <FallingParticles images={SNOW_IMAGES} count={70} direction="down-sway" speed={[0.5, 1.5]} size={[14, 28]} zIndex={[0, 100]}>
+    <FallingParticles images={SNOW_IMAGES} count={isNarrowScreen ? 40 : 70} direction="down-sway" speed={[0.5, 1.5]} size={[14, 28]} zIndex={[0, 100]}>
       <div className="nft-root relative flex h-[100dvh] flex-col overflow-hidden text-white">
       {/* Lop nen o z -20/-15: thap hon hat tuyet z am de hat sau noi dung van thay duoc. */}
       <div className="app-bg absolute inset-0" style={{ zIndex: -20 }} aria-hidden>
@@ -602,7 +607,8 @@ export default function App() {
 
       {!battle && !liveSession ? <p className="relative z-[60] mx-3 mt-2 rounded-full bg-slate-900/70 px-4 py-1.5 text-center text-sm text-white/90 ring-1 ring-amber-300/30">{state.toast}</p> : null}
 
-      <main ref={mainRef} className={`scroll-thin relative z-40 flex flex-1 flex-col px-2 pt-2 ${battle || liveSession ? 'overflow-hidden pb-3' : 'overflow-y-auto pb-3'}`}>
+      <Suspense fallback={<div className="p-4 text-center text-sm font-bold text-white/60">Đang tải trang…</div>}>
+      <main ref={mainRef} className={`scroll-thin relative z-40 flex min-w-0 flex-1 flex-col overflow-x-hidden px-2 pt-2 ${battle || liveSession ? 'overflow-hidden pb-3' : 'overflow-y-auto pb-3'}`}>
         {liveSession && onlineUser ? (
           <LiveBattle match={liveSession.match} myTag={liveSession.myTag} myId={onlineUser.id} myName={onlineName || onlineUser.email}
             opponentId={liveSession.myTag === 'p1' ? liveSession.match.player2_id : liveSession.match.player1_id}
@@ -635,8 +641,10 @@ export default function App() {
           <MapPage state={state} teamSlotsOwned={teamSlotsOwned} mapChapter={mapChapter} onChapterChange={setMapChapter} eventClearedToday={eventClearedToday} onSelect={(id) => startBattle(id)} />
         )}
       </main>
+      </Suspense>
 
 
+      <Suspense fallback={null}>
 {packResult ? <PackResultModal packResult={packResult} pity={state.pity} onClose={() => setPackResult(null)} /> : null}
 
       {detailStamp ? (
@@ -654,6 +662,7 @@ export default function App() {
         onUpload={handleCloudUpload} onDownload={handleCloudDownload} onClose={() => setShowAccount(false)} /> : null}
 
 {incomingInvite ? <InviteModal invite={incomingInvite} teamCount={state.team.filter(Boolean).length} onAccept={() => void acceptIncomingInvite()} onDecline={() => void declineIncomingInvite()} /> : null}
+      </Suspense>
       {/* v23: lớp scanline + vignette — sibling ở root, z 52 (trên nội dung, dưới modal/toast). */}
       <div className="nft-scan" aria-hidden />
       </div>

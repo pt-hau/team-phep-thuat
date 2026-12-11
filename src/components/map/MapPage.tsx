@@ -36,14 +36,18 @@ export function MapPage({ state, teamSlotsOwned, mapChapter, onChapterChange, ev
         onSelect={onSelect}
       />
 
-      <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      {/* v34: grid-cols-1 (minmax(0,1fr)) — lưới không cột gốc dùng track
+          implicit `auto` sẽ phình theo max-content của thẻ (hàng 5 địch
+          ~510px) làm cả trang tràn ngang mobile; min-w-0 cho thẻ khỏi
+          vượt track. */}
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {STAGES.filter((stage) => stage.event || chapterOf(stage.id) === mapChapter).map((stage) => {
           const isEvent = stage.event === 'siege'
           const honourLocked = stage.id === 8 && state.honour < HONOUR_TO_UNLOCK_STAGE8 && state.clearedStage < 8
           const locked = isEvent ? false : honourLocked || stage.id > state.unlockedStage
           const cleared = isEvent ? eventClearedToday : stage.id <= state.clearedStage
           return (
-            <div key={stage.id} className={`nft-inner ring-1 ${isEvent ? 'ring-amber-300/60' : 'ring-white/10'}`}>
+            <div key={stage.id} className={`nft-inner min-w-0 ring-1 ${isEvent ? 'ring-amber-300/60' : 'ring-white/10'}`}>
               <p className="font-black">{stage.icon} {stage.name} {cleared ? '✅' : locked ? '🔒' : ''}</p>
               {isEvent ? <p className="mt-1 text-xs font-bold text-amber-300">Sự kiện 1 lần/ngày · Thắng nhận 1 tem Đế Vương Sấm Sét + 4 tem Nguyên liệu{eventClearedToday ? ' · Đã nhận hôm nay, mai quay lại!' : ''}</p> : null}
               {honourLocked ? <p className="mt-1 text-xs font-bold text-amber-300">🔒 Cần {HONOUR_TO_UNLOCK_STAGE8} danh vọng đấu trường (đang có {state.honour})</p> : null}
