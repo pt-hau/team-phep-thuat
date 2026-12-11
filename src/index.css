@@ -137,6 +137,3 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
 /* Aura theo hệ phía sau nhân vật trong trận, kiểu nền tối phát sáng trong ảnh mẫu. */
 .unit-aura { filter: blur(2px); }
 /* Bảng tên + thanh HP kiểu ảnh chiến đấu mẫu: bảng xiên 2 đầu, viền tối, thanh HP có số. */
-.hp-plate { clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%); box-shadow: 0 4px 0 rgba(0,0,0,.35); }
-.hp-bar-track { clip-path: polygon(0 0, 100% 0, 97% 100%, 3% 100%); }
-.hp-bar-fill { transition: width .45s ease-out; }

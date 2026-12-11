@@ -5,6 +5,14 @@ import { collKey } from './types'
 
 export const SAVE_KEY = 'temPhepThuatSolo_save_v1'
 
+/** Năng lượng tích được khi ĐÁNH THƯỜNG TRÚNG 1 đòn. Đổi số này để chỉnh
+ *  tốc độ nạp chiêu của mọi tem (năng lượng tối đa = chi phí chiêu của tem). */
+export const ENERGY_PER_ATTACK = 1
+/** Năng lượng thưởng thêm khi HẠ ĐƯỢC 1 tem địch BẰNG ĐÒN THƯỜNG (cộng dồn
+ *  với +1 của đòn đánh đó). Hạ địch bằng chiêu thì không cộng — tung chiêu
+ *  xong năng lượng luôn reset về 0. */
+export const ENERGY_PER_KO = 2
+
 let uid = 0
 const nid = () => `u${Date.now().toString(36)}${(uid++).toString(36)}`
 
@@ -198,7 +206,7 @@ export function makeUnit(side: BattleUnit['side'], slot: TeamSlot, idx: number, 
     enhanceLevel: opts.enhanceLevel ?? 0, evolved: !!opts.evolved, isLeader: !!opts.isLeader, isBoss: !!opts.boss,
     maxHp: Math.round(def.hp * m * c.hp * e * ev * leaderHp * boss), hp: Math.round(def.hp * m * c.hp * e * ev * leaderHp * boss),
     atk: Math.round(def.atk * m * c.atk * e * ev * leaderAtk * boss), def: Math.round(def.def * m * c.def * e * ev * boss), spd: def.spd,
-    energy: 1, shield: 0, stun: false, burn: 0, acted: false,
+    energy: 1, maxEnergy: def.energyCost ?? 3, shield: 0, stun: false, burn: 0, acted: false,
   }
 }
 
@@ -224,7 +232,10 @@ export function applyAction(units: BattleUnit[], actorUid: string, targetUid: st
   const actor = units.find((u) => u.uid === actorUid)
   if (!actor || actor.hp <= 0) return { units, events: [] }
   const events: BattleEvent[] = []
-  let next = units.map((u) => u.uid === actorUid ? { ...u, acted: true, energy: useSkill ? 0 : Math.min(3, u.energy + 1) } : u)
+  // Tung chiêu: reset năng lượng về 0 ngay (kể cả chiêu hồi máu/khiên, vốn
+  // trả về sớm bên dưới). Đánh thường: năng lượng cộng sau khi gây sát
+  // thương — +1 khi trúng, +2 nữa nếu hạ được địch (không tràn quá maxEnergy).
+  let next = units.map((u) => u.uid === actorUid ? { ...u, acted: true, energy: useSkill ? 0 : u.energy } : u)
   const actorNow = next.find((u) => u.uid === actorUid)!
   const enemies = next.filter((u) => u.side !== actor.side && u.hp > 0)
 
@@ -264,6 +275,13 @@ export function applyAction(units: BattleUnit[], actorUid: string, targetUid: st
   const targetNow = next.find((u) => u.uid === target.uid)
   if (targetNow && targetNow.hp <= 0) {
     push({ kind: 'ko', actorUid, targetUid: target.uid, amount: 0, text: `${target.name} đã gục!`, element: actorNow.element })
+  }
+  // Đánh thường: +1 năng lượng khi trúng, +2 nữa nếu hạ được địch (chỉ đòn
+  // thường mới có thưởng hạ địch; tung chiêu xong luôn về 0). Không tràn
+  // quá chi phí chiêu của chính tem đó.
+  if (!useSkill && dealt > 0) {
+    const gain = ENERGY_PER_ATTACK + (targetNow && targetNow.hp <= 0 ? ENERGY_PER_KO : 0)
+    next = next.map((u) => u.uid === actorUid ? { ...u, energy: Math.min(u.maxEnergy, u.energy + gain) } : u)
   }
   if (useSkill) {
     if (actorNow.skillEffect === 'stun' && targetNow && targetNow.hp > 0) {
@@ -310,11 +328,14 @@ export function battleWinner(units: BattleUnit[]): 'player' | 'enemy' | null {
   return null
 }
 
-/** AI địch: ưu tiên dùng kỹ năng khi đủ năng lượng, chỉ đánh được nhân vật đang ra trận (tem còn sống đầu tiên). */
+/** AI địch: ưu tiên dùng kỹ năng khi đủ năng lượng (đủ = bằng đúng chi phí
+ *  chiêu của chính tem đó), chỉ đánh được nhân vật đang ra trận (tem còn sống đầu tiên).
+ *  Chiêu khiên chỉ dùng khi chưa có khiên. */
 export function aiChoose(units: BattleUnit[], actorUid: string): { targetUid: string; useSkill: boolean } {
   const actor = units.find((u) => u.uid === actorUid)!
   const target = units.find((u) => u.side !== actor.side && u.hp > 0)!
-  const useSkill = actor.energy >= 3 && actor.skillEffect !== 'shield' ? true : actor.energy >= 3 && actor.shield === 0
+  const full = actor.energy >= actor.maxEnergy
+  const useSkill = full && (actor.skillEffect !== 'shield' || actor.shield === 0)
   return { targetUid: target.uid, useSkill }
 }
 

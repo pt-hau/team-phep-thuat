@@ -362,7 +362,9 @@ export default function App() {
       setBattle((b) => {
         if (!b) return b
         const actives = new Set([activeUnit(b.units, 'player')?.uid, activeUnit(b.units, 'enemy')?.uid].filter(Boolean))
-        const units = b.units.map((u) => actives.has(u.uid) ? { ...u, acted: false, energy: Math.min(3, u.energy + 1) } : { ...u, acted: true })
+        // Vòng mới: chỉ mở lại lượt đánh. Năng lượng KHÔNG cộng theo vòng —
+        // chỉ tích khi đánh thường trúng (+1) và hạ địch bằng đòn thường (+2).
+        const units = b.units.map((u) => actives.has(u.uid) ? { ...u, acted: false } : { ...u, acted: true })
         return { ...b, units, round: b.round + 1, log: [...b.log, `— Vòng ${b.round + 1} —`] }
       })
       setTurnStarted('')
@@ -553,7 +555,7 @@ export default function App() {
 
   function playerAct(useSkill: boolean) {
     if (!battle || !currentActor || currentActor.side !== 'player') return
-    if (useSkill && currentActor.energy < 3) return
+    if (useSkill && currentActor.energy < currentActor.maxEnergy) return
     const enemy = activeUnit(battle.units, 'enemy')
     doAction(currentActor.uid, enemy?.uid ?? null, useSkill)
   }
@@ -609,7 +611,7 @@ export default function App() {
         ) : battle ? (
           <BattleView battle={battle} currentActor={currentActor} fx={fx} skillFx={skillFx} onAct={playerAct} onSwap={swapActive} onExit={() => setBattle(null)} onRematch={() => battle.arena?.online && lastOnlineOppRef.current ? startOnlineArenaBattle(lastOnlineOppRef.current) : battle.arena ? startArenaBattle(battle.arena.rivalIdx) : startBattle(battle.stageId)} onDetail={(u) => setDetailStamp({ def: defsMap[u.key] ?? STAMP_MAP[u.key], grade: u.grade })} />
         ) : page === 'lobby' ? (
-          <LobbyPage state={state} onlineUser={onlineUser} onlineName={onlineName} onGo={(p) => setPage(p)} onExit={exitToGate} onReset={() => g.resetGame()} onProfile={() => setShowProfile(true)} />
+          <LobbyPage state={state} onGo={(p) => setPage(p)} onExit={exitToGate} onReset={() => g.resetGame()} onProfile={() => setShowProfile(true)} />
         ) : page === 'collection' ? (
           <CollectionPage state={state} allStamps={allStamps} elementFilter={elementFilter} onFilterChange={setElementFilter} onDetail={(def, grade) => setDetailStamp({ def, grade })} />
         ) : page === 'team' ? (

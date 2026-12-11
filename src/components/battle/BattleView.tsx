@@ -7,10 +7,11 @@ import { TeamRoster } from './TeamRoster'
 import type { BattleState, SkillFx } from './types'
 import { ELEMENT_COLOR, ELEMENT_ICON, STAGES } from '../../data/stamps'
 import { motion } from 'framer-motion'
+import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import type { BattleUnit } from '../../game/types'
 import { activeUnit } from '../../game/types'
-import { ArrowLeftRight, Trophy, Zap, Swords } from 'lucide-react'
+import { ArrowLeftRight, Bot, Trophy, Zap, Swords } from 'lucide-react'
 
 export function BattleView({ battle, currentActor, fx, skillFx, onAct, onSwap, onExit, onRematch, onDetail }: {
   battle: BattleState; currentActor: BattleUnit | null; fx: { uid: string; text: string; id: number } | null; skillFx: SkillFx;
@@ -19,6 +20,28 @@ export function BattleView({ battle, currentActor, fx, skillFx, onAct, onSwap, o
   const player = activeUnit(battle.units, 'player') ?? battle.units.find((u) => u.side === 'player')!
   const enemy = activeUnit(battle.units, 'enemy') ?? battle.units.find((u) => u.side === 'enemy')!
   const isPlayerTurn = !!currentActor && currentActor.side === 'player'
+  /** Chiêu sẵn sàng = năng lượng đã đầy đúng chi phí của tem đang đánh. */
+  const skillReady = isPlayerTurn && player.energy >= player.maxEnergy
+  /** Đánh tự động: bật thì tới lượt bạn sẽ tự đánh sau 1 nhịp (700ms) —
+      có chiêu thì ưu tiên chiêu, chưa đủ năng lượng thì đánh thường.
+      Bật/tắt được bất cứ lúc nào trong trận; đang bật thì 2 nút đánh
+      thường/tung chiêu bị khóa. onActRef tránh stale closure vì onAct
+      là prop function tạo mới mỗi lần render. */
+  const [auto, setAuto] = useState(false)
+  const onActRef = useRef(onAct)
+  onActRef.current = onAct
+  const autoGuardRef = useRef({ auto, isPlayerTurn, winner: battle.winner })
+  autoGuardRef.current = { auto, isPlayerTurn, winner: battle.winner }
+  useEffect(() => {
+    if (!auto || !isPlayerTurn || battle.winner) return
+    const t = window.setTimeout(() => {
+      const g = autoGuardRef.current
+      if (!g.auto || !g.isPlayerTurn || g.winner) return
+      onActRef.current(player.energy >= player.maxEnergy)
+    }, 700)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, isPlayerTurn, battle.winner, battle.round, player.uid, player.energy, player.maxEnergy])
   const skillIcon = skillFx ? (skillFx.effect === 'heal' ? '💚' : skillFx.effect === 'shield' ? '🛡️' : skillFx.effect === 'stun' ? '💫' : skillFx.effect === 'burn' ? '🔥' : skillFx.effect === 'drain' ? '🩸' : ELEMENT_ICON[skillFx.element]) : ''
   const skillTarget = skillFx ? battle.units.find((u) => u.uid === skillFx.targetUid) ?? battle.units.find((u) => u.uid === skillFx.actorUid) : null
   const skillActor = skillFx ? battle.units.find((u) => u.uid === skillFx.actorUid) : undefined
@@ -82,19 +105,22 @@ export function BattleView({ battle, currentActor, fx, skillFx, onAct, onSwap, o
             </motion.div>
             <div className="leading-tight">
               <p className="flex items-center gap-1 text-sm font-black">{player.isLeader ? '👑 ' : ''}{player.name} · Cấp {player.grade}{player.evolved ? ' ✦' : ''}<button data-testid="battle-detail" title="Xem chi tiết tem đang đánh" onClick={() => onDetail(player)} className="ml-0.5 flex h-5 w-5 items-center justify-center nft-chip">ⓘ</button></p>
-              <p className="mt-1 flex items-center gap-1">
-                {[0, 1, 2].map((i) => (
-                  <motion.span key={i} animate={{ scale: i < player.energy ? [1, 1.35, 1] : 1, opacity: i < player.energy ? 1 : 0.35 }}
-                    transition={{ duration: 0.8, repeat: i < player.energy ? Infinity : 0, delay: i * 0.15 }}
-                    className={`h-3.5 w-3.5 rounded-full ${i < player.energy ? 'bg-amber-300 shadow-[0_0_10px_rgba(252,211,77,.9)]' : 'bg-white/20 ring-1 ring-white/30'}`} />
-                ))}
-                <span className="ml-1 text-xs text-white/70">{player.energy}/3{player.shield > 0 ? ` · 🛡️ ${player.shield}` : ''}{player.burn > 0 ? ` · 🔥 ${player.burn}` : ''}</span>
-              </p>
+              <div className="mt-1.5 flex items-center gap-1.5">
+                <span className="text-[11px] font-black leading-none text-amber-300">⚡</span>
+                <div className="h-[6px] w-28 overflow-hidden rounded-full bg-white/10 ring-1 ring-white/25 sm:w-36">
+                  <motion.div data-testid="player-energy-fill" className="h-full rounded-full bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-400"
+                    animate={{ width: `${(player.energy / player.maxEnergy) * 100}%` }} transition={{ type: 'spring', stiffness: 110, damping: 22 }} />
+                </div>
+                <span data-testid="player-energy-text" className="text-xs font-black text-white/85">{player.energy}/{player.maxEnergy}</span>
+                {player.shield > 0 ? <span className="text-xs text-white/70">· 🛡️ {player.shield}</span> : null}
+                {player.burn > 0 ? <span className="text-xs text-white/70">· 🔥 {player.burn}</span> : null}
+              </div>
             </div>
           </div>
-          <div className="flex min-w-[280px] flex-1 flex-wrap gap-2">
-            <motion.button whileTap={{ scale: 0.96 }} data-testid="attack" disabled={!isPlayerTurn || !!battle.winner} onClick={() => onAct(false)} className="flex flex-1 items-center justify-center gap-2 nft-btn btn-danger px-4 py-3"><Swords className="h-4 w-4" />Đánh thường</motion.button>
-            <motion.button whileTap={{ scale: 0.96 }} data-testid="use-skill" disabled={!isPlayerTurn || !!battle.winner || player.energy < 3} onClick={() => onAct(true)} className={`flex flex-1 items-center justify-center gap-2 nft-btn btn-gold px-4 py-3 ${isPlayerTurn && player.energy >= 3 ? 'skill-ready' : ''}`}><Zap className="h-4 w-4" />{player.skillName}{player.energy < 3 ? ` (${player.energy}/3)` : ' · SẴN SÀNG!'}</motion.button>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <motion.button whileTap={{ scale: 0.96 }} data-testid="auto-battle" disabled={!!battle.winner} onClick={() => setAuto((v) => !v)} className={`flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-black shadow-lg transition ${auto ? 'bg-gradient-to-b from-emerald-300 to-emerald-500 text-slate-900 ring-2 ring-emerald-200' : 'bg-gradient-to-b from-slate-600 to-slate-800 text-white/70 ring-1 ring-white/20'}`}><Bot className="h-3.5 w-3.5" />{auto ? 'Đang tự động' : 'Tự động'}</motion.button>
+            <motion.button whileTap={{ scale: 0.96 }} data-testid="attack" disabled={auto || !isPlayerTurn || !!battle.winner} onClick={() => onAct(false)} className="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-rose-500 to-rose-700 px-3 py-2 text-[13px] font-black text-white shadow-lg ring-1 ring-rose-300/60 transition hover:brightness-110 disabled:opacity-50"><Swords className="h-3.5 w-3.5" />Đánh thường<span className="rounded-full bg-black/30 px-1.5 py-0.5 text-[11px] font-black">+1⚡</span></motion.button>
+            <motion.button whileTap={{ scale: 0.96 }} data-testid="use-skill" disabled={auto || !isPlayerTurn || !!battle.winner || player.energy < player.maxEnergy} onClick={() => onAct(true)} className={`flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-black shadow-lg transition ${skillReady ? 'skill-ready bg-gradient-to-b from-amber-300 to-yellow-500 text-slate-900 ring-2 ring-amber-200' : 'bg-gradient-to-b from-slate-600 to-slate-800 text-white/60 ring-1 ring-white/20'}`}><Zap className="h-3.5 w-3.5" />{skillReady ? `${player.skillName} · ${player.maxEnergy}⚡ · SẴN SÀNG!` : `${player.skillName} · ${player.energy}/${player.maxEnergy}⚡`}</motion.button>
           </div>
           <div className="flex gap-1.5">
             {battle.units.filter((u) => u.side === 'player').map((u) => (

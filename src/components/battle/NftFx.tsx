@@ -17,10 +17,13 @@ const RUNE_TICKS = Array.from({ length: 24 }, (_, i) => i * 15)
 const BURST = Array.from({ length: 24 }, (_, i) => polar(i % 2 ? 15 : 48, i * 15, 50)).join(' ')
 const SLASHES: [string, string][] = [['s1', 'M8 14 L92 86'], ['s2', 'M90 12 L12 88'], ['s3', 'M14 56 L90 44']]
 
-/** Vòng ma pháp xoay dưới chân nhân vật (màu theo hệ). `hot` = đang tới lượt / đang tung chiêu. */
-export function Sigil({ color, hot = false, size = 150 }: { color: string; hot?: boolean; size?: number }) {
+/** Vòng ma pháp xoay dưới chân nhân vật (màu theo hệ). `hot` = đang tới lượt / đang tung chiêu.
+ *  v27 (battleFx): `dur` = tốc độ xoay riêng [vòng ngoài, vòng trong] tính bằng giây
+ *  (mặc định [18, 11] như cũ); `reverse` = xoay ngược (vòng bóng tối); `full` = đầy
+ *  năng lượng — vòng chuyển vàng + xoay nhanh hơn (màu vàng do SoloUnit truyền qua `color`). */
+export function Sigil({ color, hot = false, size = 150, dur, reverse = false, full = false }: { color: string; hot?: boolean; size?: number; dur?: [number, number]; reverse?: boolean; full?: boolean }) {
   return (
-    <div className={`nft-sigil${hot ? ' nft-sigil--hot' : ''}`} style={{ '--c': color, '--s': `${size}px` } as CSSProperties} aria-hidden>
+    <div className={`nft-sigil${hot ? ' nft-sigil--hot' : ''}${reverse ? ' nft-sigil--rev' : ''}${full ? ' nft-sigil--full' : ''}`} style={{ '--c': color, '--s': `${size}px`, '--spin-dur': `${dur?.[0] ?? 18}s`, '--spin2-dur': `${dur?.[1] ?? 11}s` } as CSSProperties} aria-hidden>
       <svg viewBox="-50 -50 100 100">
         <circle className="glow" r="46" />
         <g className="spin">

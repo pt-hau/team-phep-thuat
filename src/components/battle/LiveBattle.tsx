@@ -111,7 +111,7 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
   function myAct(useSkill: boolean) {
     const b = battleRef.current
     if (!b || !currentActor || currentActor.side !== 'player' || b.winner) return
-    if (useSkill && currentActor.energy < 3) return
+    if (useSkill && currentActor.energy < currentActor.maxEnergy) return
     const enemy = activeUnit(b.units, 'enemy')
     const seq = ++seqRef.current
     appliedRef.current.add(`${myTag}:${seq}`)
@@ -188,7 +188,9 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
       setBattle((b) => {
         if (!b) return b
         const actives = new Set([activeUnit(b.units, 'player')?.uid, activeUnit(b.units, 'enemy')?.uid].filter(Boolean))
-        const units = b.units.map((u) => (actives.has(u.uid) ? { ...u, acted: false, energy: Math.min(3, u.energy + 1) } : { ...u, acted: true }))
+        // Vòng mới: chỉ mở lại lượt đánh. Năng lượng KHÔNG cộng theo vòng —
+        // chỉ tích khi đánh thường trúng (+1) và hạ địch bằng đòn thường (+2).
+        const units = b.units.map((u) => (actives.has(u.uid) ? { ...u, acted: false } : { ...u, acted: true }))
         return { ...b, units, round: b.round + 1, log: [...b.log, `— Vòng ${b.round + 1} —`] }
       })
       setTurnStarted('')

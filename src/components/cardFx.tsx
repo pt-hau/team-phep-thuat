@@ -32,15 +32,18 @@ import type { StampDef, Rarity } from '../game/types'
    chu kỳ CHẬM 6–8 giây theo dặn của user — vệt quét trôi chậm và mềm;
    hover chỉ tăng độ sáng, không phải điều kiện để hiện)
      'none'       — Không tráng gương. Dùng cho N và R.
-     'sheen'      — Vệt sáng trắng-xám nghiêng quét qua ảnh, đi rồi về
-                    (7s, ease-in-out), mờ nhạt. Mặc định SR (xám, muted).
+     'sheen'      — Vệt sáng trắng-xám nghiêng quét 1 chiều qua ảnh rồi
+                    nghỉ ~4s (chu kỳ 7s, ease-in-out), mờ nhạt. Mặc định
+                    SR (xám, muted).
      'sheen-soft' — Không quét: vệt sáng đứng yên, chỉ thở sáng–mờ (5s).
                     Nhẹ nhất, dùng khi muốn gương mà kín đáo.
-     'holo'       — Vệt cầu vồng (cyan→tím→magenta) quét qua ảnh (5s).
+     'holo'       — Vệt cầu vồng (cyan→tím→magenta) quét 1 chiều qua ảnh
+                    rồi nghỉ ~4s (chu kỳ 7s).
                     Mặc định SSR — rực hơn sheen rõ rệt.
-     'prism'      — [RIÊNG CHO UR] 3 vệt sáng lệch pha nhau (trắng + cầu
-                    vồng + vệt mảnh) quét chồng lên nhau, như lăng kính
-                    đổi màu. Khác hẳn 'holo' (chỉ 1 vệt) về LOẠI hiệu ứng.
+     'prism'      — [RIÊNG CHO UR] 3 vệt sáng lệch nhau 1 chút (trắng +
+                    cầu vồng + vệt mảnh) quét chồng 1 chiều rồi nghỉ
+                    cùng nhau, như lăng kính đổi màu. Khác hẳn 'holo'
+                    (chỉ 1 vệt) về LOẠI hiệu ứng.
    ĐỔI ẢNH (SwapStyle) — CHỈ SSR mới có (UR không đổi ảnh, theo spec mới):
    (tem phải có từ 2 mặt trở lên — xem getCardFaces: mặt thường + mặt
    tiến hóa; tem chỉ 1 mặt thì tự giữ tĩnh dù style có đặt)
@@ -82,10 +85,10 @@ export const BORDER_STYLE_DESC: Record<BorderStyle, string> = {
 /** Mô tả 1 dòng mỗi style tráng gương. */
 export const GLOSS_STYLE_DESC: Record<GlossStyle, string> = {
   none: 'Không tráng gương — dùng cho N và R.',
-  sheen: 'Vệt sáng trắng-xám nghiêng quét qua ảnh, đi rồi về (7s) — mặc định SR (xám, nhạt).',
+  sheen: 'Vệt sáng trắng-xám nghiêng quét 1 chiều qua ảnh rồi nghỉ ~4s (chu kỳ 7s) — mặc định SR (xám, nhạt).',
   'sheen-soft': 'Vệt sáng đứng yên, chỉ thở sáng–mờ (7s, chậm) — gương kín đáo nhất.',
-  holo: 'Vệt cầu vồng cyan→tím→magenta quét qua ảnh, trôi chậm (7s, ease-in-out) — mặc định SSR.',
-  prism: 'RIÊNG UR: 3 vệt sáng lệch pha (trắng + cầu vồng + vệt mảnh) quét chồng, chu kỳ chậm 7s — như lăng kính đổi màu.',
+  holo: 'Vệt cầu vồng cyan→tím→magenta quét 1 chiều qua ảnh rồi nghỉ ~4s (chu kỳ 7s) — mặc định SSR.',
+  prism: 'RIÊNG UR: 3 vệt sáng lệch nhau 1 chút (trắng + cầu vồng + vệt mảnh) quét chồng 1 chiều rồi nghỉ ~4s (chu kỳ 7s) — như lăng kính đổi màu.',
 }
 /** Mô tả 1 dòng mỗi style đổi ảnh (chỉ SSR mới dùng). */
 export const SWAP_STYLE_DESC: Record<SwapStyle, string> = {

@@ -7,7 +7,8 @@
  * - Chỉ 2 tem đang ra trận được đánh (mỗi bên 1 tem còn sống đầu tiên),
  *   xếp theo tốc độ giảm dần; tem chưa đánh (acted=false) đánh trước.
  * - Đầu lượt của mỗi tem: startTurn (đốt gây 8% HP tối đa, choáng thì mất lượt).
- * - Hết lượt cả 2 bên: vòng mới — 2 tem đang đánh được acted=false + 1 năng lượng.
+ * - Hết lượt cả 2 bên: vòng mới — 2 tem đang đánh được acted=false
+ *   (năng lượng không cộng theo vòng, chỉ tích khi đánh thường/hạ địch).
  * - Đổi tem tốn 1 lượt (tem vào sân bị acted=true ngay).
  */
 import { aiChoose, applyAction, applySwapUnits, battleWinner, makeUnit, startTurn } from './engine.ts'
@@ -85,11 +86,12 @@ export function replayBattle(
     const sorted = [...actives].sort((a, b) => b.spd - a.spd)
     const actor = sorted.find((u) => !u.acted)
     if (!actor) {
-      // Vòng mới — y hệt App: 2 tem đang đánh được đánh tiếp + 1 năng lượng.
+      // Vòng mới — y hệt App: 2 tem đang đánh được đánh tiếp (năng lượng
+      // không cộng theo vòng, chỉ tích khi đánh thường/hạ địch).
       const activeIds = new Set(actives.map((u) => u.uid))
       units = units.map((u) =>
         activeIds.has(u.uid)
-          ? { ...u, acted: false, energy: Math.min(3, u.energy + 1) }
+          ? { ...u, acted: false }
           : { ...u, acted: true },
       )
       continue
@@ -121,8 +123,8 @@ export function replayBattle(
     if (next.actorUid !== actor.uid) {
       return { winner: null, error: `Nước đi sai lượt: tới lượt ${actor.uid}, log ghi ${next.actorUid}.` }
     }
-    if (next.useSkill && now.energy < 3) {
-      return { winner: null, error: 'Dùng kỹ năng khi chưa đủ 3 năng lượng.' }
+    if (next.useSkill && now.energy < now.maxEnergy) {
+      return { winner: null, error: 'Dùng kỹ năng khi chưa đủ năng lượng (chưa đầy thanh).' }
     }
     if (next.targetUid) {
       const target = units.find((u) => u.uid === next.targetUid)

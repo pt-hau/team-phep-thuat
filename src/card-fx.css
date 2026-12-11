@@ -15,7 +15,10 @@
 @property --cfx-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 
 @keyframes cfx-spin { to { --cfx-a: 360deg; } }
-@keyframes cfx-sheen { 0% { background-position: 140% 0; } 50% { background-position: -40% 0; } 100% { background-position: 140% 0; } }
+@keyframes cfx-sheen { 0% { background-position: 140% 0; } 43% { background-position: -40% 0; } 100% { background-position: -40% 0; } }
+/* Quét 1 CHIỀU rồi nghỉ: vệt quét chậm qua thẻ trong ~3s đầu chu kỳ 7s,
+   rồi giữ nguyên (vệt đã ra khỏi thẻ, không thấy) ~4s rồi mới quét lại.
+   Không có chiều về — khác bản cũ đi rồi về. */
 @keyframes cfx-breathe { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
 @keyframes cfx-pulse { 0%, 100% { box-shadow: var(--cfx-shadow); } 50% { box-shadow: var(--cfx-shadow), 0 0 28px 2px var(--cfx-glow-c, var(--cfx-c1)); } }
 @keyframes cfx-swap-fade { 0%, 42% { opacity: 0; } 50%, 92% { opacity: 1; } 100% { opacity: 0; } }
@@ -34,7 +37,7 @@
 .nft-root .nft-slot { box-shadow: var(--cfx-shadow, 0 8px 20px rgba(0, 0, 0, .45)); }
 
 /* ---------- VIỀN (class cfx-b-* trên NftSlot) ----------
-   Viền vẽ bằng background border-box (border 2px transparent, xem
+   Viền vẽ bằng background border-box (border 4px transparent, xem
    .nft-slot trong nft-theme.css): lớp padding-box là nền thẻ, lớp
    border-box là viền. Đổi --cfx-ring là đổi viền, không cần sửa HTML. */
 .nft-root .nft-slot.cfx-b-none { --cfx-ring: linear-gradient(135deg, var(--cfx-c1), var(--cfx-c2) 55%, var(--cfx-c3)); }
@@ -54,10 +57,11 @@
 .cfx-g-sheen { background: linear-gradient(115deg, transparent 32%, rgba(226, 232, 240, .32) 46%, rgba(226, 232, 240, .08) 52%, transparent 68%); background-size: 250% 100%; animation: cfx-sheen 7s ease-in-out infinite; }
 .cfx-g-sheen-soft { background: linear-gradient(115deg, transparent 30%, rgba(226, 232, 240, .28) 48%, transparent 66%); animation: cfx-breathe 7s ease-in-out infinite; }
 .cfx-g-holo { background: linear-gradient(115deg, transparent 28%, rgba(34, 211, 238, .42) 42%, rgba(168, 85, 247, .45) 50%, rgba(255, 60, 172, .42) 58%, transparent 72%); background-size: 250% 100%; mix-blend-mode: screen; animation: cfx-sheen 7s ease-in-out infinite; }
-/* prism — RIÊNG UR: 3 vệt lệch pha quét chồng (trắng + cầu vồng + vệt mảnh). */
+/* prism — RIÊNG UR: 3 vệt lệch nhau 1 chút (0 / 0.35s / 0.7s) quét chồng
+   1 chiều rồi nghỉ cùng nhau — như lăng kính đổi màu. */
 .cfx-g-prism { background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, .22) 48%, transparent 64%); background-size: 250% 100%; animation: cfx-sheen 7s ease-in-out infinite; }
-.cfx-g-prism::before { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(34, 211, 238, .4) 44%, rgba(255, 60, 172, .4) 52%, transparent 66%); background-size: 250% 100%; mix-blend-mode: screen; animation: cfx-sheen 7s ease-in-out infinite; animation-delay: -2.3s; }
-.cfx-g-prism::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .55) 50%, transparent 62%); background-size: 250% 100%; animation: cfx-sheen 7s ease-in-out infinite; animation-delay: -4.6s; }
+.cfx-g-prism::before { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(34, 211, 238, .4) 44%, rgba(255, 60, 172, .4) 52%, transparent 66%); background-size: 250% 100%; mix-blend-mode: screen; animation: cfx-sheen 7s ease-in-out infinite; animation-delay: 0.35s; }
+.cfx-g-prism::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .55) 50%, transparent 62%); background-size: 250% 100%; animation: cfx-sheen 7s ease-in-out infinite; animation-delay: 0.7s; }
 
 /* Hover CHỈ tăng độ sáng, không phải điều kiện để hiệu ứng xuất hiện. */
 .nft-slot:hover .cfx-gloss { filter: brightness(1.3); }

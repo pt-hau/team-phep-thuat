@@ -22,10 +22,10 @@ export function StampCard({ def, grade, count, selected, onClick, testId, compac
   const faces = getCardFaces(def, evolved)
   const swapOn = resolved.swap !== 'none' && faces.length > 1
   return (
-    <div className={`stamp-perf relative ${selected ? 'ring-4 ring-yellow-300' : ''}`}
+    <div className={`stamp-perf relative rounded-lg ${selected ? 'ring-4 ring-yellow-300' : ''}`}
       style={{ boxShadow: '0 8px 20px rgba(0,0,0,.45)' }}>
       <button data-testid={testId} onClick={onClick} title={`${def.name} · bấm để xem chi tiết`}
-        className="block w-full overflow-hidden bg-gradient-to-b from-[#1d1038] to-[#0b0618] text-left text-white transition hover:scale-[1.04] active:scale-95">
+        className="block w-full overflow-hidden rounded-lg bg-gradient-to-b from-[#1d1038] to-[#0b0618] text-left text-white transition hover:scale-[1.04] active:scale-95">
         <div className="flex items-start justify-between px-1.5 pt-1.5">
           <span className="min-w-0 truncate text-[12px] font-black leading-tight">{isLeader ? '👑 ' : ''}{evolved ? '✦ ' : ''}{def.name}{enhanceLevel > 0 ? ` +${enhanceLevel}` : ''}</span>
           <span className="ml-1 shrink-0 rounded-sm bg-amber-300 px-1 py-px text-[10px] font-black tracking-wide text-slate-900 shadow">{RANK_LABEL[def.rarity]}</span>

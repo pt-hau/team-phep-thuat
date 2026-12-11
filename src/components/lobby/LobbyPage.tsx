@@ -1,53 +1,75 @@
-import { Page } from '../shared'
-import { MAX_STAGE_ID } from '../../data/stamps'
+import { PAGE_BG, type Page } from '../shared'
 import { playClick } from '../../game/sound'
 import type { GameState } from '../../game/types'
-import type { OnlineUser } from '../../lib/online'
 
-/** Sảnh chờ — trang chủ sau khi vào game: thông tin pháp sư + menu vào từng giao diện. */
-export function LobbyPage({ state, onlineUser, onlineName, onGo, onExit, onReset, onProfile }: {
-  state: GameState; onlineUser: OnlineUser | null; onlineName: string
+/**
+ * Sảnh chờ v25 — bố cục mới:
+ *  - Hàng tiêu đề: tên sảnh bên trái, nút Hồ sơ + Đăng xuất NHỎ bên phải.
+ *  - Rail icon dọc bên trái: 5 mục còn lại (Bộ tem, Nâng cấp, Tạo tem,
+ *    Bản đồ, Bạn bè) — icon + nhãn nhỏ, bấm vào đi đúng trang cũ.
+ *  - Giữa giao diện: 3 card LỚN là 3 mục chính (Đấu trường, Ghép đội,
+ *    Quân trại), mỗi card có ảnh cảnh thật + tiêu đề lớn.
+ *  - Đã bỏ card chào mừng cũ. Giữ nguyên header (tiền tệ/âm thanh) và
+ *    nền cảnh sảnh, tuyết, thang z-index. Không đụng card-fx.
+ */
+export function LobbyPage({ state, onGo, onExit, onReset, onProfile }: {
+  state: GameState
   onGo: (p: Page) => void; onExit: () => void; onReset: () => void; onProfile: () => void
 }) {
-  const ownedKinds = Object.keys(state.collection).filter((k) => !k.startsWith('mat|') && (state.collection[k] ?? 0) > 0).length
-  const items: { id: Page; icon: string; label: string; desc: string; accent: string }[] = [
-    { id: 'collection', icon: '📦', label: 'Bộ tem', desc: `${ownedKinds}/28 loại tem`, accent: 'from-amber-400 to-orange-500' },
-    { id: 'team', icon: '👥', label: 'Ghép đội', desc: `${state.team.filter(Boolean).length}/5 tem trong đội`, accent: 'from-sky-400 to-blue-600' },
-    { id: 'upgrade', icon: '⚒️', label: 'Nâng cấp thẻ', desc: 'Ghép · Cường hóa · Tiến hóa', accent: 'from-emerald-400 to-green-600' },
-    { id: 'camp', icon: '🏕️', label: 'Quân trại', desc: 'Rương ngày · Nhiệm vụ tuần', accent: 'from-orange-400 to-amber-600' },
-    { id: 'arena', icon: '⚔️', label: 'Đấu trường', desc: 'Giả lập · Online · Trực tiếp', accent: 'from-rose-400 to-red-600' },
-    { id: 'friends', icon: '🤝', label: 'Bạn bè', desc: 'Kết bạn · Mời đấu trực tiếp', accent: 'from-pink-400 to-rose-600' },
-    { id: 'maker', icon: '✏️', label: 'Tạo tem', desc: 'Tự tạo tem riêng của bạn', accent: 'from-fuchsia-400 to-purple-600' },
-    { id: 'map', icon: '🗺️', label: 'Bản đồ', desc: `${state.clearedStage}/${MAX_STAGE_ID} màn`, accent: 'from-teal-400 to-cyan-600' },
+  const main: { id: Page; icon: string; label: string; desc: string; img: string | null }[] = [
+    { id: 'arena', icon: '⚔️', label: 'Đấu trường', desc: 'Giả lập · Online · Trực tiếp', img: PAGE_BG.arena },
+    { id: 'team', icon: '👥', label: 'Ghép đội', desc: `${state.team.filter(Boolean).length}/5 tem trong đội`, img: PAGE_BG.team },
+    { id: 'camp', icon: '🏕️', label: 'Quân trại', desc: 'Rương ngày · Nhiệm vụ tuần', img: PAGE_BG.camp },
+  ]
+  const rail: { id: Page; icon: string; label: string }[] = [
+    { id: 'collection', icon: '📦', label: 'Bộ tem' },
+    { id: 'upgrade', icon: '⚒️', label: 'Nâng cấp' },
+    { id: 'maker', icon: '✏️', label: 'Tạo tem' },
+    { id: 'map', icon: '🗺️', label: 'Bản đồ' },
+    { id: 'friends', icon: '🤝', label: 'Bạn bè' },
   ]
   return (
-    <section data-testid="page-lobby">
-      <div className="nft-panel mb-4 flex items-center gap-3">
-        <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-violet-600 text-5xl ring-2 ring-amber-300/70">🧙‍♂️</span>
-        <div className="min-w-0 flex-1 text-left">
-          <h2 className="wizard-title nft-glitch text-2xl font-black text-amber-200">Sảnh Chờ Phù Thủy</h2>
-          <p className="truncate text-sm text-white/70">Chào mừng, {onlineName || onlineUser?.email || 'Pháp sư khách'}</p>
-        </div>
-        <button data-testid="open-profile" onClick={onProfile} className="shrink-0 nft-btn btn-gold transition hover:brightness-110">📜 Hồ sơ</button>
-      </div>
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-        {items.map((it) => (
-          <button key={it.id} data-testid={`tab-${it.id}`} onClick={() => { playClick(); onGo(it.id) }}
-            className="nft-panel nft-menu-card p-4 text-left">
-            <span className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${it.accent} text-3xl shadow-lg`}>{it.icon}</span>
-            <p className="wizard-title mt-2 text-lg font-black text-amber-100">{it.label}</p>
-            <p className="text-xs text-white/60">{it.desc}</p>
+    <section data-testid="page-lobby" className="flex min-h-full gap-2 sm:gap-3">
+      {/* Rail icon dọc bên trái — dính trên cùng khi cuộn (mobile). */}
+      <nav aria-label="Các mục khác" className="sticky top-0 flex w-16 shrink-0 flex-col items-center gap-2 self-start pt-1 sm:w-20">
+        {rail.map((it) => (
+          <button key={it.id} data-testid={`tab-${it.id}`} title={it.label} onClick={() => { playClick(); onGo(it.id) }}
+            className="nft-panel flex w-full flex-col items-center gap-0.5 px-1 py-2.5 transition hover:brightness-125">
+            <span className="text-2xl leading-none sm:text-3xl">{it.icon}</span>
+            <span className="text-[10px] font-bold leading-tight text-white/80 sm:text-[11px]">{it.label}</span>
           </button>
         ))}
-        <button data-testid="exit-to-gate" onClick={onExit}
-          className="nft-panel nft-panel-rose nft-menu-card p-4 text-left">
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-slate-500 to-slate-700 text-3xl shadow-lg">🚪</span>
-          <p className="wizard-title mt-2 text-lg font-black text-rose-100">Đăng xuất</p>
-          <p className="text-xs text-white/60">Về màn đăng nhập</p>
-        </button>
+      </nav>
+
+      {/* Cột chính: tiêu đề + 3 card lớn. */}
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <h2 className="wizard-title nft-glitch min-w-0 flex-1 truncate text-lg font-black text-amber-200 sm:text-2xl">Sảnh Chờ Phù Thủy</h2>
+          <button data-testid="open-profile" onClick={onProfile} title="Hồ sơ pháp sư"
+            className="nft-btn btn-gold btn-sm shrink-0 transition hover:brightness-110">📜 <span className="hidden sm:inline">Hồ sơ</span></button>
+          <button data-testid="exit-to-gate" onClick={onExit} title="Đăng xuất — về màn đăng nhập"
+            className="nft-btn btn-ghost btn-sm shrink-0 transition hover:brightness-110">🚪 <span className="hidden sm:inline">Đăng xuất</span></button>
+        </div>
+
+        <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3">
+          {main.map((it) => (
+            <button key={it.id} data-testid={`tab-${it.id}`} onClick={() => { playClick(); onGo(it.id) }}
+              className="group relative min-h-[168px] overflow-hidden rounded-2xl text-left ring-1 ring-amber-300/40 transition hover:brightness-110 hover:ring-amber-300 sm:min-h-[260px]">
+              <span className="absolute inset-0 bg-cover bg-center transition duration-300 group-hover:scale-105"
+                style={{ backgroundImage: it.img ? `url(${it.img})` : undefined }} aria-hidden />
+              <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/10" aria-hidden />
+              <span className="relative flex h-full flex-col justify-end p-4">
+                <span className="text-2xl leading-none">{it.icon}</span>
+                <span className="wizard-title mt-2 text-2xl font-black text-amber-100 drop-shadow sm:text-3xl">{it.label}</span>
+                <span className="mt-1 text-xs text-white/75 sm:text-sm">{it.desc}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <button data-testid="reset-game" onClick={() => { if (window.confirm('Chơi lại từ đầu? Toàn bộ tem sẽ bị xóa.')) onReset() }}
+          className="nft-btn btn-ghost btn-sm self-center opacity-60">Chơi lại từ đầu</button>
       </div>
-      <button data-testid="reset-game" onClick={() => { if (window.confirm('Chơi lại từ đầu? Toàn bộ tem sẽ bị xóa.')) onReset() }}
-        className="mt-3 w-full nft-btn btn-ghost btn-sm opacity-60">Chơi lại từ đầu</button>
     </section>
   )
 }

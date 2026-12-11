@@ -25,6 +25,11 @@ export interface StampDef {
   skillEffect: SkillEffect
   /** Hệ số sát thương / hồi máu của kỹ năng so với ATK. */
   skillMult: number
+  /** Chi phí năng lượng để tung chiêu (năng lượng tối đa của tem = đúng
+   *  số này). Quy tắc gán (xem bảng STAMPS): trắng 2 · xanh lá 3 ·
+   *  xanh dương 3–4 · tím 4–5 · cam 5 — kỹ năng càng mạnh (hệ số cao,
+   *  choáng/đốt/hút máu) càng tốn nhiều. Thiếu thì mặc định 3 (tem tự tạo). */
+  energyCost?: number
   /** Dạng tiến hóa: kỹ năng mới + emoji mới (đổi hình). Chỉ dùng khi đã tiến hóa. */
   evolvedSkillName?: string
   evolvedSkillDesc?: string
@@ -128,7 +133,12 @@ export interface BattleUnit {
   atk: number
   def: number
   spd: number
+  /** Năng lượng hiện tại (bắt đầu trận = 1). Tích bằng đánh thường trúng
+   *  (+ENERGY_PER_ATTACK) và hạ địch bằng đòn thường (+ENERGY_PER_KO),
+   *  tung chiêu xong reset về 0. */
   energy: number
+  /** Năng lượng tối đa = chi phí chiêu của tem (def.energyCost, mặc định 3). */
+  maxEnergy: number
   shield: number
   stun: boolean
   burn: number
