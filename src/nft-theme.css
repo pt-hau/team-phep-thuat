@@ -219,25 +219,21 @@
 
 .nft-root span[class~="bg-violet-600"] { background: radial-gradient(circle at 30% 25%, #c084fc, #6d28d9 60%, #2e1065); box-shadow: 0 0 14px -2px #a855f7; }
 
-/* thẻ rank (S/A/B…): nhãn hologram vát chéo — v32 khôi phục đúng v29.
-   v34: foil TRƯỢT BẰNG TRANSLATE thay vì background-position: gradient
-   holo tĩnh nằm ở nền span, lớp ::before rộng 220% trượt ngang bằng
-   translate (compositor lo, KHÔNG repaint). Trước đây background-position
-   160% → -60% vẽ lại MỌI nhãn (28 thẻ) mỗi khung hình. Nhìn Y HỆT:
-   cùng gradient, cùng 4s/vòng (translate -87,3% → 32,7% tương đương
-   background-position 160% → -60% trên nền rộng 220%). */
+/* thẻ rank (S/A/B…): nhãn hologram vát chéo — v32 khôi phục đúng v29, v35
+   TRẢ LẠI foil bằng background-position (bỏ lớp ::before trượt của v34):
+   lớp ::before phủ lên chữ (đè mất tên bậc UR/SSR) và vòng lặp translate
+   bị nhảy màu mỗi 4s. Foil chạy trên chính nền của span nên chữ LUÔN ở
+   trên; gradient holo 2 đầu cùng màu cyan (#22d3ee) nên vòng lặp liền mạch,
+   không giật. Chi phí: vẽ lại 28 nhãn nhỏ (24×14px) — không đáng kể so
+   với viền/gương đã chuyển sang translate ở v34. */
 .nft-root span[class~="bg-amber-300"], .nft-root span[class~="bg-violet-400"] {
   display: inline-block; position: relative; overflow: hidden;
   background: var(--nft-holo); background-size: 220% 100%;
   color: #12061f; border-radius: 4px; transform: skewX(-10deg); letter-spacing: .06em;
   box-shadow: 0 0 10px -2px rgba(255, 60, 172, .7);
+  animation: nft-foil 4s linear infinite;
 }
-.nft-root span[class~="bg-amber-300"]::before, .nft-root span[class~="bg-violet-400"]::before {
-  content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 220%;
-  background: var(--nft-holo); background-size: 100% 100%;
-  animation: nft-foil-x 4s linear infinite;
-}
-@keyframes nft-foil-x { from { translate: -87.3% 0; } to { translate: 32.7% 0; } }
+@keyframes nft-foil { from { background-position: 160% 0; } to { background-position: -60% 0; } }
 .nft-root span[class~="bg-amber-400"][class~="text-slate-900"] { background: linear-gradient(120deg, #fde68a, #fbbf24, #f9a8d4); }
 
 /* ---------- Ô nhập liệu ---------- */

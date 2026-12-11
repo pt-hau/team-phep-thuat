@@ -119,7 +119,7 @@
    (compositor lo, KHÔNG repaint). Trước đây quét bằng background-position:
    mỗi khung hình vẽ lại mặt ảnh của MỌI thẻ SR/SSR/UR. Nhìn Y HỆT như cũ:
    cùng gradient, cùng chu kỳ 7s + nghỉ ~4s (keyframes cfx-sheen-x). */
-.cfx-gloss { position: absolute; top: 0; bottom: 0; left: 0; width: 250%; z-index: 5; pointer-events: none; }
+.cfx-gloss { position: absolute; top: 0; bottom: 0; left: 0; width: 250%; z-index: 5; pointer-events: none; transition: filter .35s cubic-bezier(.2, .8, .2, 1); }
 .cfx-g-none { display: none; }
 .cfx-g-sheen { background: linear-gradient(115deg, transparent 32%, rgba(226, 232, 240, .32) 46%, rgba(226, 232, 240, .08) 52%, transparent 68%); background-size: 100% 100%; animation: cfx-sheen-x 7s ease-in-out infinite; }
 /* sheen-soft thở bằng opacity (đã nhẹ, giữ nguyên) — nền chỉ rộng 40%
