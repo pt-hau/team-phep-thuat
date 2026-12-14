@@ -12,9 +12,11 @@ import type { GameState } from '../../game/types'
  *  - Đã bỏ card chào mừng cũ. Giữ nguyên header (tiền tệ/âm thanh) và
  *    nền cảnh sảnh, tuyết, thang z-index. Không đụng card-fx.
  */
-export function LobbyPage({ state, onGo, onExit, onReset, onProfile }: {
+export function LobbyPage({ state, onGo, onExit, onReset, onProfile, loggedIn, loginClaimable, onOpenLogin }: {
   state: GameState
   onGo: (p: Page) => void; onExit: () => void; onReset: () => void; onProfile: () => void
+  /** Điểm danh 7 ngày (v40): chỉ tài khoản đăng nhập mới có nút này. */
+  loggedIn: boolean; loginClaimable: boolean; onOpenLogin: () => void
 }) {
   const main: { id: Page; icon: string; label: string; desc: string; img: string | null }[] = [
     { id: 'arena', icon: '⚔️', label: 'Đấu trường', desc: 'Giả lập · Online · Trực tiếp', img: PAGE_BG.arena },
@@ -26,6 +28,7 @@ export function LobbyPage({ state, onGo, onExit, onReset, onProfile }: {
     { id: 'upgrade', icon: '⚒️', label: 'Nâng cấp' },
     { id: 'maker', icon: '✏️', label: 'Tạo tem' },
     { id: 'map', icon: '🗺️', label: 'Bản đồ' },
+    { id: 'shop', icon: '🛒', label: 'Cửa hàng' },
     { id: 'friends', icon: '🤝', label: 'Bạn bè' },
   ]
   return (
@@ -45,6 +48,12 @@ export function LobbyPage({ state, onGo, onExit, onReset, onProfile }: {
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex items-center gap-2">
           <h2 className="wizard-title nft-glitch min-w-0 flex-1 truncate text-lg font-black text-amber-200 sm:text-2xl">Sảnh Chờ Phù Thủy</h2>
+          {loggedIn ? (
+            <button data-testid="open-login-rewards" onClick={onOpenLogin} title="Điểm danh 7 ngày"
+              className="nft-btn btn-gold btn-sm relative shrink-0 transition hover:brightness-110">📅 <span className="hidden sm:inline">Điểm danh</span>
+              {loginClaimable ? <span className="absolute -right-1 -top-1 h-3 w-3 animate-pulse rounded-full bg-rose-500 ring-2 ring-slate-950" aria-hidden /> : null}
+            </button>
+          ) : null}
           <button data-testid="open-profile" onClick={onProfile} title="Hồ sơ pháp sư"
             className="nft-btn btn-gold btn-sm shrink-0 transition hover:brightness-110">📜 <span className="hidden sm:inline">Hồ sơ</span></button>
           <button data-testid="exit-to-gate" onClick={onExit} title="Đăng xuất — về màn đăng nhập"

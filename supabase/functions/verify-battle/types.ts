@@ -50,6 +50,23 @@ export interface TeamSlot {
   grade: Grade
 }
 
+/* ---------- Trang bị (v41) ---------- */
+/** 2 ô trang bị cho mỗi tem: Vũ khí tăng Công, Giáp tăng HP/Thủ. */
+export type EquipSlot = 'weapon' | 'armor'
+/** Bậc trang bị: thường / hiếm / sử thi. */
+export type EquipRarity = 'common' | 'rare' | 'epic'
+export interface EquipItem {
+  id: string
+  slot: EquipSlot
+  rarity: EquipRarity
+  /** Cấp cường hóa trang bị 0..5. */
+  level: number
+}
+/** Trang bị đang gắn cho 1 tem (theo key tem, gồm tem tự tạo): id món trong kho. */
+export interface EquippedPair { weapon?: string; armor?: string }
+/** Bonus trang bị dạng tỉ lệ (0,12 = +12%) cộng vào chỉ số khi vào trận. */
+export interface EquipBonus { atkPct: number; hpPct: number; defPct: number }
+
 /** Đá nguyên liệu cường hóa / tiến hóa, theo hệ + đá hỗn mang. */
 export interface Materials { water: number; fire: number; lightning: number; chaos: number }
 
@@ -62,8 +79,18 @@ export interface GameState {
   coins: number
   gems: number
   collection: Collection
-  /** Đội 5 tem, đánh tuần tự: hết máu thì tem tiếp theo trong đội ra trận. */
+  /** Đội 5 tem đang dùng (đội đang chọn trong `teams`), đánh tuần tự: hết máu
+   *  thì tem tiếp theo trong đội ra trận. Giữ trường này làm bản sao của đội
+   *  đang chọn để mọi code cũ (trận, verify đối chiếu save) không phải đổi. */
   team: (TeamSlot | null)[]
+  /** 3 đội hình lưu sẵn (v41): chuyển đổi ở trang Ghép đội, đội đang chọn
+   *  (`activeTeam`) dùng khi vào trận màn/đấu trường/live. Đội thủ riêng. */
+  teams: (TeamSlot | null)[][]
+  teamNames: string[]
+  activeTeam: number
+  /** Kho trang bị (v41) và trang bị đang gắn theo key tem. */
+  equipment: EquipItem[]
+  equipped: Record<string, EquippedPair>
   /** Tem thủ lĩnh: buff cả đội cùng hệ trong trận. */
   leader: TeamSlot | null
   /** Cấp cường hóa theo từng tem+bậc: collKey -> 0..10. */
@@ -105,6 +132,24 @@ export interface GameState {
    *  1 tem SR hoặc SSR (50/50). Save cũ thiếu trường này mặc định CHƯA nhận
    *  để người chơi hiện tại cũng thấy quà 1 lần. */
   newbieGiftClaimed: boolean
+  /** Cửa hàng ngọc (v40): ngày (YYYY-MM-DD) của lượt mua đang tính giới hạn/ngày
+   *  và số lần đã mua từng món trong ngày đó (id món -> số lần). Sang ngày mới
+   *  tự reset khi mua/xem. */
+  shopDate: string | null
+  shopBought: Record<string, number>
+  /** Điểm danh 7 ngày (v40, chỉ tài khoản đăng nhập): số ngày đã nhận trong
+   *  chu kỳ hiện tại (0..7) và ngày nhận gần nhất. Bỏ ngày thì chu kỳ đứng yên
+   *  chờ nhận tiếp, không reset mất tiến trình; nhận đủ 7 ngày thì ngày hôm
+   *  sau bắt đầu chu kỳ mới. */
+  loginClaimedInCycle: number
+  loginLastClaimDate: string | null
+  /** Quét nhanh màn đã qua (v40): ngày đang tính lượt quét và số lượt đã dùng
+   *  trong ngày (giới hạn SWEEP_DAILY_LIMIT lượt/ngày). */
+  sweepDate: string | null
+  sweepUsed: number
+  /** Tốc độ trận (v40): 1 = thường, 2 = nhanh gấp đôi (animation + nhịp đánh).
+   *  Chỉ đổi nhịp hiển thị, không đổi luật/kết quả trận. */
+  battleSpeed: 1 | 2
   unlockedStage: number
   clearedStage: number
   wins: number
@@ -138,6 +183,8 @@ export interface BattleUnit {
   evolvedEmoji?: string
   enhanceLevel: number
   evolved: boolean
+  /** Bonus trang bị đã cộng vào chỉ số của unit này (v41, để hiển thị/kiểm chứng). */
+  equipBonus: EquipBonus
   isLeader: boolean
   isBoss: boolean
   maxHp: number

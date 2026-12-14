@@ -1,7 +1,7 @@
 import type { RealtimeChannel } from '@supabase/supabase-js'
-import type { BattleUnit, GameState, StampDef, TeamSlot } from '../game/types'
+import type { BattleUnit, EquipItem, GameState, StampDef, TeamSlot } from '../game/types'
 import { activeUnit, collKey } from '../game/types'
-import { stampMapWith } from '../data/stamps'
+import { equipBonusFromPair, stampMapWith } from '../data/stamps'
 import { makeUnit } from '../game/engine'
 import { supabase } from './supabase'
 
@@ -25,6 +25,9 @@ export interface TeamSnapshot {
   leader: TeamSlot | null
   customStamps: StampDef[]
   displayName: string
+  /** Trang bị đang gắn theo key tem (v41): chụp món thật để 2 máy dựng unit
+   *  giống hệt nhau; máy chủ đối chiếu với save khi xác minh. */
+  equipment?: Record<string, { weapon?: EquipItem; armor?: EquipItem }>
 }
 
 export type LiveTag = 'p1' | 'p2'
@@ -41,6 +44,19 @@ export interface LiveMatchRow {
 }
 
 export function buildTeamSnapshot(state: GameState, displayName: string): TeamSnapshot {
+  // Chụp trang bị đang gắn cho các tem trong đội + thủ lĩnh (v41).
+  const equipment: NonNullable<TeamSnapshot['equipment']> = {}
+  const keys = new Set([...state.team.filter(Boolean).map((s) => s!.key), ...(state.leader ? [state.leader.key] : [])])
+  for (const key of keys) {
+    const pair = state.equipped[key]
+    if (!pair) continue
+    const out: { weapon?: EquipItem; armor?: EquipItem } = {}
+    for (const slot of ['weapon', 'armor'] as const) {
+      const item = state.equipment.find((i) => i.id === pair[slot] && i.slot === slot)
+      if (item) out[slot] = { ...item }
+    }
+    if (out.weapon || out.armor) equipment[key] = out
+  }
   return {
     team: state.team.map((s) => (s ? { ...s } : null)),
     enhance: { ...state.enhance },
@@ -48,6 +64,7 @@ export function buildTeamSnapshot(state: GameState, displayName: string): TeamSn
     leader: state.leader ? { ...state.leader } : null,
     customStamps: state.customStamps.map((d) => ({ ...d })),
     displayName,
+    equipment,
   }
 }
 
@@ -86,6 +103,8 @@ export async function recordLiveResult(matchId: string, winnerId: string): Promi
 export type LiveActionMsg =
   | { kind: 'act'; seq: number; sender: LiveTag; actorUid: string; targetUid: string | null; useSkill: boolean }
   | { kind: 'swap'; seq: number; sender: LiveTag; targetUid: string }
+  /** Kỹ năng thủ lĩnh (v41): 1 lần/trận, không tốn lượt. */
+  | { kind: 'leader'; seq: number; sender: LiveTag }
 
 export function liveChannelName(matchId: string): string {
   return `live-match-${matchId}`
@@ -151,6 +170,7 @@ export function buildLiveUnits(match: LiveMatchRow, myTag: LiveTag): BattleUnit[
         evolved: !!snap.evolved[ck],
         leaderElement: snap.leader ? defsAll[snap.leader.key]?.element : undefined,
         isLeader: !!snap.leader && snap.leader.key === slot.key && snap.leader.grade === slot.grade,
+        equip: equipBonusFromPair(snap.equipment?.[slot.key]),
       }, defsAll)
     })
   const mySnap = myTag === 'p1' ? p1 : p2

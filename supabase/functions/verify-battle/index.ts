@@ -43,11 +43,21 @@ Deno.serve(async (req: Request) => {
       return data.save_data as GameState
     }
     const getDefender = async (defenderId: string): Promise<DefenderProfile | null> => {
-      const { data, error } = await admin
+      let res = await admin
         .from('profiles')
-        .select('id, display_name, honour, arena_wins, arena_losses, defense_team, enhance, evolved, leader, custom_stamps')
+        .select('id, display_name, honour, arena_wins, arena_losses, defense_team, enhance, evolved, leader, custom_stamps, equipment')
         .eq('id', defenderId)
         .maybeSingle()
+      if (res.error && /equipment/.test(res.error.message)) {
+        // Chưa chạy schema-equipment.sql: đội thủ chưa có trang bị (client
+        // cũng không thấy cột này nên 2 bên vẫn khớp nhau).
+        res = await admin
+          .from('profiles')
+          .select('id, display_name, honour, arena_wins, arena_losses, defense_team, enhance, evolved, leader, custom_stamps')
+          .eq('id', defenderId)
+          .maybeSingle()
+      }
+      const { data, error } = res
       if (error || !data) return null
       return {
         id: data.id,
@@ -60,6 +70,7 @@ Deno.serve(async (req: Request) => {
         evolved: data.evolved ?? {},
         leader: data.leader ?? null,
         customStamps: data.custom_stamps ?? [],
+        equipment: data.equipment ?? undefined,
       }
     }
     const getMatch = async (matchId: string): Promise<LiveMatchRowInput | null> => {

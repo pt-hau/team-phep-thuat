@@ -1,10 +1,12 @@
 import { BattleView } from './BattleView'
 import type { BattleState } from './types'
-import { applyAction, applySwapUnits, battleWinner, startTurn } from '../../game/engine'
+import { applyAction, applyLeaderSkill, applySwapUnits, battleWinner, leaderSkillInfo, startTurn } from '../../game/engine'
 import { playAttack, playHit, playLose, playSkill, playWin } from '../../game/sound'
 import type { BattleUnit, Element, SkillEffect } from '../../game/types'
 import { activeUnit } from '../../game/types'
 import type { GameApi } from '../../game/useGame'
+import { LEADER_SKILLS, equipBonusFromPair, stampMapWith } from '../../data/stamps'
+import type { TeamSnapshot } from '../../lib/live'
 import { DISCONNECT_GRACE_SECONDS, LIVE_WIN_HONOUR, TURN_SECONDS, buildLiveUnits, openLiveChannel, recordLiveResult, sendLiveAction } from '../../lib/live'
 import type { LiveActionMsg, LiveMatchRow, LiveTag } from '../../lib/live'
 import { ONLINE_WIN_COINS } from '../../lib/online'
@@ -18,18 +20,28 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
  * Nước đi của mình được gửi qua Realtime Broadcast rồi áp tại chỗ; nước đi
  * của đối thủ nhận được thì áp y hệt. Không có AI, không có ngẫu nhiên.
  */
-export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentName, g, onExit, onRematch, onDetail }: {
+export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentName, g, speed, onToggleSpeed, onExit, onRematch, onDetail }: {
   match: LiveMatchRow; myTag: LiveTag; myId: string; myName: string; opponentId: string; opponentName: string
-  g: GameApi; onExit: () => void; onRematch: () => void; onDetail: (u: BattleUnit) => void
+  g: GameApi
+  /** Tốc độ trận (v40): chỉ tăng tốc animation phía máy mình, đồng hồ lượt giữ nguyên. */
+  speed: 1 | 2; onToggleSpeed: () => void
+  onExit: () => void; onRematch: () => void; onDetail: (u: BattleUnit) => void
 }) {
-  const [battle, setBattle] = useState<BattleState>(() => ({
-    stageId: 0,
-    units: buildLiveUnits(match, myTag),
-    round: 1,
-    log: [`⚡ Trận trực tiếp với ${opponentName}!`, `Mỗi lượt ${TURN_SECONDS} giây — hết giờ tự đánh thường.`],
-    winner: null,
-    arena: { rivalIdx: -1, rivalName: opponentName, honour: LIVE_WIN_HONOUR, coins: ONLINE_WIN_COINS },
-  }))
+  const [battle, setBattle] = useState<BattleState>(() => {
+    const mySnap = myTag === 'p1' ? match.player1_snapshot : match.player2_snapshot
+    const foeSnap = myTag === 'p1' ? match.player2_snapshot : match.player1_snapshot
+    const infoOf = (snap: TeamSnapshot) => leaderSkillInfo(snap.team, snap.leader, snap.enhance, snap.evolved, (k) => equipBonusFromPair(snap.equipment?.[k]), stampMapWith(snap.customStamps))
+    return {
+      stageId: 0,
+      units: buildLiveUnits(match, myTag),
+      round: 1,
+      log: [`⚡ Trận trực tiếp với ${opponentName}!`, `Mỗi lượt ${TURN_SECONDS} giây — hết giờ tự đánh thường.`],
+      winner: null,
+      arena: { rivalIdx: -1, rivalName: opponentName, honour: LIVE_WIN_HONOUR, coins: ONLINE_WIN_COINS },
+      leaderSkill: { player: infoOf(mySnap), enemy: infoOf(foeSnap) },
+      leaderSkillUsed: { player: false, enemy: false },
+    }
+  })
   const battleRef = useRef(battle)
   useEffect(() => { battleRef.current = battle }, [battle])
   const [fx, setFx] = useState<{ uid: string; text: string; id: number } | null>(null)
@@ -63,12 +75,12 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
   function showFx(uid: string, text: string) {
     setFx({ uid, text, id: Date.now() })
     if (fxTimer.current) clearTimeout(fxTimer.current)
-    fxTimer.current = setTimeout(() => setFx(null), 900)
+    fxTimer.current = setTimeout(() => setFx(null), 900 / speed)
   }
   function showSkillFx(actor: BattleUnit, targetUid: string | null) {
     setSkillFx({ actorUid: actor.uid, targetUid, skillName: actor.skillName, element: actor.element, effect: actor.skillEffect, id: Date.now() })
     if (skillTimer.current) clearTimeout(skillTimer.current)
-    skillTimer.current = setTimeout(() => setSkillFx(null), 1200)
+    skillTimer.current = setTimeout(() => setSkillFx(null), 1200 / speed)
   }
 
   /** Áp một nước đi vào trạng thái trận (dùng cho cả nước của mình và của đối thủ). */
@@ -130,11 +142,48 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
     applyLocalSwap(targetUid, 'player')
   }
 
+  /** Áp kỹ năng thủ lĩnh (v41) cho 1 bên: chỉ đúng lượt của bên đó, 1 lần/trận,
+   *  không tốn lượt nên đồng hồ lượt giữ nguyên. */
+  function applyLocalLeader(side: 'player' | 'enemy') {
+    const b = battleRef.current
+    if (!b || b.winner || b.leaderSkillUsed[side] || !b.leaderSkill[side]) return
+    const actor = activeUnit(b.units, side)
+    if (!actor || actor.acted) return
+    const info = b.leaderSkill[side]!
+    const res = applyLeaderSkill(b.units, side, info)
+    const winner = battleWinner(res.units)
+    setBattle({
+      ...b, units: res.units,
+      log: [...b.log, ...res.events.map((e) => e.text)].slice(-30),
+      winner: winner ?? b.winner,
+      leaderSkillUsed: { ...b.leaderSkillUsed, [side]: true },
+    })
+    setSkillFx({ actorUid: actor.uid, targetUid: info.element === 'water' ? actor.uid : activeUnit(b.units, side === 'player' ? 'enemy' : 'player')?.uid ?? null, skillName: `👑 ${LEADER_SKILLS[info.element].name}`, element: info.element, effect: info.element === 'water' ? 'heal' : info.element === 'fire' ? 'burn' : 'stun', id: Date.now() })
+    if (skillTimer.current) clearTimeout(skillTimer.current)
+    skillTimer.current = setTimeout(() => setSkillFx(null), 1200 / speed)
+    const dmg = res.events.find((e) => e.kind === 'skill' || e.kind === 'heal')
+    if (dmg) showFx(dmg.targetUid ?? actor.uid, dmg.kind === 'heal' ? `+${dmg.amount}` : `-${dmg.amount}`)
+  }
+
+  function myLeaderSkill() {
+    const b = battleRef.current
+    if (!b || !currentActor || currentActor.side !== 'player' || b.winner) return
+    if (b.leaderSkillUsed.player || !b.leaderSkill.player) return
+    const seq = ++seqRef.current
+    appliedRef.current.add(`${myTag}:${seq}`)
+    liveLogRef.current.push({ kind: 'leader', side: myTag === 'p1' ? 'player' : 'enemy' })
+    if (channelRef.current) void sendLiveAction(channelRef.current, { kind: 'leader', seq, sender: myTag })
+    applyLocalLeader('player')
+  }
+
   const handleRemote = useCallback((msg: LiveActionMsg) => {
     const key = `${msg.sender}:${msg.seq}`
     if (appliedRef.current.has(key)) return
     appliedRef.current.add(key)
-    if (msg.kind === 'act') {
+    if (msg.kind === 'leader') {
+      liveLogRef.current.push({ kind: 'leader', side: msg.sender === 'p1' ? 'player' : 'enemy' })
+      applyLocalLeader('enemy')
+    } else if (msg.kind === 'act') {
       liveLogRef.current.push({ kind: 'act', actorUid: msg.actorUid, targetUid: msg.targetUid, useSkill: msg.useSkill })
       applyLocalAction(msg.actorUid, msg.targetUid, msg.useSkill)
     } else {
@@ -285,7 +334,7 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
           <div className={`h-full rounded-full transition-all duration-1000 ${secondsLeft <= 5 ? 'bg-rose-400' : 'bg-amber-300'}`} style={{ width: `${(secondsLeft / TURN_SECONDS) * 100}%` }} />
         </div>
       </div>
-      <BattleView battle={battle} currentActor={currentActor} fx={fx} skillFx={skillFx} onAct={myAct} onSwap={mySwap} onExit={() => void handleExit()} onRematch={onRematch} onDetail={onDetail} />
+      <BattleView battle={battle} currentActor={currentActor} fx={fx} skillFx={skillFx} speed={speed} onToggleSpeed={onToggleSpeed} onAct={myAct} onSwap={mySwap} onLeaderSkill={myLeaderSkill} onExit={() => void handleExit()} onRematch={onRematch} onDetail={onDetail} />
     </section>
   )
 }
