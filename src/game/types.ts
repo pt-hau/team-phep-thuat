@@ -101,6 +101,10 @@ export interface GameState {
    *  mỗi đối thủ giả lập chỉ nhận xu 1 lần/ngày, danh vọng vẫn tính khi thắng). */
   arenaCoinsDate: string | null
   arenaCoinsClaimed: string[]
+  /** Đã nhận quà tân thủ chưa (v39): gói thẻ mở 1 lần duy nhất, ra ngẫu nhiên
+   *  1 tem SR hoặc SSR (50/50). Save cũ thiếu trường này mặc định CHƯA nhận
+   *  để người chơi hiện tại cũng thấy quà 1 lần. */
+  newbieGiftClaimed: boolean
   unlockedStage: number
   clearedStage: number
   wins: number

@@ -71,6 +71,7 @@ export function createGame(): GameState {
     achievementClaimed: [],
     arenaCoinsDate: null,
     arenaCoinsClaimed: [],
+    newbieGiftClaimed: false,
     camp: {
       tower: { level: 0, lastCollected: now },
       mine: { level: 0, lastCollected: now },
@@ -168,6 +169,8 @@ export function normalizeSave(raw: unknown): GameState | null {
         packsOpened: old.packsOpened ?? 0,
         customStamps: old.customStamps ?? [],
         muted: old.muted ?? false,
+        // v39: save cũ chưa có cờ quà tân thủ → mặc định chưa nhận (thấy quà 1 lần).
+        newbieGiftClaimed: old.newbieGiftClaimed ?? false,
         eventClearedDate: (old as GameState).eventClearedDate ?? null,
       })
     }

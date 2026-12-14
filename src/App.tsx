@@ -38,6 +38,7 @@ const InviteModal = lazy(() => import('./components/modals/InviteModal').then((m
 const ProfileModal = lazy(() => import('./components/modals/ProfileModal').then((m) => ({ default: m.ProfileModal })))
 const AccountModal = lazy(() => import('./components/modals/AccountModal').then((m) => ({ default: m.AccountModal })))
 const StampDetailModal = lazy(() => import('./components/modals/StampDetailModal').then((m) => ({ default: m.StampDetailModal })))
+const NewbieGiftModal = lazy(() => import('./components/modals/NewbieGiftModal').then((m) => ({ default: m.NewbieGiftModal })))
 
 export default function App() {
   // v34: man hep (<640px) tuyet 40 bong thay vi 70 — do hieu nang mobile.
@@ -341,6 +342,20 @@ export default function App() {
     await sendInvite(incomingInvite.from_id, 'declined', { kind: 'declined', from_id: onlineUser.id, from_name: onlineName || onlineUser.email, match_id: incomingInvite.match_id })
     setIncomingInvite(null)
   }
+
+  /* ---------- Quà tân thủ (v39): chỉ người ĐĂNG NHẬP mới thấy ----------
+   * Khách chơi không hiện; khách sau này đăng ký/đăng nhập thì lúc đó mới
+   * hiện. Cờ newbieGiftClaimed nằm trong save (đồng bộ đám mây) nên mỗi
+   * tài khoản nhận đúng 1 lần; tài khoản cũ chưa có cờ cũng thấy 1 lần.
+   * Chờ 700ms trước khi mở để save đám mây kịp tải về (tránh chớp modal
+   * với người đã nhận rồi) và để sảnh hiện trước. Không hiện giữa trận /
+   * khi đang có lời mời đấu. */
+  const [giftOpen, setGiftOpen] = useState(false)
+  useEffect(() => {
+    if (!entered || !onlineUser || state.newbieGiftClaimed || battle || liveSession || incomingInvite) return
+    const t = setTimeout(() => setGiftOpen(true), 700)
+    return () => clearTimeout(t)
+  }, [entered, onlineUser, state.newbieGiftClaimed, battle, liveSession, incomingInvite])
 
   const ownedGroups = useMemo(() => {
     const groups: { key: string; grade: Grade; count: number }[] = []
@@ -692,6 +707,7 @@ export default function App() {
         onUpload={handleCloudUpload} onDownload={handleCloudDownload} onClose={() => setShowAccount(false)} /> : null}
 
 {incomingInvite ? <InviteModal invite={incomingInvite} teamCount={state.team.filter(Boolean).length} onAccept={() => void acceptIncomingInvite()} onDecline={() => void declineIncomingInvite()} /> : null}
+{giftOpen ? <NewbieGiftModal onClaim={() => g.claimNewbieGift()} onClose={() => setGiftOpen(false)} /> : null}
       </Suspense>
       {/* v23: lớp scanline + vignette — sibling ở root, z 52 (trên nội dung, dưới modal/toast). */}
       <div className="nft-scan" aria-hidden />

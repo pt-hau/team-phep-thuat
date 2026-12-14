@@ -502,6 +502,15 @@ export function rollRareStamp(): StampDef {
   return pool[Math.floor(Math.random() * pool.length)]
 }
 
+/** Quà tân thủ (v39): mở 1 lần duy nhất khi đăng nhập lần đầu, ra ngẫu nhiên
+ *  1 tem SR (xanh dương) hoặc SSR (tím), tỉ lệ chia đều 50/50; trong mỗi bậc
+ *  chọn đều 1 tem. */
+export function rollNewbieGift(): StampDef {
+  const rarity: Rarity = Math.random() < 0.5 ? 'blue' : 'purple'
+  const pool = STAMPS.filter((s) => s.rarity === rarity)
+  return pool[Math.floor(Math.random() * pool.length)]
+}
+
 /* ---------- Tự tạo tem: ngân sách điểm (v38, balance-audit-v38.md §7) ----------
  * Người chơi tự chọn ảnh/hệ/lớp/hiệu ứng chiêu và chia điểm vào HP/Công/Thủ,
  * nhưng tổng điểm bị chặn theo bậc: Điểm = HP/3,2 + Công×1,7 + Thủ×1,9 tính trên

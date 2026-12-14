@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ONLINE_WIN_HONOUR } from '../lib/online'
-import { ACHIEVEMENTS, BUILDING_MAP, CUSTOM_BUDGET, CUSTOM_MAX, CUSTOM_SPD_MIN, ENHANCE_MAX, EVOLVE_MAT_CHAOS, EVOLVE_MAT_SAME, EVOLVE_MIN_ENHANCE, HONOUR_MILESTONES, MATERIAL_STAMPS, MAX_STAGE_ID, PACK_COST, PITY_THRESHOLD, SACRIFICE_COINS, STAMP_MAP, STAGES, WEEKLY_MISSIONS, buildingPending, buildingRate, buildingUpgradeCost, customPoints, customSkillCap, customSkillDesc, enhanceCost, evolveCost, materialFor, matKey, rollPackItem, rollRareStamp, stampMapWith } from '../data/stamps'
+import { ACHIEVEMENTS, BUILDING_MAP, CUSTOM_BUDGET, CUSTOM_MAX, CUSTOM_SPD_MIN, ENHANCE_MAX, EVOLVE_MAT_CHAOS, EVOLVE_MAT_SAME, EVOLVE_MIN_ENHANCE, HONOUR_MILESTONES, MATERIAL_STAMPS, MAX_STAGE_ID, PACK_COST, PITY_THRESHOLD, RANK_LABEL, SACRIFICE_COINS, STAMP_MAP, STAGES, WEEKLY_MISSIONS, buildingPending, buildingRate, buildingUpgradeCost, customPoints, customSkillCap, customSkillDesc, enhanceCost, evolveCost, materialFor, matKey, rollNewbieGift, rollPackItem, rollRareStamp, stampMapWith } from '../data/stamps'
 import { achievementDone, createGame, loadGame, normalizeSave, saveGame, todayKey, weekKey } from './engine'
 import type { BuildingKey, Element, GameState, Grade, Rarity, Role, SkillEffect, StampDef, TeamSlot } from './types'
 import { collKey } from './types'
@@ -8,6 +8,9 @@ import { collKey } from './types'
 export function useGame() {
   const [state, setState] = useState<GameState>(() => loadGame() ?? createGame())
   useEffect(() => { saveGame(state) }, [state])
+  /** Bản sao state mới nhất cho các action cần đọc cờ đồng bộ (quà tân thủ). */
+  const stateRef = useRef(state)
+  useEffect(() => { stateRef.current = state }, [state])
 
   /** Tra cứu tem, gồm cả tem tự tạo lưu trong save. */
   const lookupDef = useCallback((p: GameState, key: string): StampDef => p.customStamps.find((c) => c.key === key) ?? STAMP_MAP[key], [])
@@ -509,12 +512,30 @@ export function useGame() {
     update((p) => ({ ...p, muted: !p.muted }))
   }, [update])
 
+  /** Nhận quà tân thủ (v39): chỉ gọi khi đã đăng nhập và chưa nhận. Roll ngoài
+   *  updater để updater thuần (React gọi 2 lần vẫn ra cùng kết quả); cờ trong
+   *  save chặn nhận lần 2. Trả về tem nhận được để modal hiện thẻ. */
+  const claimNewbieGift = useCallback((): StampDef | null => {
+    if (stateRef.current.newbieGiftClaimed) return null
+    const def = rollNewbieGift()
+    setState((prev) => {
+      if (prev.newbieGiftClaimed) return prev
+      const k = collKey(def.key, 1)
+      return {
+        ...prev, newbieGiftClaimed: true,
+        collection: { ...prev.collection, [k]: (prev.collection[k] ?? 0) + 1 },
+        toast: `Đã nhận quà tân thủ: ${def.name} (${RANK_LABEL[def.rarity]})!`,
+      }
+    })
+    return def
+  }, [])
+
   const resetGame = useCallback(() => {
     const fresh = createGame()
     setState(fresh)
     saveGame(fresh)
   }, [])
 
-  return { state, replaceState, notify, merge, setTeamSlot, openPack, applyBattleResult, resetGame, setLeader, enhance, evolve, dismantle, sacrificeEnhance, buildBuilding, upgradeBuilding, collectBuilding, setDefenseSlot, applyArenaResult, applyOnlineArenaResult, claimDailyChest, claimWeeklyMission, claimAchievement, dismantleAll, createCustomStamp, buyCustomCopy, deleteCustomStamp, toggleMute }
+  return { state, replaceState, notify, merge, setTeamSlot, openPack, applyBattleResult, resetGame, setLeader, enhance, evolve, dismantle, sacrificeEnhance, buildBuilding, upgradeBuilding, collectBuilding, setDefenseSlot, applyArenaResult, applyOnlineArenaResult, claimDailyChest, claimWeeklyMission, claimAchievement, dismantleAll, createCustomStamp, buyCustomCopy, deleteCustomStamp, toggleMute, claimNewbieGift }
 }
 export type GameApi = ReturnType<typeof useGame>
