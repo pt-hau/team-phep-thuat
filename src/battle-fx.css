@@ -1,0 +1,61 @@
+/* ==========================================================================
+   HIỆU ỨNG TRẬN ĐẤU v27 — registry CSS cho src/components/battleFx.ts.
+   Import SAU card-fx.css (xem src/main.tsx).
+   ----------------------------------------------------------------------------
+   Lớp nào làm gì:
+     .bfx-hp            — thanh máu ĐỎ, rộng bằng đúng card nhân vật
+                          (w-24 sm:w-28, khớp chân dung trong SoloUnit).
+     .bfx-ring          — vòng năng lượng VÀNG bao quanh card (conic-gradient,
+                          góc --bfx-a = tỉ lệ năng lượng * 360°; chuyển mượt
+                          nhờ @property, không cần hover).
+     .bfx-full-*        — hiệu ứng lúc đầy năng lượng (class trên .bfx-ring).
+     .nft-sigil--rev / --full — biến thể vòng phép dưới chân (xoay ngược /
+                          vàng + nhanh khi đầy năng lượng).
+   ========================================================================== */
+
+@property --bfx-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
+/* ---------- THANH MÁU ĐỎ (rộng bằng đúng card nhân vật) ---------- */
+.bfx-hp { height: 12px; border-radius: 9999px; background: rgba(0, 0, 0, .62); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .55), 0 1px 3px rgba(0, 0, 0, .45); overflow: hidden; position: relative; }
+.bfx-hp-fill { height: 100%; border-radius: 9999px; background: linear-gradient(180deg, #fb7185, #e11d48 55%, #9f1239); }
+
+/* ---------- VÒNG NĂNG LƯỢNG VÀNG QUANH CARD ----------
+   Vòng = padding 5px của wrapper, nền conic-gradient: phần vàng = góc
+   --bfx-a (tỉ lệ năng lượng), phần còn lại là rãnh mờ để vẫn thấy vòng
+   khi chưa có năng lượng. Góc 0° = đỉnh thẻ, quét theo chiều kim đồng hồ. */
+.bfx-ring { padding: 5px; border-radius: 21px; background: conic-gradient(#fbbf24 0deg var(--bfx-a, 0deg), rgba(255, 255, 255, .12) var(--bfx-a, 0deg) 360deg); box-shadow: 0 0 0 1px rgba(0, 0, 0, .4); transition: --bfx-a .6s ease; }
+.bfx-ring .nft-portrait { box-shadow: 0 0 0 2px rgba(5, 3, 12, .95), 0 0 18px rgba(0, 0, 0, .6) !important; }
+
+/* ---------- HIỆU ỨNG FULL NĂNG LƯỢNG (class bfx-full-* trên .bfx-ring) ---------- */
+.bfx-full-glow { animation: bfx-glow 1.2s ease-in-out infinite; }
+@keyframes bfx-glow { 0%, 100% { box-shadow: 0 0 12px 2px rgba(251, 191, 36, .55), 0 0 0 1px rgba(0, 0, 0, .4); } 50% { box-shadow: 0 0 26px 8px rgba(251, 191, 36, .9), 0 0 0 1px rgba(0, 0, 0, .4); } }
+.bfx-full-flare { animation: bfx-flare 1s ease-in-out infinite; }
+@keyframes bfx-flare { 0%, 100% { box-shadow: 0 0 18px 4px rgba(251, 191, 36, .7), 0 0 0 1px #fde68a; } 50% { box-shadow: 0 0 40px 14px rgba(251, 191, 36, .95), 0 0 0 2px #fff; } }
+.bfx-full-crown { animation: bfx-glow 1.2s ease-in-out infinite; }
+.bfx-full-crown::before { content: ''; position: absolute; inset: -9px; border-radius: 26px; border: 2px dashed rgba(251, 191, 36, .9); animation: bfx-spin-slow 6s linear infinite; pointer-events: none; }
+@keyframes bfx-spin-slow { to { transform: rotate(360deg); } }
+.bfx-full-stormburst { animation: bfx-storm 0.9s steps(2) infinite; }
+@keyframes bfx-storm { 0%, 100% { box-shadow: 0 0 16px 3px rgba(255, 255, 255, .8), 0 0 30px 8px rgba(251, 191, 36, .8); } 50% { box-shadow: 0 0 6px 1px rgba(255, 255, 255, .4), 0 0 12px 2px rgba(251, 191, 36, .4); } }
+.bfx-full-phoenix { animation: bfx-phoenix 1.4s ease-in-out infinite; }
+@keyframes bfx-phoenix { 0%, 100% { box-shadow: 0 0 14px 3px rgba(249, 115, 22, .7), 0 0 26px 6px rgba(251, 191, 36, .6); } 50% { box-shadow: 0 0 30px 10px rgba(249, 115, 22, .95), 0 0 44px 14px rgba(251, 191, 36, .8); } }
+
+/* ---------- BIẾN THỂ VÒNG PHÉP DƯỚI CHÂN (Sigil) ----------
+   Tốc độ xoay lấy từ biến --spin-dur / --spin2-dur do component đặt theo
+   style trong registry (mặc định 18s/11s như cũ). Ghi đè sau nft-theme.css
+   nên thắng rule cũ cùng độ đặc hiệu. Thứ tự: full rồi hot để khi vừa tới
+   lượt vừa đầy thì hot (nhanh nhất) thắng. */
+.nft-root .nft-sigil .spin { animation-duration: var(--spin-dur, 18s); }
+.nft-root .nft-sigil .spin2 { animation-duration: var(--spin2-dur, 11s); }
+.nft-root .nft-sigil--rev .spin, .nft-root .nft-sigil--rev .spin2 { animation-direction: reverse; }
+.nft-root .nft-sigil--full .spin { animation-duration: calc(var(--spin-dur, 18s) * 0.45); }
+.nft-root .nft-sigil--full .spin2 { animation-duration: calc(var(--spin2-dur, 11s) * 0.45); }
+.nft-root .nft-sigil--full svg { filter: drop-shadow(0 0 8px #fbbf24) drop-shadow(0 0 18px rgba(251, 191, 36, .9)); }
+.nft-root .nft-sigil--hot .spin { animation-duration: calc(var(--spin-dur, 18s) * 0.28); }
+.nft-root .nft-sigil--hot .spin2 { animation-duration: calc(var(--spin2-dur, 11s) * 0.27); }
+
+/* ---------- Giảm chuyển động: tắt pulse/quay, vòng + thanh vẫn thấy ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .bfx-ring { transition: none; }
+  .bfx-full-glow, .bfx-full-flare, .bfx-full-crown, .bfx-full-stormburst, .bfx-full-phoenix { animation: none !important; }
+  .nft-root .nft-sigil .spin, .nft-root .nft-sigil .spin2 { animation: none !important; }
+}

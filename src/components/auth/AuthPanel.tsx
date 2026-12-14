@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { signInWithEmail, signUpWithEmail, signOut, type OnlineUser } from '../lib/online'
+import { signInWithEmail, signUpWithEmail, signOut, type OnlineUser } from '../../lib/online'
 
 /**
  * Khung tài khoản online: đăng ký / đăng nhập bằng email, đăng xuất,
@@ -26,7 +26,7 @@ export function AuthPanel({ enabled, user, displayName, syncNote, busy, onLoginD
 
   if (!enabled) {
     return (
-      <div data-testid="online-off" className="mb-4 rounded-2xl bg-slate-900/60 p-3 ring-1 ring-white/10">
+      <div data-testid="online-off" className="mb-4 nft-inner">
         <p className="font-black">🌐 Đấu trường online chưa kết nối máy chủ</p>
         <p className="mt-1 text-xs text-white/70">
           Cần tạo project Supabase miễn phí, chạy <code>supabase/schema.sql</code> rồi điền URL + key
@@ -38,17 +38,17 @@ export function AuthPanel({ enabled, user, displayName, syncNote, busy, onLoginD
 
   if (user) {
     return (
-      <div data-testid="online-account" className="mb-4 rounded-2xl bg-slate-900/60 p-3 ring-1 ring-white/10">
+      <div data-testid="online-account" className="mb-4 nft-inner">
         <p className="font-black">🌐 Đã đăng nhập: {displayName || user.email}</p>
         <p className="mt-1 text-xs text-white/70">Tiến trình tự đồng bộ lên đám mây khi bạn chơi.</p>
         {syncNote ? <p className="mt-1 text-xs text-emerald-300">{syncNote}</p> : null}
         <div className="mt-2 flex flex-wrap gap-2">
           <button data-testid="cloud-upload" disabled={busy} onClick={onUpload}
-            className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold ring-1 ring-white/20 disabled:opacity-40">⬆️ Lưu lên đám mây</button>
+            className="nft-btn btn-ghost btn-sm disabled:opacity-40">⬆️ Lưu lên đám mây</button>
           <button data-testid="cloud-download" disabled={busy} onClick={onDownload}
-            className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold ring-1 ring-white/20 disabled:opacity-40">⬇️ Tải từ đám mây</button>
+            className="nft-btn btn-ghost btn-sm disabled:opacity-40">⬇️ Tải từ đám mây</button>
           <button data-testid="logout" onClick={async () => { await signOut(); onLogout() }}
-            className="rounded-full bg-rose-500/80 px-3 py-1.5 text-xs font-bold">Đăng xuất</button>
+            className="nft-btn btn-danger btn-sm">Đăng xuất</button>
         </div>
       </div>
     )
@@ -79,10 +79,10 @@ export function AuthPanel({ enabled, user, displayName, syncNote, busy, onLoginD
   }
 
   return (
-    <div data-testid="online-login" className="mb-4 rounded-2xl bg-slate-900/60 p-3 ring-1 ring-white/10">
+    <div data-testid="online-login" className="mb-4 nft-inner">
       <p className="font-black">🌐 Tài khoản online — chơi với người thật</p>
       <p className="mt-1 text-xs text-white/70">Đăng nhập để đấu với đội thủ của người chơi khác, lên bảng danh vọng và đồng bộ tiến trình lên đám mây.</p>
-      <div className="mt-2 grid gap-2 sm:grid-cols-3">
+      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
         {mode === 'signup' ? (
           <input data-testid="auth-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={20}
             placeholder="Tên hiển thị (ví dụ: Pháp Sư Bé)"
@@ -98,11 +98,11 @@ export function AuthPanel({ enabled, user, displayName, syncNote, busy, onLoginD
       {msg ? <p className="mt-2 text-xs text-amber-300">{msg}</p> : null}
       <div className="mt-2 flex flex-wrap gap-2">
         <button data-testid="auth-submit" disabled={working} onClick={submit}
-          className="rounded-full bg-amber-400 px-4 py-2 text-sm font-bold text-slate-900 disabled:opacity-40">
+          className="nft-btn btn-gold disabled:opacity-40">
           {mode === 'signup' ? 'Đăng ký' : 'Đăng nhập'}
         </button>
         <button onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setMsg('') }}
-          className="rounded-full bg-white/10 px-4 py-2 text-sm font-bold ring-1 ring-white/20">
+          className="nft-btn btn-ghost">
           {mode === 'login' ? 'Chưa có tài khoản? Đăng ký' : 'Đã có tài khoản? Đăng nhập'}
         </button>
       </div>
