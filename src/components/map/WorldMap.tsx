@@ -27,7 +27,7 @@ export function WorldMap({ chapter, teamReady, unlockedStage, clearedStage, even
       {STAGES.filter((stage) => stage.event === 'siege' || chapterOf(stage.id) === chapter).map((stage) => {
         const isEvent = stage.event === 'siege'
         const honourLocked = stage.id === 8 && honour < HONOUR_TO_UNLOCK_STAGE8 && clearedStage < 8
-        const locked = isEvent ? false : honourLocked || stage.id > unlockedStage
+        const locked = isEvent ? clearedStage < 7 : honourLocked || stage.id > unlockedStage
         const cleared = isEvent ? eventClearedToday : stage.id <= clearedStage
         const isCurrent = !isEvent && stage.id === unlockedStage && !cleared
         const enemy = STAMP_MAP[stage.team[0].key]
@@ -42,9 +42,9 @@ export function WorldMap({ chapter, teamReady, unlockedStage, clearedStage, even
         return (
           <div key={stage.id} className="absolute -translate-x-1/2 -translate-y-1/2 text-center" style={{ left: `${stage.map.x}%`, top: `${stage.map.y}%` }}>
             <button data-testid={`map-stage-${stage.id}`} disabled={locked || !teamReady || (isEvent && eventClearedToday)} onClick={() => onSelect(stage.id)}
-              className={`flex h-11 w-11 items-center justify-center rounded-full text-lg font-black shadow-lg ring-4 disabled:cursor-not-allowed disabled:opacity-60 ${isEvent ? 'bg-amber-400 text-slate-900 ring-yellow-200' : cleared ? 'bg-amber-300 text-slate-900 ring-amber-100' : isCurrent ? 'map-node-current bg-white text-slate-900 ring-yellow-300' : 'bg-slate-700 text-white ring-slate-500'}`}
+              className={`map-node-button flex h-11 w-11 items-center justify-center rounded-full text-lg font-black shadow-lg ring-4 disabled:cursor-not-allowed disabled:opacity-60 ${isEvent ? 'bg-amber-400 text-slate-900 ring-yellow-200' : cleared ? 'bg-amber-300 text-slate-900 ring-amber-100' : isCurrent ? 'map-node-current bg-white text-slate-900 ring-yellow-300' : 'bg-slate-700 text-white ring-slate-500'}`}
               aria-label={stage.name}>
-              {isEvent ? '🎁' : cleared ? '✓' : locked ? '🔒' : stage.id}
+              {isEvent && !locked ? '🎁' : cleared ? '✓' : locked ? '🔒' : stage.id}
             </button>
             <span className={`absolute top-full mt-1 whitespace-nowrap rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold ${labelAlign}`}>{isEvent ? '🎁 Chinh Phạt Siêu Siêu Hiếm' : `${stage.icon} ${enemy.name}`}</span>
           </div>

@@ -270,18 +270,18 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
   }
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-black">⚡ Đấu trực tiếp · {opponentName}</h2>
-        <span data-testid="live-connection" className="nft-chip">
+    <section className="live-battle-shell flex min-h-0 flex-1 flex-col">
+      <div className="live-battle-topbar mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="live-battle-title font-black">⚡ Đấu trực tiếp · {opponentName}</h2>
+        <span data-testid="live-connection" className="live-connection nft-chip">
           {channelReady ? (opponentOnline ? '🟢 Đối thủ đang kết nối' : graceLeft !== null ? `🟡 Đối thủ mất kết nối — thắng sau ${graceLeft}s` : '🟡 Đối thủ mất kết nối…') : '⏳ Đang vào phòng…'}
         </span>
       </div>
-      <div className="mb-2 nft-inner">
-        <p className="mb-1.5 text-center text-sm font-bold">
+      <div className="live-timer mb-2 nft-inner">
+        <p className="live-timer-label mb-1.5 text-center text-sm font-bold">
           {battle.winner ? (battle.winner === 'player' ? '🏆 Bạn thắng!' : '💥 Bạn thua trận.') : currentActor ? (currentActor.side === 'player' ? `Lượt của bạn — còn ${secondsLeft}s` : `Lượt của ${opponentName} — còn ${secondsLeft}s`) : 'Chuẩn bị vòng mới…'}
         </p>
-        <div className="h-2 overflow-hidden rounded-full bg-white/10">
+        <div className="live-timer-track h-2 overflow-hidden rounded-full bg-white/10">
           <div className={`h-full rounded-full transition-all duration-1000 ${secondsLeft <= 5 ? 'bg-rose-400' : 'bg-amber-300'}`} style={{ width: `${(secondsLeft / TURN_SECONDS) * 100}%` }} />
         </div>
       </div>

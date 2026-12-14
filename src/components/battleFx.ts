@@ -88,6 +88,7 @@ export const VIP_BATTLE_FX: Record<string, Partial<BattleFx>> = {
   'quy-vuc-sau': { sigil: 'void', full: 'phoenix' }, // SSR · Quỷ: vòng bóng tối xoay ngược + lửa phượng khi full
   'phuong-hoang': { sigil: 'ember', full: 'phoenix' }, // SSR · Lửa: vòng lửa + lửa phượng khi full
   'ky-lan-bong-toi': { sigil: 'void', full: 'crown' }, // SSR · Bóng tối: vòng bóng tối xoay ngược + vương miện khi full
+  'triet-huy-song-kiem': { sigil: 'ember', full: 'flare' }, // UR · Lửa: vòng lửa + flare vàng mạnh khi full
 }
 
 /** Gộp override theo key tem lên default. Tem lạ (tự tạo) dùng default. */

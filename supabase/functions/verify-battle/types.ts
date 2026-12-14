@@ -36,6 +36,10 @@ export interface StampDef {
   evolvedSkillEffect?: SkillEffect
   evolvedSkillMult?: number
   evolvedEmoji?: string
+  /** Tem tự tạo (v38): hp/atk/def đã là chỉ số sau nội tại lớp theo ngân sách
+   *  điểm, makeUnit không nhân nội tại lớp lần nữa. Ảnh upload nằm ở `art`
+   *  dạng data URL đã nén. */
+  isCustom?: boolean
 }
 
 export type Collection = Record<string, number>
@@ -93,6 +97,10 @@ export interface GameState {
   weeklyClaimed: string[]
   /** Id thành tích đã nhận thưởng. */
   achievementClaimed: string[]
+  /** Ngày (YYYY-MM-DD) của danh sách đối thủ đấu trường đã nhận xu hôm nay (v38:
+   *  mỗi đối thủ giả lập chỉ nhận xu 1 lần/ngày, danh vọng vẫn tính khi thắng). */
+  arenaCoinsDate: string | null
+  arenaCoinsClaimed: string[]
   unlockedStage: number
   clearedStage: number
   wins: number

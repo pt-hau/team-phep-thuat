@@ -197,13 +197,13 @@ export function ArenaSection({ state, g, defsMap, teamSlotsOwned, onStartArena, 
                       return <span key={j} className="flex-1 rounded-lg bg-white/5 p-1 text-center text-[10px] ring-1 ring-white/10" title={`${d.name} · Bậc ${t.grade}`}>{d.emoji}<br />B{t.grade}</span>
                     })}
                   </div>
-                  <p className="mb-2 text-xs text-white/70">Thưởng thắng: +{rival.honour} danh vọng, +{rival.coins} xu</p>
+                  <p className="mb-2 text-xs text-white/70">Thưởng thắng: +{rival.honour} danh vọng{state.arenaCoinsDate === todayKey() && state.arenaCoinsClaimed.includes(rival.name) ? ' · xu đã nhận hôm nay' : `, +${rival.coins} xu`}</p>
                   <button data-testid={`arena-${i}`} disabled={teamSlotsOwned.length === 0} onClick={() => onStartArena(i)}
                     className="w-full nft-btn btn-danger disabled:opacity-40">Thách đấu 5v5</button>
                 </div>
               ))}
             </div>
-            <p className="mt-2 text-xs text-white/50">Đối thủ đổi mỗi ngày · đội bạn là đội Công · đối thủ do máy tạo từ tem mẫu.</p>
+            <p className="mt-2 text-xs text-white/50">Đối thủ đổi mỗi ngày · đội bạn là đội Công · xu mỗi đối thủ nhận 1 lần/ngày, thua không cộng danh vọng.</p>
           </ArenaCard>
         </div>
 

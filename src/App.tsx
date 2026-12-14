@@ -78,6 +78,7 @@ export default function App() {
   /** Log nước đi của đội mình — gửi lên máy chủ để chạy lại trận đấu, chống gian lận. */
   const actionLogRef = useRef<VerifiedAction[]>([])
   const mainRef = useRef<HTMLElement | null>(null)
+  const rootRef = useRef<HTMLDivElement | null>(null)
 
   /* ---------- Chế độ online (Supabase): tài khoản + lưu đám mây + PvP ---------- */
   const [onlineUser, setOnlineUser] = useState<OnlineUser | null>(null)
@@ -224,6 +225,34 @@ export default function App() {
   }, [onlineUser, g])
   // Vào trận thì cuộn lên đầu để thấy ngay 2 dãy 5 thành viên ở trên trận.
   useEffect(() => { if (battle) mainRef.current?.scrollTo({ top: 0, left: 0 }) }, [battle])
+  // v36 — Tạm dừng animation CSS trong lúc cuộn: main cuộn thì gắn class
+  // is-scrolling lên .nft-root (CSS ở card-fx.css dừng animation, gỡ ra
+  // 300ms sau khi dừng cuộn). Lý do: đo được animation của thẻ (viền xoay,
+  // gương, foil nhãn) là nút thắt FPS lúc cuộn — dừng riêng chúng đã nhanh
+  // bằng tắt hết animation (Bộ tem desktop 15,7 → 20,9 fps, cuộn bằng
+  // wheel 21,2 → 33). Gắn bằng callback ref (không phải useEffect []) vì
+  // main nằm trong Suspense: lần render đầu main chưa có trong DOM nên
+  // effect chạy lúc mount sẽ thấy mainRef.current = null. Chỉ đổi class
+  // qua DOM, KHÔNG setState (tránh re-render React mỗi lần cuộn); listener
+  // passive nên không chặn cuộn. Tuyết chạy bằng rAF nên vẫn rơi trong lúc
+  // cuộn (đo: tắt tuyết làm cuộn CHẬM hơn nên giữ lại).
+  const scrollTimerRef = useRef<number | undefined>(undefined)
+  const mainScrollCleanupRef = useRef<(() => void) | null>(null)
+  const setMainRef = useCallback((el: HTMLElement | null) => {
+    mainRef.current = el
+    mainScrollCleanupRef.current?.()
+    mainScrollCleanupRef.current = null
+    if (!el) return
+    const onScroll = () => {
+      const root = rootRef.current
+      if (!root) return
+      root.classList.add('is-scrolling')
+      window.clearTimeout(scrollTimerRef.current)
+      scrollTimerRef.current = window.setTimeout(() => root.classList.remove("is-scrolling"), 300)
+    }
+    el.addEventListener('scroll', onScroll, { passive: true })
+    mainScrollCleanupRef.current = () => { el.removeEventListener('scroll', onScroll); window.clearTimeout(scrollTimerRef.current) }
+  }, [])
 
   // --- Đấu trực tiếp: phòng chờ + ghép trận ---
   const [liveQueueing, setLiveQueueing] = useState(false)
@@ -470,8 +499,9 @@ export default function App() {
   function startBattle(stageId: number) {
     if (teamSlotsOwned.length === 0) return
     const stage = STAGES.find((s) => s.id === stageId)!
-    // Sự kiện chỉ đánh được 1 lần/ngày.
-    if (stage.event === 'siege' && eventClearedToday) return
+    // Sự kiện chỉ đánh được 1 lần/ngày, và khóa tới khi qua màn 7 (v38: đội
+    // sự kiện ngang boss màn 8, người chơi mới vào thua chắc — audit §6.4).
+    if (stage.event === 'siege' && (eventClearedToday || state.clearedStage < 7)) return
     // Tử Thần Trận (màn 8) cần 100 danh vọng đấu trường, trừ khi đã qua màn 8 trước đây.
     if (stage.id === 8 && state.honour < HONOUR_TO_UNLOCK_STAGE8 && state.clearedStage < 8) return
     const leaderElement = state.leader ? defsMap[state.leader.key].element : null
@@ -482,7 +512,7 @@ export default function App() {
         leaderElement,
         isLeader: !!state.leader && state.leader.key === s.key && state.leader.grade === s.grade,
       }, defsMap)),
-      ...stage.team.map((s, i) => makeUnit('enemy', s, i, { boss: !!stage.boss })),
+      ...stage.team.map((s, i) => makeUnit('enemy', s, i, { boss: !!stage.boss, enhanceLevel: stage.enhance ?? 0, evolved: !!stage.evolved })),
     ]
     // Chỉ tem đầu mỗi bên được đánh ở vòng 1, các tem còn lại chờ trên ghế dự bị.
     const firstUids = new Set([activeUnit(rawUnits, 'player')?.uid, activeUnit(rawUnits, 'enemy')?.uid].filter(Boolean))
@@ -595,7 +625,7 @@ export default function App() {
 
   return (
     <FallingParticles images={SNOW_IMAGES} count={isNarrowScreen ? 40 : 70} direction="down-sway" speed={[0.5, 1.5]} size={[14, 28]} zIndex={[0, 100]}>
-      <div className="nft-root relative flex h-[100dvh] flex-col overflow-hidden text-white">
+      <div ref={rootRef} className={`nft-root relative flex h-[100dvh] flex-col overflow-hidden text-white ${battle || liveSession ? 'battle-active' : ''}`}>
       {/* Lop nen o z -20/-15: thap hon hat tuyet z am de hat sau noi dung van thay duoc. */}
       <div className="app-bg absolute inset-0" style={{ zIndex: -20 }} aria-hidden>
         <div className="nft-aurora" aria-hidden /><div className="nft-grid-floor" aria-hidden /><div className="nft-veil" aria-hidden />
@@ -608,7 +638,7 @@ export default function App() {
       {!battle && !liveSession ? <p className="relative z-[60] mx-3 mt-2 rounded-full bg-slate-900/70 px-4 py-1.5 text-center text-sm text-white/90 ring-1 ring-amber-300/30">{state.toast}</p> : null}
 
       <Suspense fallback={<div className="p-4 text-center text-sm font-bold text-white/60">Đang tải trang…</div>}>
-      <main ref={mainRef} className={`scroll-thin relative z-40 flex min-w-0 flex-1 flex-col overflow-x-hidden px-2 pt-2 ${battle || liveSession ? 'overflow-hidden pb-3' : 'overflow-y-auto pb-3'}`}>
+      <main ref={setMainRef} className={`app-main scroll-thin relative z-40 flex min-w-0 flex-1 flex-col overflow-x-hidden px-2 pt-2 ${battle || liveSession ? 'overflow-hidden pb-3' : 'overflow-y-auto pb-3'}`}>
         {liveSession && onlineUser ? (
           <LiveBattle match={liveSession.match} myTag={liveSession.myTag} myId={onlineUser.id} myName={onlineName || onlineUser.email}
             opponentId={liveSession.myTag === 'p1' ? liveSession.match.player2_id : liveSession.match.player1_id}

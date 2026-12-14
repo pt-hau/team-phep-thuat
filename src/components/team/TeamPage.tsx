@@ -29,7 +29,7 @@ export function TeamPage({ state, g, defsMap, ownedGroups, onDetail }: {
                 <>
                   <NftSlot rarity={defsMap[s.key].rarity}><StampCard def={defsMap[s.key]} grade={s.grade} count={1} compact enhanceLevel={state.enhance[collKey(s.key, s.grade)] ?? 0} evolved={!!state.evolved[collKey(s.key, s.grade)]} isLeader={isLeader} onClick={() => onDetail(s.key, s.grade)} /></NftSlot>
                   <button data-testid={`team-leader-${i}`} onClick={() => g.setLeader(isLeader ? null : { key: s.key, grade: s.grade })}
-                    className={`mt-1.5 w-full rounded-full py-1.5 text-xs font-bold ring-1 ${isLeader ? 'bg-amber-400 text-slate-900 ring-amber-300' : 'bg-white/10 ring-white/20'}`}>
+                    className={`compact-choice mt-1.5 w-full rounded-full py-1.5 text-xs font-bold ring-1 ${isLeader ? 'bg-amber-400 text-slate-900 ring-amber-300' : 'bg-white/10 ring-white/20'}`}>
                     {isLeader ? 'Đang là thủ lĩnh' : 'Đặt làm thủ lĩnh'}
                   </button>
                   <button data-testid={`team-remove-${i}`} onClick={() => g.setTeamSlot(i, null)}

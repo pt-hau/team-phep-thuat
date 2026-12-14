@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ONLINE_WIN_HONOUR } from '../lib/online'
-import { ACHIEVEMENTS, BUILDING_MAP, CUSTOM_CREATE_COINS, CUSTOM_MAX, CUSTOM_RARITY_STATS, CUSTOM_SKILL_DESC, CUSTOM_SKILL_MULT, ENHANCE_MAX, EVOLVE_MAT_CHAOS, EVOLVE_MAT_SAME, EVOLVE_MIN_ENHANCE, HONOUR_MILESTONES, MATERIAL_STAMPS, MAX_STAGE_ID, PACK_COST, PITY_THRESHOLD, SACRIFICE_COINS, STAMP_MAP, STAGES, WEEKLY_MISSIONS, buildingPending, buildingRate, buildingUpgradeCost, enhanceCost, evolveCost, materialFor, matKey, rollPackItem, rollRareStamp, stampMapWith } from '../data/stamps'
+import { ACHIEVEMENTS, BUILDING_MAP, CUSTOM_BUDGET, CUSTOM_MAX, CUSTOM_SPD_MIN, ENHANCE_MAX, EVOLVE_MAT_CHAOS, EVOLVE_MAT_SAME, EVOLVE_MIN_ENHANCE, HONOUR_MILESTONES, MATERIAL_STAMPS, MAX_STAGE_ID, PACK_COST, PITY_THRESHOLD, SACRIFICE_COINS, STAMP_MAP, STAGES, WEEKLY_MISSIONS, buildingPending, buildingRate, buildingUpgradeCost, customPoints, customSkillCap, customSkillDesc, enhanceCost, evolveCost, materialFor, matKey, rollPackItem, rollRareStamp, stampMapWith } from '../data/stamps'
 import { achievementDone, createGame, loadGame, normalizeSave, saveGame, todayKey, weekKey } from './engine'
 import type { BuildingKey, Element, GameState, Grade, Rarity, Role, SkillEffect, StampDef, TeamSlot } from './types'
 import { collKey } from './types'
@@ -181,16 +181,16 @@ export function useGame() {
     const stage = STAGES.find((s) => s.id === stageId)
     if (!stage) return
     update((p) => {
-      if (!won) return { ...p, losses: p.losses + 1 }
-      const materials = {
-        water: p.materials.water + (stage.materialReward?.water ?? 0),
-        fire: p.materials.fire + (stage.materialReward?.fire ?? 0),
-        lightning: p.materials.lightning + (stage.materialReward?.lightning ?? 0),
-        chaos: p.materials.chaos + (stage.materialReward?.chaos ?? 0),
-      }
+      if (!won) return { ...p, losses: p.losses + 1, toast: 'Thua trận. Cường hóa tem rồi thử lại!' }
       // Sự kiện Chinh Phạt Siêu Siêu Hiếm: thưởng 1 lần/ngày, không tính vào tiến trình mở màn.
       if (stage.event === 'siege') {
         if (p.eventClearedDate === todayKey()) return p
+        const materials = {
+          water: p.materials.water + (stage.materialReward?.water ?? 0),
+          fire: p.materials.fire + (stage.materialReward?.fire ?? 0),
+          lightning: p.materials.lightning + (stage.materialReward?.lightning ?? 0),
+          chaos: p.materials.chaos + (stage.materialReward?.chaos ?? 0),
+        }
         const collection = { ...p.collection }
         collection[collKey('de-vuong-sam', 1)] = (collection[collKey('de-vuong-sam', 1)] ?? 0) + 1
         for (const mk of ['ngoc-nuoc', 'ngoc-lua', 'ngoc-set', 'ngoc-hon-mang']) {
@@ -199,18 +199,35 @@ export function useGame() {
         return bumpWeekly({
           ...p, coins: p.coins + stage.rewardCoins, gems: p.gems + stage.rewardGems, materials,
           wins: p.wins + 1, collection, eventClearedDate: todayKey(),
+          toast: `Thắng Chinh Phạt Siêu Siêu Hiếm! +${stage.rewardCoins} xu, +${stage.rewardGems} ngọc, 1 tem Đế Vương Sấm Sét + 4 tem Nguyên liệu.`,
         }, 'w-win-battles')
       }
+      // v38: cày lại màn đã qua chỉ nhận 30% xu, không ngọc/đá (thưởng đầy đủ
+      // không giới hạn là đường tắt phá tiến trình — audit §6.3).
+      const replay = stageId <= p.clearedStage
+      const coinsGain = replay ? Math.floor(stage.rewardCoins * 0.3) : stage.rewardCoins
+      const gemsGain = replay ? 0 : stage.rewardGems
+      const materials = replay ? p.materials : {
+        water: p.materials.water + (stage.materialReward?.water ?? 0),
+        fire: p.materials.fire + (stage.materialReward?.fire ?? 0),
+        lightning: p.materials.lightning + (stage.materialReward?.lightning ?? 0),
+        chaos: p.materials.chaos + (stage.materialReward?.chaos ?? 0),
+      }
+      // Màn 9 là sự kiện: thắng màn 8 mở thẳng màn 10 (lỗi cũ kẹt tiến trình).
+      const nextStage = stageId + 1 === 9 ? 10 : stageId + 1
       return bumpWeekly({
         ...p,
-        coins: p.coins + stage.rewardCoins,
-        gems: p.gems + stage.rewardGems,
+        coins: p.coins + coinsGain,
+        gems: p.gems + gemsGain,
         materials,
         wins: p.wins + 1,
         clearedStage: Math.max(p.clearedStage, stageId),
-        unlockedStage: Math.min(MAX_STAGE_ID, Math.max(p.unlockedStage, stageId + 1)),
+        unlockedStage: Math.min(MAX_STAGE_ID, Math.max(p.unlockedStage, nextStage)),
+        toast: replay
+          ? `Thắng lại màn ${stageId}! +${coinsGain} xu (cày lại nhận 30% xu).`
+          : `Thắng màn ${stageId}! +${coinsGain} xu, +${gemsGain} ngọc.`,
       }, 'w-win-battles')
-    }, won ? (stage.event === 'siege' ? `Thắng Chinh Phạt Siêu Siêu Hiếm! +${stage.rewardCoins} xu, +${stage.rewardGems} ngọc, 1 tem Đế Vương Sấm Sét + 4 tem Nguyên liệu.` : `Thắng màn ${stageId}! +${stage.rewardCoins} xu, +${stage.rewardGems} ngọc.`) : 'Thua trận. Cường hóa tem rồi thử lại!')
+    })
   }, [update])
 
   /* ---------- Quân trại ---------- */
@@ -287,19 +304,29 @@ export function useGame() {
     return { coins, gems, chaos, rewards }
   }
 
-  /** Kết quả đấu trường giả lập: thắng +danh vọng +xu, thua +2 danh vọng an ủi. */
+  /** Kết quả đấu trường giả lập (v38): thắng +danh vọng, xu chỉ nhận 1 lần/ngày
+   *  cho mỗi đối thủ; thua +0 danh vọng (trước +2 an ủi — thua 50 trận đủ 100
+   *  danh vọng mở màn 8 mà không cần thắng, audit §6.3). */
   const applyArenaResult = useCallback((won: boolean, honourGain: number, coinsGain: number, rivalName: string) => {
     update((p) => {
-      const honour = p.honour + (won ? honourGain : 2)
+      const honour = p.honour + (won ? honourGain : 0)
       const g = grantMilestones(p, honour)
-      if (won) g.coins += coinsGain
+      const today = todayKey()
+      const claimedToday = p.arenaCoinsDate === today ? p.arenaCoinsClaimed : []
+      const coinsToday = won && !claimedToday.includes(rivalName) ? coinsGain : 0
+      g.coins += coinsToday
       const out = {
         ...p, honour, honourRewards: g.rewards, coins: g.coins, gems: g.gems,
         materials: { ...p.materials, chaos: g.chaos },
+        arenaCoinsDate: today,
+        arenaCoinsClaimed: coinsToday > 0 ? [...claimedToday, rivalName] : claimedToday,
         wins: won ? p.wins + 1 : p.wins, losses: won ? p.losses : p.losses + 1,
+        toast: won
+          ? `Thắng ${rivalName}! +${honourGain} danh vọng${coinsToday > 0 ? `, +${coinsToday} xu` : ' (xu đối thủ này đã nhận hôm nay)'}.`
+          : `Thua ${rivalName}.`,
       }
       return won ? bumpWeekly(bumpWeekly(out, 'w-win-battles'), 'w-arena-wins') : out
-    }, won ? `Thắng ${rivalName}! +${honourGain} danh vọng, +${coinsGain} xu.` : `Thua ${rivalName}. +2 danh vọng an ủi.`)
+    })
   }, [update])
 
   /**
@@ -396,26 +423,48 @@ export function useGame() {
     }, 'Đã tách tem thừa thành đá và xu!')
   }, [update])
 
-  /* ---------- Tự tạo tem ---------- */
-  const createCustomStamp = useCallback((input: { name: string; element: Element; role: Role; rarity: Rarity; emoji: string; gradient: string; skillEffect: SkillEffect; skillName: string }): string | null => {
+  /* ---------- Tự tạo tem: ngân sách điểm v38 (audit §7) ---------- */
+  const createCustomStamp = useCallback((input: {
+    name: string; element: Element; role: Role; rarity: Rarity; emoji: string; gradient: string
+    art?: string; hp: number; atk: number; def: number; spd: number
+    skillEffect: SkillEffect; skillName: string; skillMult: number; energyCost: number
+  }): string | null => {
     const name = input.name.trim().slice(0, 20)
     if (!name) return null
+    const budget = CUSTOM_BUDGET[input.rarity]
+    // Kiểm tra lại ngân sách/trần ở tầng game (UI đã chặn, đây là chốt cuối).
+    const cap = customSkillCap(input.skillEffect, input.rarity, input.energyCost)
+    const validCost = input.energyCost === budget.energyCost || input.energyCost === budget.altEnergyCost
+    const valid =
+      validCost &&
+      input.hp >= budget.hp[0] && input.hp <= budget.hp[1] &&
+      input.atk >= budget.atk[0] && input.atk <= budget.atk[1] &&
+      input.def >= budget.def[0] && input.def <= budget.def[1] &&
+      input.spd >= CUSTOM_SPD_MIN && input.spd <= budget.spdCap &&
+      customPoints(input.hp, input.atk, input.def) <= budget.points + 0.01 &&
+      input.skillMult > 0 && input.skillMult <= cap + 0.001 &&
+      (!input.art || (input.art.startsWith('data:image/') && input.art.length <= 90000))
+    if (!valid) return null
     let created: string | null = null
     setState((prev) => {
-      if (prev.coins < CUSTOM_CREATE_COINS || prev.customStamps.length >= CUSTOM_MAX) return prev
-      const stats = CUSTOM_RARITY_STATS[input.rarity]
+      if (prev.coins < budget.price || prev.customStamps.length >= CUSTOM_MAX) return prev
       const key = `custom-${Date.now().toString(36)}`
+      const skillName = input.skillName.trim().slice(0, 24) || 'Kỹ Năng Mới'
+      const evolvedMult = Math.round((cap + 0.6) * 100) / 100
       const def: StampDef = {
         key, name, element: input.element, role: input.role, rarity: input.rarity,
-        emoji: input.emoji, gradient: input.gradient,
-        hp: stats.hp, atk: stats.atk, def: stats.def, spd: stats.spd,
-        skillName: input.skillName.trim() || 'Kỹ Năng Mới',
-        skillDesc: CUSTOM_SKILL_DESC[input.skillEffect],
-        skillEffect: input.skillEffect, skillMult: CUSTOM_SKILL_MULT[input.skillEffect],
+        emoji: input.emoji, gradient: input.gradient, art: input.art,
+        // Chỉ số lưu = chỉ số sau nội tại lớp (ngân sách điểm tính trên số này).
+        hp: Math.round(input.hp), atk: Math.round(input.atk), def: Math.round(input.def), spd: Math.round(input.spd),
+        skillName, skillDesc: customSkillDesc(input.skillEffect, input.skillMult),
+        skillEffect: input.skillEffect, skillMult: input.skillMult, energyCost: input.energyCost,
+        evolvedSkillName: `${skillName} ✦`, evolvedSkillDesc: customSkillDesc(input.skillEffect, evolvedMult, true),
+        evolvedSkillEffect: input.skillEffect, evolvedSkillMult: evolvedMult,
+        isCustom: true,
       }
       created = key
       return {
-        ...prev, coins: prev.coins - CUSTOM_CREATE_COINS,
+        ...prev, coins: prev.coins - budget.price,
         customStamps: [...prev.customStamps, def],
         collection: { ...prev.collection, [collKey(key, 1)]: 1 },
         toast: `Đã tạo tem ${name}!`,
@@ -424,16 +473,34 @@ export function useGame() {
     return created
   }, [])
 
+  /** Mua thêm 1 bản sao của tem tự tạo để ghép bậc: trả giá tạo mỗi bản (audit §7).
+   *  Tem cũ vượt ngân sách mới (grandfather) không mua thêm bản sao được. */
+  const buyCustomCopy = useCallback((key: string) => {
+    update((p) => {
+      const def = p.customStamps.find((c) => c.key === key)
+      if (!def) return null
+      const budget = CUSTOM_BUDGET[def.rarity]
+      if (p.coins < budget.price) return null
+      if (customPoints(def.hp, def.atk, def.def) > budget.points + 0.01) return null
+      return {
+        ...p, coins: p.coins - budget.price,
+        collection: { ...p.collection, [collKey(key, 1)]: (p.collection[collKey(key, 1)] ?? 0) + 1 },
+      }
+    }, 'Đã mua thêm 1 bản sao tem tự tạo!')
+  }, [update])
+
   const deleteCustomStamp = useCallback((key: string) => {
     update((p) => {
       const inUse = [...p.team, ...p.defenseTeam].some((s) => s?.key === key) || p.leader?.key === key
       if (inUse) return null
       const collection = { ...p.collection }
-      delete collection[collKey(key, 1)]
       const enhance = { ...p.enhance }
-      delete enhance[collKey(key, 1)]
       const evolved = { ...p.evolved }
-      delete evolved[collKey(key, 1)]
+      for (const grade of [1, 2, 3] as Grade[]) {
+        delete collection[collKey(key, grade)]
+        delete enhance[collKey(key, grade)]
+        delete evolved[collKey(key, grade)]
+      }
       return { ...p, customStamps: p.customStamps.filter((c) => c.key !== key), collection, enhance, evolved }
     }, 'Đã xóa tem tự tạo.')
   }, [update])
@@ -448,6 +515,6 @@ export function useGame() {
     saveGame(fresh)
   }, [])
 
-  return { state, replaceState, notify, merge, setTeamSlot, openPack, applyBattleResult, resetGame, setLeader, enhance, evolve, dismantle, sacrificeEnhance, buildBuilding, upgradeBuilding, collectBuilding, setDefenseSlot, applyArenaResult, applyOnlineArenaResult, claimDailyChest, claimWeeklyMission, claimAchievement, dismantleAll, createCustomStamp, deleteCustomStamp, toggleMute }
+  return { state, replaceState, notify, merge, setTeamSlot, openPack, applyBattleResult, resetGame, setLeader, enhance, evolve, dismantle, sacrificeEnhance, buildBuilding, upgradeBuilding, collectBuilding, setDefenseSlot, applyArenaResult, applyOnlineArenaResult, claimDailyChest, claimWeeklyMission, claimAchievement, dismantleAll, createCustomStamp, buyCustomCopy, deleteCustomStamp, toggleMute }
 }
 export type GameApi = ReturnType<typeof useGame>

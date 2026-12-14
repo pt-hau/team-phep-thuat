@@ -29,9 +29,9 @@ export function SoloUnit({ unit, fx, variant, isCurrent, skillActive = false, at
   const full = unit.energy >= unit.maxEnergy
   const energyFrac = unit.maxEnergy > 0 ? unit.energy / unit.maxEnergy : 0
   return (
-    <motion.div className="w-full" data-testid={`battle-${unit.side}-${unit.key}`}
+    <motion.div className={`battle-unit battle-unit--${variant} w-full`} data-testid={`battle-${unit.side}-${unit.key}`}
       animate={isFx ? { x: [0, -7, 7, -4, 0] } : skillActive || attacking ? { x: [0, isPlayer ? 42 : -42, 0] } : { x: 0 }} transition={{ duration: skillActive ? 0.7 : 0.4 }}>
-      <p className="mx-auto mt-1 flex min-h-[18px] w-fit items-center justify-center gap-1.5 rounded-full bg-black/30 px-2 text-[11px] font-bold text-white drop-shadow">
+      <p className="battle-unit-chip mx-auto mt-1 flex min-h-[18px] w-fit items-center justify-center gap-1.5 rounded-full bg-black/30 px-2 text-[11px] font-bold text-white drop-shadow">
         {unit.shield > 0 ? <span>🛡️ {unit.shield}</span> : null}
         {unit.stun ? <span>💫 choáng</span> : null}
         {unit.burn > 0 ? <span>🔥 đốt {unit.burn}</span> : null}
@@ -42,8 +42,8 @@ export function SoloUnit({ unit, fx, variant, isCurrent, skillActive = false, at
         <motion.div data-testid={`hp-fill-${unit.side}`} className="bfx-hp-fill" animate={{ width: `${pct}%` }} transition={{ type: 'spring', stiffness: 110, damping: 22 }} />
         <span className="absolute inset-0 flex items-center justify-center text-[10px] font-black text-white" style={{ textShadow: '0 1px 2px rgba(0,0,0,.9)' }}>❤️ {unit.hp}/{unit.maxHp}</span>
       </div>
-      <div className="relative mt-1">
-        <motion.div className="unit-aura absolute left-1/2 top-1/2 -z-0 h-32 w-32 -translate-x-1/2 -translate-y-1/2 rounded-full sm:h-36 sm:w-36"
+      <div className="battle-unit-stage relative mt-1">
+        <motion.div className="battle-unit-aura unit-aura absolute left-1/2 top-1/2 -z-0 h-32 w-32 -translate-x-1/2 -translate-y-1/2 rounded-full sm:h-36 sm:w-36"
           animate={{ opacity: skillActive ? [0.6, 1, 0.6] : 0.85, scale: skillActive ? [1, 1.25, 1] : 1 }} transition={{ duration: 0.7 }}
           style={{ background: `radial-gradient(circle, ${ELEMENT_COLOR[unit.element]}99 0%, transparent 68%)` }} />
         {/* Vòng năng lượng VÀNG bao quanh card: góc --bfx-a = tỉ lệ năng lượng * 360°
@@ -54,7 +54,7 @@ export function SoloUnit({ unit, fx, variant, isCurrent, skillActive = false, at
           animate={{ y: [0, -7, 0], scale: skillActive ? 1.1 : isCurrent ? 1.04 : 1 }}
           transition={{ y: { duration: 2.4, repeat: Infinity, ease: 'easeInOut' }, scale: { duration: 0.3 } }}
           style={{ '--bfx-a': `${energyFrac * 360}deg` } as CSSProperties}>
-          <div className={`nft-portrait relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br ${unit.gradient} text-5xl shadow-2xl ring-4 sm:h-32 sm:w-32 ${skillActive ? 'skill-ready' : ''}`}
+          <div className={`battle-unit-card nft-portrait relative flex h-28 w-28 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br ${unit.gradient} text-5xl shadow-2xl ring-4 sm:h-32 sm:w-32 ${skillActive ? 'skill-ready' : ''}`}
             style={{ border: `3px solid ${RARITY_BORDER[unit.rarity]}`, '--c': ELEMENT_COLOR[unit.element] } as CSSProperties}>
             {isFx ? <span key={`hf${fx.id}`} className="nft-hitflash" aria-hidden /> : null}
             {unit.art ? (

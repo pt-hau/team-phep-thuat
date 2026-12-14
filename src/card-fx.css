@@ -112,6 +112,18 @@
 .nft-slot.cfx-paused span[class~="bg-amber-300"]::before,
 .nft-slot.cfx-paused span[class~="bg-violet-400"]::before { animation-play-state: paused !important; }
 
+/* ---------- TẠM DỪNG ANIMATION TRONG LÚC CUỘN (v36) ----------
+   App.tsx gắn class is-scrolling lên .nft-root khi main đang cuộn, gỡ ra
+   300ms sau khi dừng cuộn. Đo được: animation CSS là nút thắt FPS lúc
+   cuộn (Bộ tem desktop: cuộn JS 15,7 → 20,9 khi chỉ dừng animation thẻ,
+   21,1 khi tắt hết; cuộn wheel thật 21,2 → 33 khi tắt hết) — dừng hết
+   animation CSS trong lúc cuộn là đủ, không cần tắt tuyết/nền. Chỉ dừng
+   `animation` (không dừng `transition`) nên hover vẫn phản hồi; dừng xong
+   animation chạy tiếp đúng chỗ đang dừng, không nhảy hình. Tuyết chạy
+   bằng rAF nên không bị dừng theo (cố ý: đo thấy tắt tuyết làm cuộn chậm
+   hơn). Trận đấu không cuộn (overflow-hidden) nên không bị ảnh hưởng. */
+.nft-root.is-scrolling *, .nft-root.is-scrolling *::before, .nft-root.is-scrolling *::after { animation-play-state: paused !important; }
+
 /* ---------- TRÁNG GƯƠNG (span .cfx-gloss trong chân dung StampCard) ----------
    Luôn chạy, không cần hover. Hover chỉ tăng độ sáng (xem cuối file).
    v34 — TRƯỢT BẰNG TRANSLATE, KHÔNG background-position: lớp gương rộng

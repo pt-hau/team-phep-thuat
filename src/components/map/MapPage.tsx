@@ -20,7 +20,7 @@ export function MapPage({ state, teamSlotsOwned, mapChapter, onChapterChange, ev
       <div className="mb-3 flex flex-wrap gap-1.5">
         {CHAPTERS.map((c) => (
           <button key={c.id} data-testid={`map-chapter-${c.id}`} onClick={() => { playClick(); onChapterChange(c.id) }}
-            className={`rounded-full px-3 py-1.5 text-xs font-black ring-1 ${mapChapter === c.id ? 'bg-violet-500 text-white ring-violet-300' : 'bg-white/10 text-white/80 ring-white/20 hover:bg-white/20'}`}>
+            className={`compact-choice rounded-full px-3 py-1.5 text-xs font-black ring-1 ${mapChapter === c.id ? 'bg-violet-500 text-white ring-violet-300' : 'bg-white/10 text-white/80 ring-white/20 hover:bg-white/20'}`}>
             {c.label} · Màn {c.from}–{c.to}
           </button>
         ))}
@@ -44,12 +44,15 @@ export function MapPage({ state, teamSlotsOwned, mapChapter, onChapterChange, ev
         {STAGES.filter((stage) => stage.event || chapterOf(stage.id) === mapChapter).map((stage) => {
           const isEvent = stage.event === 'siege'
           const honourLocked = stage.id === 8 && state.honour < HONOUR_TO_UNLOCK_STAGE8 && state.clearedStage < 8
-          const locked = isEvent ? false : honourLocked || stage.id > state.unlockedStage
+          // v38: sự kiện khóa tới khi qua màn 7; màn đã qua cày lại chỉ 30% xu.
+          const eventLocked = isEvent && state.clearedStage < 7
+          const locked = isEvent ? eventLocked : honourLocked || stage.id > state.unlockedStage
           const cleared = isEvent ? eventClearedToday : stage.id <= state.clearedStage
+          const replay = !isEvent && stage.id <= state.clearedStage
           return (
             <div key={stage.id} className={`nft-inner min-w-0 ring-1 ${isEvent ? 'ring-amber-300/60' : 'ring-white/10'}`}>
               <p className="font-black">{stage.icon} {stage.name} {cleared ? '✅' : locked ? '🔒' : ''}</p>
-              {isEvent ? <p className="mt-1 text-xs font-bold text-amber-300">Sự kiện 1 lần/ngày · Thắng nhận 1 tem Đế Vương Sấm Sét + 4 tem Nguyên liệu{eventClearedToday ? ' · Đã nhận hôm nay, mai quay lại!' : ''}</p> : null}
+              {isEvent ? <p className="mt-1 text-xs font-bold text-amber-300">Sự kiện 1 lần/ngày · Thắng nhận 1 tem Đế Vương Sấm Sét + 4 tem Nguyên liệu{eventLocked ? ' · 🔒 Qua màn 7 để mở' : eventClearedToday ? ' · Đã nhận hôm nay, mai quay lại!' : ''}</p> : null}
               {honourLocked ? <p className="mt-1 text-xs font-bold text-amber-300">🔒 Cần {HONOUR_TO_UNLOCK_STAGE8} danh vọng đấu trường (đang có {state.honour})</p> : null}
               <div className="my-2 flex gap-1.5">
                 {stage.team.map((t, i) => {
@@ -62,11 +65,13 @@ export function MapPage({ state, teamSlotsOwned, mapChapter, onChapterChange, ev
                   )
                 })}
               </div>
-              <p className="mb-2 text-xs text-white/70">{stage.boss ? 'BOSS x1.5 · ' : ''}Thưởng: {stage.rewardCoins} xu + {stage.rewardGems} ngọc{stage.materialReward ? ` + ${Object.entries(stage.materialReward).map(([mk, mv]) => `${{ water: '💧', fire: '🔥', lightning: '⚡', chaos: '🌀' }[mk as 'water' | 'fire' | 'lightning' | 'chaos']}${mv}`).join(' ')}` : ''}</p>
+              <p className="mb-2 text-xs text-white/70">{stage.boss ? 'BOSS x1.3 · ' : ''}{replay
+                ? `Cày lại: ${Math.floor(stage.rewardCoins * 0.3)} xu (30%)`
+                : `Thưởng: ${stage.rewardCoins} xu + ${stage.rewardGems} ngọc${stage.materialReward ? ` + ${Object.entries(stage.materialReward).map(([mk, mv]) => `${{ water: '💧', fire: '🔥', lightning: '⚡', chaos: '🌀' }[mk as 'water' | 'fire' | 'lightning' | 'chaos']}${mv}`).join(' ')}` : ''}`}</p>
               <button data-testid={`stage-list-${stage.id}`} disabled={locked || teamSlotsOwned.length === 0 || (isEvent && eventClearedToday)}
                 onClick={() => onSelect(stage.id)}
                 className="flex w-full items-center justify-center gap-2 nft-btn btn-danger disabled:opacity-40">
-                <Play className="h-4 w-4" />{honourLocked ? 'Cần danh vọng' : locked ? 'Chưa mở' : isEvent && eventClearedToday ? 'Đã nhận hôm nay' : 'Vào trận 5v5'}
+                <Play className="h-4 w-4" />{honourLocked ? 'Cần danh vọng' : eventLocked ? 'Qua màn 7 để mở' : locked ? 'Chưa mở' : isEvent && eventClearedToday ? 'Đã nhận hôm nay' : 'Vào trận 5v5'}
               </button>
             </div>
           )
