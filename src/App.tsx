@@ -803,7 +803,7 @@ export default function App() {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,#7c3aed55_0%,transparent_55%)]" style={{ zIndex: -15 }} />
       {!battle && !liveSession && PAGE_BG[page] ? <div className="scene-bg" style={{ backgroundImage: `url(${PAGE_BG[page]})`, zIndex: -15 }} /> : null}
 
-      <AppHeader state={state} onlineUser={onlineUser} onlineName={onlineName} onHome={() => { playClick(); setPage('lobby'); setBattle(null) }} onOpenPack={() => { const got = g.openPack(); setPackResult(got) }} onToggleMute={() => g.toggleMute()} onOpenAccount={() => { setSyncNote(''); setShowAccount(true) }} />
+      <AppHeader state={state} onlineUser={onlineUser} onlineName={onlineName} onHome={() => { playClick(); setPage('lobby'); setBattle(null) }} onToggleMute={() => g.toggleMute()} onOpenAccount={() => { setSyncNote(''); setShowAccount(true) }} />
 
       {!battle && !liveSession && toastPhase !== 'hide' ? (
         <p data-testid="toast" className="pointer-events-none relative z-[54] mx-3 overflow-hidden rounded-full bg-slate-900/70 px-4 text-center text-sm text-white/90 ring-1 ring-amber-300/30 transition-all duration-300"
@@ -828,7 +828,7 @@ export default function App() {
           <LobbyPage state={state} onGo={(p) => setPage(p)} onReset={() => g.resetGame()}
             loggedIn={!!onlineUser} loginClaimable={loginClaimable} onOpenLogin={() => setLoginOpen(true)} />
         ) : page === 'collection' ? (
-          <CollectionPage state={state} allStamps={allStamps} elementFilter={elementFilter} onFilterChange={setElementFilter} onDetail={(def, grade) => setDetailStamp({ def, grade })} />
+          <CollectionPage state={state} allStamps={allStamps} elementFilter={elementFilter} onFilterChange={setElementFilter} onDetail={(def, grade) => setDetailStamp({ def, grade })} onOpenPack={() => { const got = g.openPack(); if (got.length) setPackResult(got) }} />
         ) : page === 'team' ? (
           <TeamPage state={state} g={g} defsMap={defsMap} ownedGroups={ownedGroups} onDetail={(key, grade) => setDetailStamp({ def: defsMap[key], grade })} />
         ) : page === 'upgrade' ? (

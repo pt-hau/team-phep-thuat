@@ -99,7 +99,7 @@
     min-width: 0;
   }
   .nft-root .app-header-username {
-    max-width: 4.2rem;
+    max-width: 6rem;
     font-size: .72rem;
   }
   .nft-root .app-header-mute {
@@ -107,17 +107,6 @@
     min-height: 30px;
     padding: .25rem;
     font-size: .85rem;
-  }
-  .nft-root .app-header-actions { gap: .3rem; }
-  .nft-root .app-header-pack {
-    gap: .3rem;
-    padding: .32rem .55rem;
-    font-size: .74rem;
-    white-space: nowrap;
-  }
-  .nft-root .app-header-pack svg {
-    width: 13px;
-    height: 13px;
   }
   .nft-root .app-main { padding: .45rem .5rem .65rem; }
   /* v58: trang có lưới card đệm ngang 14px (thay 8px) để quầng sáng card
@@ -522,23 +511,18 @@
 @media (max-width: 560px) {
   .nft-root .app-header-title { display: none; }
   .nft-root .app-header-brand { padding-inline: .35rem; }
-  .nft-root .app-header-username { max-width: 3.8rem; }
+  .nft-root .app-header-username { max-width: 5rem; }
   .nft-root .app-header-currency {
     gap: .25rem;
     padding-inline: .42rem;
     font-size: .7rem;
   }
-  .nft-root .app-header-pack {
-    padding-inline: .45rem;
-    font-size: .7rem;
-  }
 }
 @media (max-width: 460px) {
-  .nft-root .app-header-username { max-width: 3.2rem; }
+  .nft-root .app-header-username { max-width: 4.5rem; }
   .nft-root .app-header-currency { font-size: .68rem; }
-  .nft-root .app-header-pack { font-size: .68rem; }
 }
-/* Rất hẹp: bỏ logo (nút nhà vẫn còn) để tên + tiền tệ + nút mở tem đủ chỗ. */
+/* Rất hẹp: bỏ logo (nút nhà vẫn còn) để tên + tiền tệ đủ chỗ. */
 @media (max-width: 430px) {
   .nft-root .app-header-brand { display: none; }
   .nft-root .app-header { gap: .25rem; }
@@ -548,7 +532,7 @@
   .nft-root .app-header-icon { width: 27px; }
   .nft-root .app-header-account-icon { display: none; }
   .nft-root .app-header-account { padding-inline: .45rem; min-width: 3.4rem; }
-  .nft-root .app-header-username { max-width: 3.2rem; font-size: .7rem; }
+  .nft-root .app-header-username { max-width: 4.5rem; font-size: .7rem; }
   .nft-root .app-header-currency {
     gap: .18rem;
     padding-inline: .35rem;
@@ -558,11 +542,6 @@
   .nft-root .app-header-currency > span:nth-child(2),
   .nft-root .app-header-currency > span:nth-child(4) { display: none; }
   .nft-root .app-header-mute { min-width: 27px; }
-  .nft-root .app-header-pack {
-    padding-inline: .4rem;
-    font-size: .66rem;
-  }
-  .nft-root .app-header-pack svg { display: none; }
 }
 
 /* v65: cửa sổ thấp (như ảnh user ~500x340) — tem nhỏ thêm để cụm trên/dưới

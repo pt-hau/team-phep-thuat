@@ -1,17 +1,32 @@
 import { StampCard } from '../StampCard'
 import { NftSlot } from '../NftSlot'
 import { Filter } from './Filter'
-import { ELEMENT_ICON, ELEMENT_LABEL, MATERIAL_STAMPS, RANK_LABEL, RANK_NAME, RARITY_LABEL, RARITY_ORDER, matKey } from '../../data/stamps'
+import { ELEMENT_ICON, ELEMENT_LABEL, MATERIAL_STAMPS, PACK_COST, PITY_THRESHOLD, RANK_LABEL, RANK_NAME, RARITY_LABEL, RARITY_ORDER, matKey } from '../../data/stamps'
 import type { Element, GameState, Grade, StampDef } from '../../game/types'
 import { collKey } from '../../game/types'
+import { Sparkles } from 'lucide-react'
 
-export function CollectionPage({ state, allStamps, elementFilter, onFilterChange, onDetail }: {
+export function CollectionPage({ state, allStamps, elementFilter, onFilterChange, onDetail, onOpenPack }: {
   state: GameState; allStamps: StampDef[]
   elementFilter: string; onFilterChange: (e: string) => void
   onDetail: (def: StampDef, grade: Grade) => void
+  onOpenPack: () => void
 }) {
+  const pityReady = (state.pity ?? 0) >= PITY_THRESHOLD
   return (
     <section className="nft-panel p-3">
+      {/* v68: mo goi tem nam o dau trang Bo tem (truoc o header, user thay vuong).
+          Gia + bao hiem pity + modal ket qua giu nguyen nhu cu. */}
+      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl bg-violet-500/10 px-3 py-2 ring-1 ring-amber-300/30">
+        <button data-testid="open-pack" disabled={state.coins < PACK_COST} onClick={onOpenPack}
+          className="flex items-center gap-1.5 nft-btn btn-gold disabled:opacity-50">
+          <Sparkles className="h-4 w-4" />Mở gói tem · {PACK_COST} xu
+        </button>
+        <span className="text-xs text-white/60">Gói 3 tem · đang có {state.coins} xu</span>
+        <span data-testid="pack-pity" className={`ml-auto text-xs font-bold ${pityReady ? 'text-amber-300' : 'text-white/50'}`}>
+          {pityReady ? '✨ Gói này chắc chắn có tem Tím/Cam!' : `Bảo hiểm: ${state.pity ?? 0}/10 gói chưa ra Tím/Cam`}
+        </span>
+      </div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <span className="text-sm font-bold text-white/70">Hệ:</span>
         <Filter label="Tất cả hệ" active={elementFilter === 'all'} onClick={() => onFilterChange('all')} />
