@@ -320,14 +320,14 @@ export function useGame() {
           chaos: p.materials.chaos + (stage.materialReward?.chaos ?? 0),
         }
         const collection = { ...p.collection }
-        collection[collKey('de-vuong-sam', 1)] = (collection[collKey('de-vuong-sam', 1)] ?? 0) + 1
+        collection[collKey('than-ho-loi', 1)] = (collection[collKey('than-ho-loi', 1)] ?? 0) + 1
         for (const mk of ['ngoc-nuoc', 'ngoc-lua', 'ngoc-set', 'ngoc-hon-mang']) {
           collection[matKey(mk)] = (collection[matKey(mk)] ?? 0) + 1
         }
         return bumpWeekly({
           ...p, coins: p.coins + stage.rewardCoins, gems: p.gems + stage.rewardGems, materials,
           wins: p.wins + 1, collection, eventClearedDate: todayKey(),
-          toast: `Thắng Chinh Phạt Siêu Siêu Hiếm! +${stage.rewardCoins} xu, +${stage.rewardGems} ngọc, 1 tem Đế Vương Sấm Sét + 4 tem Nguyên liệu.`,
+          toast: `Thắng Chinh Phạt Siêu Siêu Hiếm! +${stage.rewardCoins} xu, +${stage.rewardGems} ngọc, 1 tem Triết Ma Đế + 4 tem Nguyên liệu.`,
         }, 'w-win-battles')
       }
       // v38: cày lại màn đã qua chỉ nhận 30% xu, không ngọc/đá (thưởng đầy đủ
@@ -671,7 +671,7 @@ export function useGame() {
     return def
   }, [])
 
-  /** Giftcode đủ bộ tem (v57): nhập mã trong modal tài khoản, nhận đủ 24 tem
+  /** Giftcode đủ bộ tem (v57): nhập mã trong modal tài khoản, nhận đủ 19 tem
    *  chiến đấu ×3 bản bậc 1 (đủ ghép lên bậc 2) + 4 tem Nguyên liệu ×5.
    *  Không phân biệt hoa thường, bỏ khoảng trắng thừa. Mỗi save nhận 1 lần
    *  (cờ giftcodeFullClaimed trong save, đồng bộ đám mây theo save).

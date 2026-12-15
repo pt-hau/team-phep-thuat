@@ -53,10 +53,10 @@ export function createGame(): GameState {
   // Tem khởi đầu: đủ 3 tem trắng bậc 1 để ghép thử ngay, cộng vài tem xanh lá.
   add('cua-da', 1, 3)
   add('ong-vang', 1, 3)
-  add('loi-tinh-linh', 1, 3)
   add('thuy-phap-su', 1, 1)
-  add('hoa-ky-si', 1, 1)
-  add('loi-lang', 1, 1)
+  add('hoa-ho-ly', 1, 1)
+  add('gau-bang', 1, 1)
+  add('ran-luc', 1, 1)
   // Tem nguyên liệu khởi đầu để thử hiến ngay: 2 mỗi hệ + 1 Hỗn Mang.
   collection['mat|ngoc-nuoc'] = 2
   collection['mat|ngoc-lua'] = 2
@@ -100,18 +100,18 @@ export function createGame(): GameState {
     team: [
       { key: 'cua-da', grade: 1 },
       { key: 'ong-vang', grade: 1 },
-      { key: 'loi-tinh-linh', grade: 1 },
+      { key: 'hoa-ho-ly', grade: 1 },
       { key: 'thuy-phap-su', grade: 1 },
-      { key: 'hoa-ky-si', grade: 1 },
+      { key: 'gau-bang', grade: 1 },
     ],
     // v41: 3 đội lưu sẵn — đội khởi đầu là Đội 1, Đội 2/3 trống chờ xếp.
     teams: [
       [
         { key: 'cua-da', grade: 1 },
         { key: 'ong-vang', grade: 1 },
-        { key: 'loi-tinh-linh', grade: 1 },
+        { key: 'hoa-ho-ly', grade: 1 },
         { key: 'thuy-phap-su', grade: 1 },
-        { key: 'hoa-ky-si', grade: 1 },
+        { key: 'gau-bang', grade: 1 },
       ],
       [null, null, null, null, null],
       [null, null, null, null, null],
@@ -151,7 +151,7 @@ function migrateCustomStamps(customs: import('./types').StampDef[]): import('./t
 }
 
 /**
- * v52: roster rút còn 24 tem chiến đấu — gỡ khỏi save cũ mọi tem không còn
+ * v52 + v59: roster rút còn 19 tem người — gỡ khỏi save cũ mọi tem không còn
  * trong danh sách (bộ tem, 3 đội lưu sẵn, đội thủ, thủ lĩnh, trang bị đang
  * gắn, cường hóa/tiến hóa). Chỗ trống do gỡ tem trong đội/đội thủ được bù
  * bằng tem mạnh nhất còn sở hữu (ưu tiên tem chưa có trong đội đó); thủ lĩnh

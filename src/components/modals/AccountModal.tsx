@@ -37,7 +37,7 @@ export function AccountModal({ enabled, user, displayName, syncNote, busy, onPro
     const r = onRedeemGiftcode(giftCode)
     if (r === 'ok') {
       setGiftCode('')
-      setGiftMsg({ ok: true, text: '🎉 Đã nhận đủ bộ tem: 24 tem chiến đấu ×3 bản bậc 1 + 4 tem Nguyên liệu ×5. Vào Bộ tem xem nhé!' })
+      setGiftMsg({ ok: true, text: '🎉 Đã nhận đủ bộ tem: 19 tem chiến đấu ×3 bản bậc 1 + 4 tem Nguyên liệu ×5. Vào Bộ tem xem nhé!' })
     } else if (r === 'claimed') {
       setGiftMsg({ ok: false, text: 'Mã này đã nhận rồi — mỗi save chỉ nhận 1 lần thôi.' })
     } else {

@@ -40,7 +40,6 @@ const LEADER_PROFILE: FxProfile = { scale: 1.58, particles: 104, flash: 0.6, sha
 
 /** Màu nhấn riêng cho tem VIP; tem còn lại dùng màu phụ theo loại hiệu ứng. */
 const VIP_ACCENT: Record<string, string> = {
-  'de-vuong-sam': '#c084fc',
   'than-ho-loi': '#fbbf24',
   'thuy-than': '#e0f2fe',
   'triet-huy-song-kiem': '#22d3ee',

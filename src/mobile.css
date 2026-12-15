@@ -83,6 +83,9 @@
   }
   .nft-root .app-header-actions { gap: .35rem; }
   .nft-root .app-main { padding: .45rem .5rem .65rem; }
+  /* v58: trang có lưới card đệm ngang 14px (thay 8px) để quầng sáng card
+     cột đầu/cuối không bị mép vùng cuộn cắt; xem index.css. */
+  .nft-root .app-main:has(.nft-grid) { padding-inline: .875rem; }
   .nft-root > p {
     margin: .4rem .5rem 0;
     padding: .3rem .6rem;

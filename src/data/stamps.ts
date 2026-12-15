@@ -1,7 +1,7 @@
 import type { Grade, Rarity, Role, SkillEffect, StampDef, Element, EquipBonus, EquipItem, EquipRarity, EquipSlot, EquippedPair } from '../game/types'
 
 /**
- * 24 tem chiến đấu tự tạo, không dùng art/tên của game gốc.
+ * 19 tem chiến đấu (toàn tem người), không dùng art/tên của game gốc.
  * `quote` là câu nói độc quyền hiện chữ lớn trên banner khi tung chiêu (v43):
  * bậc thấp hài hài, càng VIP càng ngầu, tối đa khoảng 10 chữ để vừa banner.
  * Câu cửa miệng thật của user (14/12/2026): Triết — "im đi", "tào lao";
@@ -17,11 +17,7 @@ import type { Grade, Rarity, Role, SkillEffect, StampDef, Element, EquipBonus, E
  * thường trúng (+1) và hạ địch bằng đòn thường (+2), tung chiêu xong về 0.
  */
 export const STAMPS: StampDef[] = [
-  { key: 'loi-tinh-linh', name: 'Lôi Tinh Linh', quote: 'Đừng sợ, mình hồi máu nè!', element: 'lightning', role: 'healer', rarity: 'white', emoji: '🧚', gradient: 'from-yellow-300 to-amber-500', art: 'placeholders/loi-tinh-linh.png', hp: 240, atk: 38, def: 16, spd: 13, skillName: 'Tia Hồi Phục', skillDesc: 'Hồi máu bản thân bằng 2.0x ATK.', skillEffect: 'heal', energyCost: 2, skillMult: 2.0, evolvedSkillName: 'Thần Quang Hồi Phục', evolvedSkillDesc: 'Hồi máu bản thân bằng 2.8x ATK.', evolvedSkillEffect: 'heal', evolvedSkillMult: 2.8, evolvedEmoji: '🧝' },
   { key: 'thuy-phap-su', name: 'Uyên Mít Ướt', quote: 'Cho em xin cục nước đá!', element: 'water', role: 'human', rarity: 'green', emoji: '🧙', gradient: 'from-cyan-400 to-blue-600', art: 'placeholders/uyen-r.jpg', hp: 260, atk: 58, def: 18, spd: 11, skillName: 'Vòi Rồng Nước', skillDesc: 'Gây 2.0x sát thương hệ Nước.', skillEffect: 'damage', energyCost: 3, skillMult: 2.0, evolvedSkillName: 'Hải Thần Nộ', evolvedSkillDesc: 'Gây 2.6x sát thương hệ Nước, bỏ qua 50% thủ.', evolvedSkillEffect: 'damage', evolvedSkillMult: 2.6, evolvedEmoji: '🌊' },
-  { key: 'hoa-ky-si', name: 'Hỏa Kỵ Sĩ', quote: 'Ngựa chưa tới, lửa tới trước!', element: 'fire', role: 'tanker', rarity: 'green', emoji: '🔥', gradient: 'from-red-400 to-orange-700', art: 'placeholders/hoa-ky-si.png', hp: 360, atk: 44, def: 32, spd: 9, skillName: 'Khiên Lửa', skillDesc: 'Tạo khiên bằng 1.0x ATK.', skillEffect: 'shield', energyCost: 3, skillMult: 1.0, evolvedSkillName: 'Hỏa Diệm Khiên', evolvedSkillDesc: 'Tạo khiên bằng 1.6x ATK cho bản thân.', evolvedSkillEffect: 'shield', evolvedSkillMult: 1.6, evolvedEmoji: '🐎' },
-  { key: 'loi-lang', name: 'Lôi Lang', quote: 'Nghe tiếng sói sấm chưa?', element: 'lightning', role: 'demon', rarity: 'green', emoji: '🐺', gradient: 'from-amber-300 to-yellow-600', art: 'placeholders/loi-lang.png', hp: 250, atk: 58, def: 16, spd: 15, skillName: 'Vuốt Sét', skillDesc: 'Gây 2.1x sát thương, có thể làm choáng.', skillEffect: 'stun', energyCost: 3, skillMult: 2.1, evolvedSkillName: 'Lôi Lang Thần', evolvedSkillDesc: 'Gây 2.7x sát thương, choáng 1 lượt.', evolvedSkillEffect: 'stun', evolvedSkillMult: 2.7, evolvedEmoji: '🌪️' },
-  { key: 'bang-ve', name: 'Băng Vệ', quote: 'Băng thành không thể phá!', element: 'water', role: 'god', rarity: 'blue', emoji: '❄️', gradient: 'from-sky-200 to-cyan-600', art: 'placeholders/bang-ve.png', hp: 420, atk: 48, def: 40, spd: 8, skillName: 'Băng Giáp', skillDesc: 'Tạo khiên lớn bằng 1.35x ATK.', skillEffect: 'shield', energyCost: 3, skillMult: 1.35, evolvedSkillName: 'Băng Phong Giáp', evolvedSkillDesc: 'Tạo khiên lớn bằng 2.0x ATK.', evolvedSkillEffect: 'shield', evolvedSkillMult: 2.0, evolvedEmoji: '🧊' },
   { key: 'hoa-long', name: 'Phương Hiệp Nữ', quote: 'Em nghỉ là mình nên làm đơn giản thoi', element: 'fire', role: 'demon', rarity: 'blue', emoji: '🐉', gradient: 'from-orange-500 to-red-700', art: 'placeholders/phuong-sr.jpg', hp: 300, atk: 74, def: 20, spd: 12, skillName: 'Hơi Thở Rồng', skillDesc: 'Gây 2.3x sát thương và đốt 2 lượt.', skillEffect: 'burn', energyCost: 4, skillMult: 2.3, evolvedSkillName: 'Long Vương Diệm', evolvedSkillDesc: 'Gây 2.9x sát thương và đốt 3 lượt.', evolvedSkillEffect: 'burn', evolvedSkillMult: 2.9, evolvedEmoji: '🐲' },
   { key: 'loi-than', name: 'Khoa Pháp Sư', quote: 'Tui sao cũng được!', element: 'lightning', role: 'god', rarity: 'blue', emoji: '⚡', gradient: 'from-yellow-300 to-violet-600', art: 'placeholders/khoa-sr.jpg', hp: 280, atk: 70, def: 20, spd: 14, skillName: 'Sấm Thiên', skillDesc: 'Gây 2.2x sát thương và làm choáng 1 lượt.', skillEffect: 'stun', energyCost: 4, skillMult: 2.2, evolvedSkillName: 'Lôi Kiếp', evolvedSkillDesc: 'Gây 2.8x sát thương và choáng 1 lượt.', evolvedSkillEffect: 'stun', evolvedSkillMult: 2.8, evolvedEmoji: '🔱' },
   { key: 'quy-vuc-sau', name: 'Lũy Chiến Thần', quote: 'Nay mọi người muốn uống gì?', element: 'water', role: 'demon', rarity: 'purple', emoji: '👹', gradient: 'from-violet-500 to-slate-800', art: 'placeholders/luy-ssr.jpg', hp: 330, atk: 80, def: 22, spd: 11, skillName: 'Hút Hồn', skillDesc: 'Gây 2.0x sát thương và hồi máu bằng 50% sát thương gây ra.', skillEffect: 'drain', energyCost: 4, skillMult: 2.0, evolvedSkillName: 'Vực Sâu Thôn Phệ', evolvedSkillDesc: 'Gây 2.6x sát thương, hồi 70% sát thương gây ra.', evolvedSkillEffect: 'drain', evolvedSkillMult: 2.6, evolvedEmoji: '👿' },
@@ -40,7 +36,6 @@ export const STAMPS: StampDef[] = [
   { key: 'hac-trang', name: 'Mi Tiên Tử', quote: 'Ê nha bà!', element: 'water', role: 'healer', rarity: 'blue', emoji: '🦢', gradient: 'from-slate-100 to-sky-400', art: 'placeholders/mi-sr.jpg', hp: 290, atk: 52, def: 20, spd: 14, skillName: 'Lông Vũ Hồi', skillDesc: 'Hồi máu bản thân bằng 2.2x ATK.', skillEffect: 'heal', energyCost: 3, skillMult: 2.2, evolvedSkillName: 'Hạc Tiên', evolvedSkillDesc: 'Hồi máu bản thân bằng 2.9x ATK.', evolvedSkillEffect: 'heal', evolvedSkillMult: 2.9, evolvedEmoji: '🕊️' },
   { key: 'ky-lan-bong-toi', name: 'Trang Nữ Hoàng', quote: 'Thả tim ngón giữa!', element: 'lightning', role: 'god', rarity: 'purple', emoji: '🦄', gradient: 'from-violet-500 to-slate-800', art: 'placeholders/trang-ssr.jpg', hp: 360, atk: 84, def: 26, spd: 14, skillName: 'Sừng Tối', skillDesc: 'Gây 2.4x sát thương hệ Sét.', skillEffect: 'damage', energyCost: 4, skillMult: 2.4, evolvedSkillName: 'Kỳ Lân Diệt Thế', evolvedSkillDesc: 'Gây 3.0x sát thương hệ Sét.', evolvedSkillEffect: 'damage', evolvedSkillMult: 3.0, evolvedEmoji: '🌑' },
   { key: 'than-ho-loi', name: 'Triết Ma Đế', quote: 'Tào lao, im đi!', element: 'lightning', role: 'god', rarity: 'orange', emoji: '🐯', gradient: 'from-amber-300 to-orange-600', art: 'placeholders/triet-ur.jpg', hp: 410, atk: 94, def: 30, spd: 15, skillName: 'Gầm Sấm', skillDesc: 'Gây 2.7x sát thương, choáng 1 lượt.', skillEffect: 'stun', energyCost: 5, skillMult: 2.7, evolvedSkillName: 'Hổ Thần Sấm', evolvedSkillDesc: 'Gây 3.3x sát thương, choáng 1 lượt.', evolvedSkillEffect: 'stun', evolvedSkillMult: 3.3, evolvedEmoji: '⚡' },
-  { key: 'de-vuong-sam', name: 'Đế Vương Sấm Sét', quote: 'Thiên lôi giáng, vạn vật thần phục!', element: 'lightning', role: 'god', rarity: 'orange', emoji: '👑', gradient: 'from-amber-300 to-orange-600', art: 'placeholders/de-vuong-sam-set.png', hp: 380, atk: 96, def: 28, spd: 16, skillName: 'Thiên Lôi Diệt Thế', skillDesc: 'Gây 2.6x sát thương và làm choáng 1 lượt.', skillEffect: 'stun', energyCost: 5, skillMult: 2.6, evolvedSkillName: 'Đế Lôi Diệt Thế', evolvedSkillDesc: 'Gây 3.2x sát thương và choáng 1 lượt.', evolvedSkillEffect: 'stun', evolvedSkillMult: 3.2, evolvedEmoji: '🌩️' },
 ]
 
 export const STAMP_MAP: Record<string, StampDef> = Object.fromEntries(STAMPS.map((s) => [s.key, s]))
@@ -242,25 +237,25 @@ export interface StageDef {
   map: { x: number; y: number }; icon: string
 }
 const HAND_STAGES: StageDef[] = [
-  { id: 1, name: 'Màn 1 · Rừng Sương', team: [{ key: 'cua-da', grade: 1 }, { key: 'ong-vang', grade: 1 }, { key: 'loi-tinh-linh', grade: 1 }, { key: 'thuy-phap-su', grade: 1 }, { key: 'hoa-ky-si', grade: 1 }], rewardCoins: 80, rewardGems: 1, map: { x: 18, y: 72 }, icon: '🌲' },
-  { id: 2, name: 'Màn 2 · Hang Lửa', team: [{ key: 'loi-lang', grade: 1 }, { key: 'bang-ve', grade: 1 }, { key: 'hoa-long', grade: 1 }, { key: 'loi-than', grade: 1 }, { key: 'thuy-phap-su', grade: 2 }], rewardCoins: 120, rewardGems: 1, map: { x: 38, y: 52 }, icon: '🔥' },
-  { id: 3, name: 'Màn 3 · Tháp Sét', team: [{ key: 'bang-ve', grade: 2 }, { key: 'hoa-long', grade: 2 }, { key: 'loi-than', grade: 2 }, { key: 'quy-vuc-sau', grade: 1 }, { key: 'phuong-hoang', grade: 1 }], rewardCoins: 180, rewardGems: 2, map: { x: 58, y: 62 }, icon: '⚡' },
-  { id: 4, name: 'Lũy Chiến Thần', team: [{ key: 'quy-vuc-sau', grade: 2 }, { key: 'phuong-hoang', grade: 2 }, { key: 'loi-than', grade: 2 }, { key: 'hoa-long', grade: 2 }, { key: 'de-vuong-sam', grade: 1 }], rewardCoins: 260, rewardGems: 2, map: { x: 74, y: 38 }, icon: '👹' },
-  { id: 5, name: 'Màn 5 · Đế Vương', team: [{ key: 'de-vuong-sam', grade: 2 }, { key: 'quy-vuc-sau', grade: 2 }, { key: 'phuong-hoang', grade: 2 }, { key: 'loi-than', grade: 3 }, { key: 'hoa-long', grade: 3 }], rewardCoins: 400, rewardGems: 4, materialReward: { chaos: 1 }, map: { x: 86, y: 58 }, icon: '🌋' },
-  { id: 6, name: 'Màn 6 · Rừng Huyền Bí', team: [{ key: 'bang-ve', grade: 3 }, { key: 'hoa-long', grade: 3 }, { key: 'loi-than', grade: 3 }, { key: 'quy-vuc-sau', grade: 2 }, { key: 'phuong-hoang', grade: 3 }], rewardCoins: 550, rewardGems: 5, materialReward: { water: 2, fire: 1, lightning: 1, chaos: 1 }, map: { x: 55, y: 28 }, icon: '🌲' },
-  { id: 7, name: 'Màn 7 · Chinh Phạt Huyền Thoại', team: [{ key: 'de-vuong-sam', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'phuong-hoang', grade: 3 }, { key: 'loi-than', grade: 3 }, { key: 'hoa-long', grade: 3 }], rewardCoins: 750, rewardGems: 6, materialReward: { water: 2, fire: 2, lightning: 2, chaos: 2 }, map: { x: 76, y: 20 }, icon: '⚔️' },
-  { id: 10, name: 'Màn 10 · Cánh Đồng Gió', team: [{ key: 'cua-da', grade: 2 }, { key: 'loi-tinh-linh', grade: 2 }, { key: 'kiem-si-bang', grade: 1 }, { key: 'hoa-ho-ly', grade: 1 }, { key: 'loi-bao', grade: 1 }], rewardCoins: 500, rewardGems: 4, materialReward: { water: 1, fire: 1 }, map: { x: 10, y: 44 }, icon: '🌾' },
-  { id: 11, name: 'Khoa Bá Vương', team: [{ key: 'bang-ma', grade: 2 }, { key: 'thuy-long', grade: 2 }, { key: 'kiem-si-bang', grade: 2 }, { key: 'loi-tinh-linh', grade: 2 }, { key: 'bang-ve', grade: 3 }], rewardCoins: 650, rewardGems: 5, materialReward: { water: 2, lightning: 1 }, map: { x: 24, y: 18 }, icon: '💎' },
-  { id: 12, name: 'Phương Thiên Nữ', team: [{ key: 'loi-bao', grade: 3 }, { key: 'thuy-than', grade: 1 }, { key: 'loi-than', grade: 3 }, { key: 'de-vuong-sam', grade: 2 }, { key: 'hoa-long', grade: 3 }], rewardCoins: 800, rewardGems: 6, materialReward: { lightning: 2, chaos: 1 }, map: { x: 36, y: 82 }, icon: '⛅' },
-  { id: 13, name: 'Khoa Bá Vương', team: [{ key: 'bang-ma', grade: 3 }, { key: 'thuy-long', grade: 3 }, { key: 'thuy-than', grade: 2 }, { key: 'bang-ve', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }], rewardCoins: 1000, rewardGems: 7, materialReward: { water: 2, fire: 1, chaos: 1 }, map: { x: 64, y: 86 }, icon: '🏰' },
-  { id: 14, name: 'Khoa Bá Vương', team: [{ key: 'thuy-than', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'bang-ma', grade: 3 }, { key: 'thuy-long', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }], rewardCoins: 1300, rewardGems: 10, materialReward: { water: 2, chaos: 2 }, boss: true, map: { x: 86, y: 82 }, icon: '👑' },
+  { id: 1, name: 'Màn 1 · Rừng Sương', team: [{ key: 'cua-da', grade: 1 }, { key: 'ong-vang', grade: 1 }, { key: 'kiem-si-bang', grade: 1 }, { key: 'thuy-phap-su', grade: 1 }, { key: 'gau-bang', grade: 1 }], rewardCoins: 80, rewardGems: 1, map: { x: 18, y: 72 }, icon: '🌲' },
+  { id: 2, name: 'Màn 2 · Hang Lửa', team: [{ key: 'hoa-ho-ly', grade: 1 }, { key: 'thuy-long', grade: 1 }, { key: 'hoa-long', grade: 1 }, { key: 'loi-than', grade: 1 }, { key: 'thuy-phap-su', grade: 2 }], rewardCoins: 120, rewardGems: 1, map: { x: 38, y: 52 }, icon: '🔥' },
+  { id: 3, name: 'Màn 3 · Tháp Sét', team: [{ key: 'thuy-long', grade: 2 }, { key: 'hoa-long', grade: 2 }, { key: 'loi-than', grade: 2 }, { key: 'quy-vuc-sau', grade: 1 }, { key: 'phuong-hoang', grade: 1 }], rewardCoins: 180, rewardGems: 2, map: { x: 58, y: 62 }, icon: '⚡' },
+  { id: 4, name: 'Lũy Chiến Thần', team: [{ key: 'quy-vuc-sau', grade: 2 }, { key: 'phuong-hoang', grade: 2 }, { key: 'loi-than', grade: 2 }, { key: 'hoa-long', grade: 2 }, { key: 'than-ho-loi', grade: 1 }], rewardCoins: 260, rewardGems: 2, map: { x: 74, y: 38 }, icon: '👹' },
+  { id: 5, name: 'Màn 5 · Thành Lửa', team: [{ key: 'than-ho-loi', grade: 2 }, { key: 'quy-vuc-sau', grade: 2 }, { key: 'phuong-hoang', grade: 2 }, { key: 'loi-than', grade: 3 }, { key: 'hoa-long', grade: 3 }], rewardCoins: 400, rewardGems: 4, materialReward: { chaos: 1 }, map: { x: 86, y: 58 }, icon: '🌋' },
+  { id: 6, name: 'Màn 6 · Rừng Huyền Bí', team: [{ key: 'thuy-long', grade: 3 }, { key: 'hoa-long', grade: 3 }, { key: 'loi-than', grade: 3 }, { key: 'quy-vuc-sau', grade: 2 }, { key: 'phuong-hoang', grade: 3 }], rewardCoins: 550, rewardGems: 5, materialReward: { water: 2, fire: 1, lightning: 1, chaos: 1 }, map: { x: 55, y: 28 }, icon: '🌲' },
+  { id: 7, name: 'Màn 7 · Chinh Phạt Huyền Thoại', team: [{ key: 'than-ho-loi', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'phuong-hoang', grade: 3 }, { key: 'loi-than', grade: 3 }, { key: 'hoa-long', grade: 3 }], rewardCoins: 750, rewardGems: 6, materialReward: { water: 2, fire: 2, lightning: 2, chaos: 2 }, map: { x: 76, y: 20 }, icon: '⚔️' },
+  { id: 10, name: 'Màn 10 · Cánh Đồng Gió', team: [{ key: 'cua-da', grade: 2 }, { key: 'ong-vang', grade: 2 }, { key: 'kiem-si-bang', grade: 1 }, { key: 'hoa-ho-ly', grade: 1 }, { key: 'loi-bao', grade: 1 }], rewardCoins: 500, rewardGems: 4, materialReward: { water: 1, fire: 1 }, map: { x: 10, y: 44 }, icon: '🌾' },
+  { id: 11, name: 'Khoa Bá Vương', team: [{ key: 'bang-ma', grade: 2 }, { key: 'thuy-long', grade: 2 }, { key: 'kiem-si-bang', grade: 2 }, { key: 'ong-vang', grade: 2 }, { key: 'hac-trang', grade: 3 }], rewardCoins: 650, rewardGems: 5, materialReward: { water: 2, lightning: 1 }, map: { x: 24, y: 18 }, icon: '💎' },
+  { id: 12, name: 'Phương Thiên Nữ', team: [{ key: 'loi-bao', grade: 3 }, { key: 'thuy-than', grade: 1 }, { key: 'loi-than', grade: 3 }, { key: 'than-ho-loi', grade: 2 }, { key: 'hoa-long', grade: 3 }], rewardCoins: 800, rewardGems: 6, materialReward: { lightning: 2, chaos: 1 }, map: { x: 36, y: 82 }, icon: '⛅' },
+  { id: 13, name: 'Khoa Bá Vương', team: [{ key: 'bang-ma', grade: 3 }, { key: 'thuy-long', grade: 3 }, { key: 'thuy-than', grade: 2 }, { key: 'hac-trang', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }], rewardCoins: 1000, rewardGems: 7, materialReward: { water: 2, fire: 1, chaos: 1 }, map: { x: 64, y: 86 }, icon: '🏰' },
+  { id: 14, name: 'Khoa Bá Vương', team: [{ key: 'thuy-than', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'bang-ma', grade: 3 }, { key: 'thuy-long', grade: 3 }, { key: 'than-ho-loi', grade: 3 }], rewardCoins: 1300, rewardGems: 10, materialReward: { water: 2, chaos: 2 }, boss: true, map: { x: 86, y: 82 }, icon: '👑' },
   { id: 15, name: 'Phương Ngố', team: [{ key: 'cua-da', grade: 1 }, { key: 'ong-vang', grade: 1 }, { key: 'ran-luc', grade: 1 }, { key: 'gau-bang', grade: 1 }, { key: 'hac-trang', grade: 1 }], rewardCoins: 520, rewardGems: 4, materialReward: { water: 1, fire: 1 }, map: { x: 14, y: 60 }, icon: '🌫️' },
   { id: 16, name: 'Màn 16 · Sa Mạc Lửa', team: [{ key: 'loi-than', grade: 1 }, { key: 'hoa-ho-ly', grade: 2 }, { key: 'hoa-long', grade: 2 }, { key: 'loi-bao', grade: 2 }, { key: 'cua-da', grade: 2 }], rewardCoins: 580, rewardGems: 4, materialReward: { fire: 2, lightning: 1 }, map: { x: 32, y: 36 }, icon: '🏜️' },
   { id: 17, name: 'Khoa Bá Vương', team: [{ key: 'ky-lan-bong-toi', grade: 1 }, { key: 'quy-vuc-sau', grade: 2 }, { key: 'bang-ma', grade: 2 }, { key: 'loi-than', grade: 2 }, { key: 'thuy-long', grade: 2 }], rewardCoins: 650, rewardGems: 5, materialReward: { water: 1, lightning: 2, chaos: 1 }, map: { x: 48, y: 74 }, icon: '🕳️' },
-  { id: 18, name: 'Phương Thiên Nữ', team: [{ key: 'hac-trang', grade: 2 }, { key: 'than-ho-loi', grade: 1 }, { key: 'thuy-than', grade: 2 }, { key: 'de-vuong-sam', grade: 2 }, { key: 'phuong-hoang', grade: 2 }], rewardCoins: 720, rewardGems: 5, materialReward: { water: 2, fire: 1, lightning: 2 }, map: { x: 68, y: 44 }, icon: '🌤️' },
-  { id: 19, name: 'Phương Thiên Nữ', team: [{ key: 'than-ho-loi', grade: 2 }, { key: 'ky-lan-bong-toi', grade: 2 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'thuy-than', grade: 3 }], rewardCoins: 1000, rewardGems: 8, materialReward: { chaos: 3 }, boss: true, map: { x: 88, y: 66 }, icon: '👑' },
-  { id: 9, name: 'Sự kiện · Chinh Phạt Siêu Siêu Hiếm', team: [{ key: 'de-vuong-sam', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'loi-than', grade: 3 }, { key: 'hoa-long', grade: 3 }], rewardCoins: 800, rewardGems: 10, materialReward: { chaos: 2 }, boss: true, event: 'siege', map: { x: 50, y: 88 }, icon: '🎁' },
-  { id: 8, name: 'Màn 8 · Tử Thần Trận (Boss)', team: [{ key: 'de-vuong-sam', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'loi-than', grade: 3 }, { key: 'hoa-long', grade: 3 }], rewardCoins: 1000, rewardGems: 8, materialReward: { chaos: 3 }, boss: true, map: { x: 92, y: 36 }, icon: '💀' },
+  { id: 18, name: 'Phương Thiên Nữ', team: [{ key: 'hac-trang', grade: 2 }, { key: 'than-ho-loi', grade: 1 }, { key: 'thuy-than', grade: 2 }, { key: 'triet-huy-song-kiem', grade: 2 }, { key: 'phuong-hoang', grade: 2 }], rewardCoins: 720, rewardGems: 5, materialReward: { water: 2, fire: 1, lightning: 2 }, map: { x: 68, y: 44 }, icon: '🌤️' },
+  { id: 19, name: 'Phương Thiên Nữ', team: [{ key: 'than-ho-loi', grade: 2 }, { key: 'ky-lan-bong-toi', grade: 2 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'thuy-than', grade: 3 }], rewardCoins: 1000, rewardGems: 8, materialReward: { chaos: 3 }, boss: true, map: { x: 88, y: 66 }, icon: '👑' },
+  { id: 9, name: 'Sự kiện · Chinh Phạt Siêu Siêu Hiếm', team: [{ key: 'than-ho-loi', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'loi-than', grade: 3 }, { key: 'hoa-long', grade: 3 }], rewardCoins: 800, rewardGems: 10, materialReward: { chaos: 2 }, boss: true, event: 'siege', map: { x: 50, y: 88 }, icon: '🎁' },
+  { id: 8, name: 'Màn 8 · Tử Thần Trận (Boss)', team: [{ key: 'than-ho-loi', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'loi-than', grade: 3 }, { key: 'hoa-long', grade: 3 }], rewardCoins: 1000, rewardGems: 8, materialReward: { chaos: 3 }, boss: true, map: { x: 92, y: 36 }, icon: '💀' },
 ]
 
 /* ---------- Chương (để lọc bản đồ + danh sách màn khi đã có 70 màn) ---------- */
@@ -281,7 +276,7 @@ export function chapterOf(stageId: number): number {
 }
 
 /** Sinh màn 20–70 theo mẫu cố định (không ngẫu nhiên mỗi lần mở game):
- *  đội địch xáo từ 24 tem bằng hạt giống = id màn, bậc tăng dần theo màn,
+ *  đội địch xáo từ 19 tem bằng hạt giống = id màn, bậc tăng dần theo màn,
  *  boss mỗi 10 màn (20/30/.../70) lấy 5 tem mạnh nhất bậc 3.
  *  Thêm/sửa màn tay thì sửa HAND_STAGES; muốn đổi quy tắc màn sau thì sửa hàm này. */
 function seededRand(seed: number): () => number {
@@ -362,76 +357,76 @@ export function stageEnhance(id: number): number {
  *  đội ngang boss màn 8 và khóa tới khi qua màn 7. */
 // GENERATED_TEAMS_START
 const GENERATED_TEAMS: Record<number, EnemyTeamDef[]> = {
-  1: [{ key: 'ran-luc', grade: 1 }, { key: 'ong-vang', grade: 1 }, { key: 'cua-da', grade: 1 }, { key: 'loi-tinh-linh', grade: 1 }, { key: 'ong-vang', grade: 1 }], // chỉnh tay: đội khởi đầu thắng được ngay
-  2: [{ key: 'thuy-phap-su', grade: 1 }, { key: 'kiem-si-bang', grade: 1 }, { key: 'hoa-ho-ly', grade: 1 }, { key: 'ran-luc', grade: 1 }, { key: 'loi-lang', grade: 1 }],
-  3: [{ key: 'ong-vang', grade: 1 }, { key: 'thuy-phap-su', grade: 1 }, { key: 'ran-luc', grade: 1 }, { key: 'hac-trang', grade: 1 }, { key: 'bang-ve', grade: 2 }],
-  4: [{ key: 'hac-trang', grade: 1 }, { key: 'loi-bao', grade: 1 }, { key: 'ong-vang', grade: 2 }, { key: 'hoa-ky-si', grade: 2 }, { key: 'hoa-long', grade: 2 }],
+  1: [{ key: 'ran-luc', grade: 1 }, { key: 'ong-vang', grade: 1 }, { key: 'cua-da', grade: 1 }, { key: 'thuy-phap-su', grade: 1 }, { key: 'ong-vang', grade: 1 }], // chỉnh tay: đội khởi đầu thắng được ngay
+  2: [{ key: 'thuy-phap-su', grade: 1 }, { key: 'kiem-si-bang', grade: 1 }, { key: 'hoa-ho-ly', grade: 1 }, { key: 'ran-luc', grade: 1 }, { key: 'gau-bang', grade: 1 }],
+  3: [{ key: 'ong-vang', grade: 1 }, { key: 'thuy-phap-su', grade: 1 }, { key: 'ran-luc', grade: 1 }, { key: 'hac-trang', grade: 1 }, { key: 'thuy-long', grade: 2 }],
+  4: [{ key: 'hac-trang', grade: 1 }, { key: 'loi-bao', grade: 1 }, { key: 'ong-vang', grade: 2 }, { key: 'gau-bang', grade: 2 }, { key: 'hoa-long', grade: 2 }],
   5: [{ key: 'ran-luc', grade: 1 }, { key: 'loi-than', grade: 1 }, { key: 'cua-da', grade: 2 }, { key: 'hoa-long', grade: 2 }, { key: 'hac-trang', grade: 2 }],
-  6: [{ key: 'hoa-ky-si', grade: 1 }, { key: 'ky-lan-bong-toi', grade: 1 }, { key: 'loi-than', grade: 2 }, { key: 'loi-tinh-linh', grade: 2 }, { key: 'bang-ma', grade: 2 }],
+  6: [{ key: 'gau-bang', grade: 1 }, { key: 'ky-lan-bong-toi', grade: 1 }, { key: 'loi-than', grade: 2 }, { key: 'ong-vang', grade: 2 }, { key: 'bang-ma', grade: 2 }],
   7: [{ key: 'hoa-long', grade: 1 }, { key: 'quy-vuc-sau', grade: 1 }, { key: 'loi-than', grade: 2 }, { key: 'ky-lan-bong-toi', grade: 2 }, { key: 'hac-trang', grade: 2 }],
   8: [{ key: 'ong-vang', grade: 2 }, { key: 'kiem-si-bang', grade: 2 }, { key: 'cua-da', grade: 2 }, { key: 'loi-than', grade: 2 }, { key: 'hac-trang', grade: 2 }],
-  9: [{ key: 'ong-vang', grade: 2 }, { key: 'hoa-ho-ly', grade: 2 }, { key: 'hoa-long', grade: 2 }, { key: 'hoa-ky-si', grade: 2 }, { key: 'hac-trang', grade: 2 }],
-  10: [{ key: 'loi-lang', grade: 2 }, { key: 'ong-vang', grade: 3 }, { key: 'loi-tinh-linh', grade: 2 }, { key: 'kiem-si-bang', grade: 3 }, { key: 'quy-vuc-sau', grade: 2 }],
+  9: [{ key: 'ong-vang', grade: 2 }, { key: 'hoa-ho-ly', grade: 2 }, { key: 'hoa-long', grade: 2 }, { key: 'gau-bang', grade: 2 }, { key: 'hac-trang', grade: 2 }],
+  10: [{ key: 'hoa-ho-ly', grade: 2 }, { key: 'ong-vang', grade: 3 }, { key: 'cua-da', grade: 2 }, { key: 'kiem-si-bang', grade: 3 }, { key: 'quy-vuc-sau', grade: 2 }],
   11: [{ key: 'cua-da', grade: 1 }, { key: 'hoa-ho-ly', grade: 1 }, { key: 'quy-vuc-sau', grade: 2 }, { key: 'phuong-hoang', grade: 3 }, { key: 'thuy-than', grade: 3 }],
   12: [{ key: 'ong-vang', grade: 2 }, { key: 'phuong-hoang', grade: 1 }, { key: 'cua-da', grade: 3 }, { key: 'hoa-long', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
-  13: [{ key: 'kiem-si-bang', grade: 2 }, { key: 'loi-tinh-linh', grade: 3 }, { key: 'thuy-than', grade: 2 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }],
-  14: [{ key: 'ran-luc', grade: 2 }, { key: 'kiem-si-bang', grade: 2 }, { key: 'thuy-long', grade: 2 }, { key: 'hoa-ky-si', grade: 3 }, { key: 'bang-ma', grade: 3 }],
+  13: [{ key: 'kiem-si-bang', grade: 2 }, { key: 'ong-vang', grade: 3 }, { key: 'thuy-than', grade: 2 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'than-ho-loi', grade: 3 }],
+  14: [{ key: 'ran-luc', grade: 2 }, { key: 'kiem-si-bang', grade: 2 }, { key: 'thuy-long', grade: 2 }, { key: 'gau-bang', grade: 3 }, { key: 'bang-ma', grade: 3 }],
   15: [{ key: 'triet-huy-song-kiem', grade: 1 }, { key: 'thuy-long', grade: 2 }, { key: 'kiem-si-bang', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
   16: [{ key: 'phuong-hoang', grade: 1 }, { key: 'loi-than', grade: 3 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
-  17: [{ key: 'loi-tinh-linh', grade: 3 }, { key: 'loi-bao', grade: 3 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
-  18: [{ key: 'thuy-long', grade: 3 }, { key: 'phuong-hoang', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'than-ho-loi', grade: 3 }],
-  19: [{ key: 'hoa-ho-ly', grade: 2 }, { key: 'hoa-long', grade: 3 }, { key: 'de-vuong-sam', grade: 2 }, { key: 'quy-vuc-sau', grade: 2 }, { key: 'than-ho-loi', grade: 3 }],
-  20: [{ key: 'bang-ve', grade: 2 }, { key: 'triet-huy-song-kiem', grade: 2 }, { key: 'hoa-long', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'thuy-than', grade: 3 }],
-  21: [{ key: 'thuy-phap-su', grade: 3 }, { key: 'gau-bang', grade: 3 }, { key: 'phuong-hoang', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'than-ho-loi', grade: 3 }],
-  22: [{ key: 'ky-lan-bong-toi', grade: 2 }, { key: 'bang-ve', grade: 3 }, { key: 'thuy-long', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'thuy-than', grade: 3 }],
+  17: [{ key: 'ong-vang', grade: 3 }, { key: 'loi-bao', grade: 3 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
+  18: [{ key: 'thuy-long', grade: 3 }, { key: 'phuong-hoang', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'than-ho-loi', grade: 3 }],
+  19: [{ key: 'hoa-ho-ly', grade: 2 }, { key: 'hoa-long', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 2 }, { key: 'quy-vuc-sau', grade: 2 }, { key: 'than-ho-loi', grade: 3 }],
+  20: [{ key: 'thuy-long', grade: 2 }, { key: 'triet-huy-song-kiem', grade: 2 }, { key: 'hoa-long', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'thuy-than', grade: 3 }],
+  21: [{ key: 'thuy-phap-su', grade: 3 }, { key: 'gau-bang', grade: 3 }, { key: 'phuong-hoang', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'than-ho-loi', grade: 3 }],
+  22: [{ key: 'ky-lan-bong-toi', grade: 2 }, { key: 'hac-trang', grade: 3 }, { key: 'thuy-long', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'thuy-than', grade: 3 }],
   23: [{ key: 'ong-vang', grade: 1 }, { key: 'thuy-long', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
-  24: [{ key: 'thuy-long', grade: 2 }, { key: 'loi-lang', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
+  24: [{ key: 'thuy-long', grade: 2 }, { key: 'hoa-ho-ly', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
   25: [{ key: 'loi-bao', grade: 3 }, { key: 'hoa-long', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
   26: [{ key: 'kiem-si-bang', grade: 2 }, { key: 'thuy-long', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
-  27: [{ key: 'hoa-ky-si', grade: 3 }, { key: 'phuong-hoang', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
+  27: [{ key: 'gau-bang', grade: 3 }, { key: 'phuong-hoang', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
   28: [{ key: 'phuong-hoang', grade: 3 }, { key: 'thuy-long', grade: 3 }, { key: 'bang-ma', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'than-ho-loi', grade: 3 }],
-  29: [{ key: 'phuong-hoang', grade: 3 }, { key: 'thuy-long', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
+  29: [{ key: 'phuong-hoang', grade: 3 }, { key: 'thuy-long', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
   30: [{ key: 'loi-bao', grade: 2 }, { key: 'phuong-hoang', grade: 2 }, { key: 'hoa-long', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }],
   31: [{ key: 'hac-trang', grade: 2 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'bang-ma', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
-  32: [{ key: 'hoa-long', grade: 3 }, { key: 'thuy-than', grade: 2 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'than-ho-loi', grade: 3 }],
-  33: [{ key: 'phuong-hoang', grade: 3 }, { key: 'thuy-long', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'than-ho-loi', grade: 3 }],
+  32: [{ key: 'hoa-long', grade: 3 }, { key: 'thuy-than', grade: 2 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'than-ho-loi', grade: 3 }],
+  33: [{ key: 'phuong-hoang', grade: 3 }, { key: 'thuy-long', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'than-ho-loi', grade: 3 }],
   34: [{ key: 'phuong-hoang', grade: 3 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'than-ho-loi', grade: 3 }],
-  35: [{ key: 'phuong-hoang', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'than-ho-loi', grade: 3 }],
-  36: [{ key: 'ky-lan-bong-toi', grade: 3 }, { key: 'bang-ma', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
+  35: [{ key: 'phuong-hoang', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'than-ho-loi', grade: 3 }],
+  36: [{ key: 'ky-lan-bong-toi', grade: 3 }, { key: 'bang-ma', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
   37: [{ key: 'phuong-hoang', grade: 3 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'than-ho-loi', grade: 3 }],
-  38: [{ key: 'phuong-hoang', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'than-ho-loi', grade: 3 }],
-  39: [{ key: 'phuong-hoang', grade: 3 }, { key: 'bang-ma', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
-  40: [{ key: 'loi-than', grade: 2 }, { key: 'bang-ve', grade: 3 }, { key: 'thuy-long', grade: 2 }, { key: 'ky-lan-bong-toi', grade: 2 }, { key: 'than-ho-loi', grade: 2 }],
-  41: [{ key: 'hoa-ky-si', grade: 3 }, { key: 'than-ho-loi', grade: 2 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }],
-  42: [{ key: 'bang-ve', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 2 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'than-ho-loi', grade: 2 }, { key: 'de-vuong-sam', grade: 3 }],
-  43: [{ key: 'de-vuong-sam', grade: 1 }, { key: 'phuong-hoang', grade: 2 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'thuy-than', grade: 3 }],
+  38: [{ key: 'phuong-hoang', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'than-ho-loi', grade: 3 }],
+  39: [{ key: 'phuong-hoang', grade: 3 }, { key: 'bang-ma', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
+  40: [{ key: 'loi-than', grade: 2 }, { key: 'hac-trang', grade: 3 }, { key: 'thuy-long', grade: 2 }, { key: 'ky-lan-bong-toi', grade: 2 }, { key: 'than-ho-loi', grade: 2 }],
+  41: [{ key: 'gau-bang', grade: 3 }, { key: 'than-ho-loi', grade: 2 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }],
+  42: [{ key: 'thuy-long', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 2 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'than-ho-loi', grade: 2 }, { key: 'thuy-than', grade: 3 }],
+  43: [{ key: 'than-ho-loi', grade: 1 }, { key: 'phuong-hoang', grade: 2 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'thuy-than', grade: 3 }],
   44: [{ key: 'hoa-long', grade: 3 }, { key: 'than-ho-loi', grade: 2 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'thuy-than', grade: 3 }],
   45: [{ key: 'ky-lan-bong-toi', grade: 2 }, { key: 'phuong-hoang', grade: 2 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'thuy-than', grade: 3 }],
-  46: [{ key: 'phuong-hoang', grade: 3 }, { key: 'thuy-long', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }],
+  46: [{ key: 'phuong-hoang', grade: 3 }, { key: 'thuy-long', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }],
   47: [{ key: 'phuong-hoang', grade: 2 }, { key: 'than-ho-loi', grade: 2 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'thuy-than', grade: 3 }],
   48: [{ key: 'loi-bao', grade: 3 }, { key: 'thuy-long', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'thuy-than', grade: 3 }],
-  49: [{ key: 'phuong-hoang', grade: 3 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'thuy-than', grade: 3 }],
-  50: [{ key: 'bang-ve', grade: 2 }, { key: 'phuong-hoang', grade: 2 }, { key: 'loi-bao', grade: 2 }, { key: 'loi-than', grade: 2 }, { key: 'thuy-long', grade: 2 }],
-  51: [{ key: 'bang-ma', grade: 1 }, { key: 'quy-vuc-sau', grade: 2 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'thuy-than', grade: 3 }],
+  49: [{ key: 'phuong-hoang', grade: 3 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'thuy-than', grade: 3 }],
+  50: [{ key: 'hac-trang', grade: 2 }, { key: 'phuong-hoang', grade: 2 }, { key: 'loi-bao', grade: 2 }, { key: 'loi-than', grade: 2 }, { key: 'thuy-long', grade: 2 }],
+  51: [{ key: 'bang-ma', grade: 1 }, { key: 'quy-vuc-sau', grade: 2 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'thuy-than', grade: 3 }],
   52: [{ key: 'phuong-hoang', grade: 3 }, { key: 'than-ho-loi', grade: 2 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'thuy-than', grade: 3 }],
   53: [{ key: 'hoa-long', grade: 3 }, { key: 'loi-bao', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'thuy-than', grade: 3 }],
-  54: [{ key: 'loi-bao', grade: 3 }, { key: 'thuy-long', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'de-vuong-sam', grade: 2 }, { key: 'thuy-than', grade: 3 }],
-  55: [{ key: 'triet-huy-song-kiem', grade: 2 }, { key: 'quy-vuc-sau', grade: 2 }, { key: 'than-ho-loi', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'thuy-than', grade: 3 }],
-  56: [{ key: 'loi-bao', grade: 3 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'thuy-than', grade: 3 }],
-  57: [{ key: 'hoa-long', grade: 3 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }],
-  58: [{ key: 'loi-bao', grade: 3 }, { key: 'thuy-long', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'thuy-than', grade: 3 }],
-  59: [{ key: 'hoa-long', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'thuy-than', grade: 2 }],
-  60: [{ key: 'bang-ve', grade: 2 }, { key: 'phuong-hoang', grade: 2 }, { key: 'thuy-long', grade: 2 }, { key: 'loi-bao', grade: 2 }, { key: 'thuy-than', grade: 2 }],
+  54: [{ key: 'loi-bao', grade: 3 }, { key: 'thuy-long', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'than-ho-loi', grade: 2 }, { key: 'thuy-than', grade: 3 }],
+  55: [{ key: 'triet-huy-song-kiem', grade: 2 }, { key: 'quy-vuc-sau', grade: 2 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'thuy-than', grade: 3 }],
+  56: [{ key: 'loi-bao', grade: 3 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'thuy-than', grade: 3 }],
+  57: [{ key: 'hoa-long', grade: 3 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'than-ho-loi', grade: 3 }],
+  58: [{ key: 'loi-bao', grade: 3 }, { key: 'thuy-long', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'thuy-than', grade: 3 }],
+  59: [{ key: 'hoa-long', grade: 3 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'thuy-than', grade: 2 }],
+  60: [{ key: 'hac-trang', grade: 2 }, { key: 'phuong-hoang', grade: 2 }, { key: 'thuy-long', grade: 2 }, { key: 'loi-bao', grade: 2 }, { key: 'thuy-than', grade: 2 }],
   61: [{ key: 'loi-bao', grade: 3 }, { key: 'hoa-long', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }],
-  62: [{ key: 'phuong-hoang', grade: 3 }, { key: 'thuy-than', grade: 2 }, { key: 'than-ho-loi', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }],
+  62: [{ key: 'phuong-hoang', grade: 3 }, { key: 'thuy-than', grade: 2 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }],
   63: [{ key: 'phuong-hoang', grade: 3 }, { key: 'bang-ma', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }],
-  64: [{ key: 'kiem-si-bang', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 2 }],
-  65: [{ key: 'thuy-long', grade: 2 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }],
+  64: [{ key: 'kiem-si-bang', grade: 3 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 2 }],
+  65: [{ key: 'thuy-long', grade: 2 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }],
   66: [{ key: 'thuy-long', grade: 2 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }],
-  67: [{ key: 'phuong-hoang', grade: 3 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }],
+  67: [{ key: 'phuong-hoang', grade: 3 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }],
   68: [{ key: 'loi-bao', grade: 3 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }],
-  69: [{ key: 'thuy-long', grade: 2 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }],
-  70: [{ key: 'bang-ve', grade: 3 }, { key: 'phuong-hoang', grade: 2 }, { key: 'thuy-long', grade: 2 }, { key: 'hoa-long', grade: 2 }, { key: 'ky-lan-bong-toi', grade: 2 }],
+  69: [{ key: 'thuy-long', grade: 2 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }],
+  70: [{ key: 'hac-trang', grade: 3 }, { key: 'phuong-hoang', grade: 2 }, { key: 'thuy-long', grade: 2 }, { key: 'hoa-long', grade: 2 }, { key: 'ky-lan-bong-toi', grade: 2 }],
 }
 // GENERATED_TEAMS_END
 /** Hệ số giảm sức mạnh địch đầu game (v44), đo bằng engine thật với đội khởi đầu:
@@ -571,12 +566,12 @@ export interface RivalDef {
   coins: number
 }
 const RIVAL_POOL: RivalDef[] = [
-  { name: 'Bóng Ma Rừng', title: 'Tân thủ', emoji: '🌲', team: [{ key: 'cua-da', grade: 1 }, { key: 'ong-vang', grade: 1 }, { key: 'loi-tinh-linh', grade: 1 }, { key: 'thuy-phap-su', grade: 1 }, { key: 'hoa-ky-si', grade: 1 }], honour: 10, coins: 60 },
-  { name: 'Kỵ Sĩ Lửa', title: 'Lính mới', emoji: '🔥', team: [{ key: 'loi-lang', grade: 1 }, { key: 'bang-ve', grade: 1 }, { key: 'hoa-long', grade: 1 }, { key: 'loi-than', grade: 1 }, { key: 'thuy-phap-su', grade: 2 }], honour: 14, coins: 90 },
-  { name: 'Nữ Hoàng Băng', title: 'Pháp sư', emoji: '❄️', team: [{ key: 'bang-ve', grade: 2 }, { key: 'hoa-long', grade: 2 }, { key: 'loi-than', grade: 2 }, { key: 'quy-vuc-sau', grade: 1 }, { key: 'phuong-hoang', grade: 1 }], honour: 18, coins: 130 },
-  { name: 'Lũy Chiến Thần', title: 'Cao thủ', emoji: '⚡', team: [{ key: 'quy-vuc-sau', grade: 2 }, { key: 'phuong-hoang', grade: 2 }, { key: 'loi-than', grade: 2 }, { key: 'hoa-long', grade: 2 }, { key: 'de-vuong-sam', grade: 1 }], honour: 22, coins: 180 },
-  { name: 'Quỷ Vương', title: 'Bậc thầy', emoji: '👹', team: [{ key: 'de-vuong-sam', grade: 2 }, { key: 'quy-vuc-sau', grade: 2 }, { key: 'phuong-hoang', grade: 2 }, { key: 'loi-than', grade: 3 }, { key: 'hoa-long', grade: 3 }], honour: 26, coins: 240 },
-  { name: 'Đế Vương Bóng Tối', title: 'Huyền thoại', emoji: '👑', team: [{ key: 'de-vuong-sam', grade: 3 }, { key: 'de-vuong-sam', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'loi-than', grade: 3 }, { key: 'hoa-long', grade: 3 }], honour: 30, coins: 320 },
+  { name: 'Bóng Ma Rừng', title: 'Tân thủ', emoji: '🌲', team: [{ key: 'cua-da', grade: 1 }, { key: 'ong-vang', grade: 1 }, { key: 'kiem-si-bang', grade: 1 }, { key: 'thuy-phap-su', grade: 1 }, { key: 'gau-bang', grade: 1 }], honour: 10, coins: 60 },
+  { name: 'Kỵ Sĩ Lửa', title: 'Lính mới', emoji: '🔥', team: [{ key: 'hoa-ho-ly', grade: 1 }, { key: 'thuy-long', grade: 1 }, { key: 'hoa-long', grade: 1 }, { key: 'loi-than', grade: 1 }, { key: 'thuy-phap-su', grade: 2 }], honour: 14, coins: 90 },
+  { name: 'Nữ Hoàng Băng', title: 'Pháp sư', emoji: '❄️', team: [{ key: 'thuy-long', grade: 2 }, { key: 'hoa-long', grade: 2 }, { key: 'loi-than', grade: 2 }, { key: 'quy-vuc-sau', grade: 1 }, { key: 'phuong-hoang', grade: 1 }], honour: 18, coins: 130 },
+  { name: 'Lũy Chiến Thần', title: 'Cao thủ', emoji: '⚡', team: [{ key: 'quy-vuc-sau', grade: 2 }, { key: 'phuong-hoang', grade: 2 }, { key: 'loi-than', grade: 2 }, { key: 'hoa-long', grade: 2 }, { key: 'than-ho-loi', grade: 1 }], honour: 22, coins: 180 },
+  { name: 'Quỷ Vương', title: 'Bậc thầy', emoji: '👹', team: [{ key: 'than-ho-loi', grade: 2 }, { key: 'quy-vuc-sau', grade: 2 }, { key: 'phuong-hoang', grade: 2 }, { key: 'loi-than', grade: 3 }, { key: 'hoa-long', grade: 3 }], honour: 26, coins: 240 },
+  { name: 'Ma Đế Bóng Tối', title: 'Huyền thoại', emoji: '👑', team: [{ key: 'than-ho-loi', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'loi-than', grade: 3 }, { key: 'hoa-long', grade: 3 }], honour: 30, coins: 320 },
 ]
 /** 3 đối thủ mỗi ngày, xoay theo ngày để danh sách không trùng hoài. */
 export function rivalsForDay(dateKey: string): RivalDef[] {

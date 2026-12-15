@@ -15,7 +15,14 @@
 @tailwind components;
 @tailwind utilities;
 html, body, #root { height: 100%; }
-body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #070312; overflow: hidden; }
+/* v58 — overflow: clip (không phải hidden) ở khung ngoài cùng: hidden vẫn
+   là vùng cuộn ẩn, trình duyệt có thể cuộn nó khi bấm/focus phần tử gần
+   mép (sàn lưới trang trí rộng 120% tạo sẵn khoảng cuộn ngang) làm cả
+   giao diện lệch trái và card bị cắt mất hai bên. clip thì không cuộn
+   được nữa. Giữ hidden làm dự phòng cho trình duyệt cũ. */
+html, body { overflow: hidden; overflow: clip; }
+body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #070312; }
+.nft-root { overflow: hidden; overflow: clip; }
 @keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
 .shake { animation: shake .45s ease-in-out; }
 @keyframes lunge { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(10px) scale(1.06); } 100% { transform: translateY(0) scale(1); } }
@@ -46,6 +53,9 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
 .stamp-perf::after { content: ''; position: absolute; inset: 3px; border: 1px dashed rgba(255,255,255,.3); border-radius: 6px; pointer-events: none; }
 /* Nền chung: bầu trời đêm có sao + sương tím, để thẻ và bản đồ nổi lên. */
 .app-bg {
+  /* v58: chứa sàn lưới trang trí (rộng 120%, left/right -10%) trong lớp
+     nền — trước đây nó tràn ra tạo khoảng cuộn ngang cho .nft-root. */
+  overflow: hidden; overflow: clip;
   background-color: #070312;
   background-image:
     radial-gradient(rgba(255,255,255,.4) 1px, transparent 1.6px),
@@ -124,10 +134,12 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
    nên tiêu đề, nút đóng (X) và nút footer luôn với tới được ở mọi chiều
    cao cửa sổ. Modal ngắn (mời đấu/quà tân thủ) dùng .modal-card-scroll:
    cả thẻ cuộn trong giới hạn 92dvh. */
-.modal-shell { overflow: hidden; }
+.modal-shell { overflow: hidden; overflow: clip; }
 .modal-card { display: flex; flex-direction: column; max-height: min(92dvh, 100%); min-height: 0; }
 .modal-header, .modal-footer { flex-shrink: 0; }
-.modal-body { min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding-right: .15rem; }
+/* v58: đệm đều quanh thân modal để quầng sáng card trong modal (mở gói,
+   điểm danh) không bị overflow-x hidden cắt mất hai bên. */
+.modal-body { min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: .5rem .75rem; }
 .modal-card-scroll { max-height: min(92dvh, 100%); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
 /* v48 — rail trái sảnh: dài hơn chiều cao màn hình thì cuộn trong cột,
    không đẩy tràn trang. v53: rail là vùng phụ nên thanh cuộn chỉ 4px
@@ -141,6 +153,16 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
 .lobby-rail { max-height: 100%; overscroll-behavior: contain; }
 .lobby-rail::-webkit-scrollbar { width: 4px; }
 .lobby-content { overscroll-behavior: contain; }
+/* v58 — đệm an toàn cho lưới card: quầng sáng/bóng của card bậc cao tỏa
+   ~24–32px ra ngoài khung card, mà card cột đầu/cuối chỉ cách mép vùng
+   cuộn (main, overflow-x hidden) ~21px nên quầng bị cắt phẳng hai bên.
+   Trang có lưới card (.nft-grid: Bộ tem/Ghép đội/Nâng cấp/Đấu trường/
+   Tạo tem) được main đệm ngang rộng hơn (8px → 18px) để card mép cách
+   mép cuộn ≥ ~31px; lưới tự đệm trong 10px dọc / 8px ngang bù bằng
+   margin âm tương ứng nên vị trí + kích thước card không đổi, chỉ có
+   khoảng thở cho bóng/hover nghiêng chân dung không chạm mép cắt. */
+.app-main:has(.nft-grid) { padding-inline: 1.125rem; }
+.nft-root .nft-grid { padding: .625rem .5rem; margin: -.625rem -.5rem; }
 /* Sân chiến đấu: ảnh hòn đảo bay lấy từ game Vườn Nhà Bé (bg-island.webp).
    Ảnh đặt bằng inline style trong BattleView để Vite đóng gói đúng đường dẫn. */
 .battle-field { background-color: #7ecbf2; box-shadow: 0 0 32px rgba(139,92,246,.35), inset 0 0 40px rgba(0,0,0,.18); }

@@ -136,7 +136,7 @@ export interface GameState {
    *  để người chơi hiện tại cũng thấy quà 1 lần. */
   newbieGiftClaimed: boolean
   /** Đã nhận giftcode đủ bộ tem chưa (v57): mã nhập trong modal tài khoản,
-   *  nhận đủ 24 tem chiến đấu ×3 bản bậc 1 + 4 tem Nguyên liệu ×5. Cờ trong
+   *  nhận đủ 19 tem chiến đấu ×3 bản bậc 1 + 4 tem Nguyên liệu ×5. Cờ trong
    *  save (đồng bộ đám mây theo save) nên mỗi save chỉ nhận 1 lần. Save cũ
    *  thiếu trường này mặc định CHƯA nhận. */
   giftcodeFullClaimed: boolean

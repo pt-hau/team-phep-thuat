@@ -67,13 +67,15 @@ const VOICE_KEY = 'temPhepThuatSolo_voice_v1'
 const MUSIC_KEY = 'temPhepThuatSolo_music_v1'
 /** v50: hiệu ứng câu nói (banner + giọng đọc) khi tung chiêu; tắt thì chỉ còn hiệu ứng MOBA. */
 const QUOTE_FX_KEY = 'temPhepThuatSolo_quoteFx_v1'
-function pref(key: string): boolean {
-  try { return localStorage.getItem(key) !== '0' } catch { return true }
+function pref(key: string, defaultOn = true): boolean {
+  try { const v = localStorage.getItem(key); return v === null ? defaultOn : v !== '0' } catch { return defaultOn }
 }
 function setPref(key: string, on: boolean) {
   try { localStorage.setItem(key, on ? '1' : '0') } catch { /* bỏ qua */ }
 }
-let voiceOn = pref(VOICE_KEY)
+/** v60: giọng đọc mặc định TẮT (user thấy chưa hay, để đó khi cần bật lại
+ *  trong modal tài khoản). Ai đã tự bật/tắt trước đó giữ nguyên pref đã lưu. */
+let voiceOn = pref(VOICE_KEY, false)
 let musicOn = pref(MUSIC_KEY)
 let quoteFxOn = pref(QUOTE_FX_KEY)
 export function isVoiceEnabled() { return voiceOn }
@@ -156,11 +158,6 @@ const QUOTE_VOICE_FILES: Record<string, string> = {
   'Thả tim ngón giữa!': 'trang-1',
   'Cho em xin cục nước đá!': 'uyen-1',
   'Tối ngày AI AI!': 'triet-huy-1',
-  'Đừng sợ, mình hồi máu nè!': 'loi-tinh-linh',
-  'Ngựa chưa tới, lửa tới trước!': 'hoa-ky-si',
-  'Nghe tiếng sói sấm chưa?': 'loi-lang',
-  'Băng thành không thể phá!': 'bang-ve',
-  'Thiên lôi giáng, vạn vật thần phục!': 'de-vuong-sam',
   'Sóng nước, cuốn phăng tất cả!': 'custom-water-1',
   'Thủy triều đã tới, đừng đứng đó nữa!': 'custom-water-2',
   'Nước lặng thì sâu, sóng này thì đau!': 'custom-water-3',
