@@ -4,7 +4,8 @@ import type { GameState } from '../../game/types'
 
 /**
  * Sảnh chờ v25 — bố cục mới:
- *  - Hàng tiêu đề: tên sảnh bên trái, nút Hồ sơ + Đăng xuất NHỎ bên phải.
+ *  - Hàng tiêu đề: tên sảnh bên trái, nút Điểm danh bên phải (v48: Hồ sơ +
+ *    Đăng xuất đã gom vào modal tài khoản trên header).
  *  - Rail icon dọc bên trái: 5 mục còn lại (Bộ tem, Nâng cấp, Tạo tem,
  *    Bản đồ, Bạn bè) — icon + nhãn nhỏ, bấm vào đi đúng trang cũ.
  *  - Giữa giao diện: 3 card LỚN là 3 mục chính (Đấu trường, Ghép đội,
@@ -12,9 +13,9 @@ import type { GameState } from '../../game/types'
  *  - Đã bỏ card chào mừng cũ. Giữ nguyên header (tiền tệ/âm thanh) và
  *    nền cảnh sảnh, tuyết, thang z-index. Không đụng card-fx.
  */
-export function LobbyPage({ state, onGo, onExit, onReset, onProfile, loggedIn, loginClaimable, onOpenLogin }: {
+export function LobbyPage({ state, onGo, onReset, loggedIn, loginClaimable, onOpenLogin }: {
   state: GameState
-  onGo: (p: Page) => void; onExit: () => void; onReset: () => void; onProfile: () => void
+  onGo: (p: Page) => void; onReset: () => void
   /** Điểm danh 7 ngày (v40): chỉ tài khoản đăng nhập mới có nút này. */
   loggedIn: boolean; loginClaimable: boolean; onOpenLogin: () => void
 }) {
@@ -34,7 +35,7 @@ export function LobbyPage({ state, onGo, onExit, onReset, onProfile, loggedIn, l
   return (
     <section data-testid="page-lobby" className="flex min-h-full gap-2 sm:gap-3">
       {/* Rail icon dọc bên trái — dính trên cùng khi cuộn (mobile). */}
-      <nav aria-label="Các mục khác" className="lobby-rail sticky top-0 flex w-16 shrink-0 flex-col items-center gap-2 self-start pt-1 sm:w-20">
+      <nav data-testid="lobby-rail" aria-label="Các mục khác" className="lobby-rail scroll-thin sticky top-0 flex w-16 shrink-0 flex-col items-center gap-2 self-start overflow-y-auto pt-1 sm:w-20">
         {rail.map((it) => (
           <button key={it.id} data-testid={`tab-${it.id}`} title={it.label} onClick={() => { playClick(); onGo(it.id) }}
             className="lobby-rail-button nft-panel flex w-full flex-col items-center gap-0.5 px-1 py-2.5 transition hover:brightness-125">
@@ -54,10 +55,6 @@ export function LobbyPage({ state, onGo, onExit, onReset, onProfile, loggedIn, l
               {loginClaimable ? <span className="absolute -right-1 -top-1 h-3 w-3 animate-pulse rounded-full bg-rose-500 ring-2 ring-slate-950" aria-hidden /> : null}
             </button>
           ) : null}
-          <button data-testid="open-profile" onClick={onProfile} title="Hồ sơ pháp sư"
-            className="nft-btn btn-gold btn-sm shrink-0 transition hover:brightness-110">📜 <span className="hidden sm:inline">Hồ sơ</span></button>
-          <button data-testid="exit-to-gate" onClick={onExit} title="Đăng xuất — về màn đăng nhập"
-            className="nft-btn btn-ghost btn-sm shrink-0 transition hover:brightness-110">🚪 <span className="hidden sm:inline">Đăng xuất</span></button>
         </div>
 
         <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3">

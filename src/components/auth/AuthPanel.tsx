@@ -6,7 +6,7 @@ import { signInWithEmail, signUpWithEmail, signOut, type OnlineUser } from '../.
  * nút tải lên / tải xuống dữ liệu đám mây. Khi chưa cấu hình Supabase
  * thì hiện hướng dẫn thay vì form (game vẫn chơi offline bình thường).
  */
-export function AuthPanel({ enabled, user, displayName, syncNote, busy, onLoginDone, onLogout, onUpload, onDownload }: {
+export function AuthPanel({ enabled, user, displayName, syncNote, busy, onLoginDone, onLogout, onUpload, onDownload, hideLogout = false }: {
   enabled: boolean
   user: OnlineUser | null
   displayName: string
@@ -16,6 +16,8 @@ export function AuthPanel({ enabled, user, displayName, syncNote, busy, onLoginD
   onLogout: () => void
   onUpload: () => void
   onDownload: () => void
+  /** v48: modal tài khoản tự hiện nút Đăng xuất cạnh Hồ sơ nên ẩn nút ở đây. */
+  hideLogout?: boolean
 }) {
   const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [email, setEmail] = useState('')
@@ -47,8 +49,8 @@ export function AuthPanel({ enabled, user, displayName, syncNote, busy, onLoginD
             className="nft-btn btn-ghost btn-sm disabled:opacity-40">⬆️ Lưu lên đám mây</button>
           <button data-testid="cloud-download" disabled={busy} onClick={onDownload}
             className="nft-btn btn-ghost btn-sm disabled:opacity-40">⬇️ Tải từ đám mây</button>
-          <button data-testid="logout" onClick={async () => { await signOut(); onLogout() }}
-            className="nft-btn btn-danger btn-sm">Đăng xuất</button>
+          {!hideLogout ? <button data-testid="logout" onClick={async () => { await signOut(); onLogout() }}
+            className="nft-btn btn-danger btn-sm">Đăng xuất</button> : null}
         </div>
       </div>
     )

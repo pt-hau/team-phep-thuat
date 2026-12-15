@@ -37,9 +37,9 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
     { label: 'Tốc', icon: '💨', value: def.spd, max: 20 },
   ]
   return (
-    <div data-testid="stamp-detail-modal" className="absolute inset-0 z-[55] flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
-      <div className="modal-pop nft-panel nft-panel-roomy max-h-[90dvh] w-full max-w-md overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between">
+    <div data-testid="stamp-detail-modal" className="modal-shell absolute inset-0 z-[55] flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
+      <div className="modal-card modal-pop nft-panel nft-panel-roomy w-full max-w-md" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header flex items-start justify-between">
           <div className="flex gap-3">
             <div className={`nft-portrait relative h-28 w-28 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br ${def.gradient} shadow-lg`} style={{ border: `3px solid ${RARITY_BORDER[def.rarity]}`, '--c': RARITY_BORDER[def.rarity] } as CSSProperties}>
               {detailSwapOn ? (
@@ -59,6 +59,7 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
           </div>
           <button data-testid="close-detail" onClick={onClose} className="nft-btn btn-ghost btn-icon"><X className="h-4 w-4" /></button>
         </div>
+        <div className="modal-body scroll-thin">
         <p className="mt-3 rounded-xl bg-white/5 px-3 py-2 text-xs leading-relaxed text-white/75"><b className="text-amber-300">{ROLE_LABEL[def.role]}:</b> {CLASS_DESC[def.role]}</p>
         <div className="mt-3 space-y-2">
           {rows.map((r) => (
@@ -89,7 +90,8 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
           </div>
         ) : null}
         {enhanceLevel > 0 || evolved ? <p className="mt-2 text-center text-xs font-bold text-emerald-300">{evolved ? 'Đã tiến hóa ✦ · +30% chỉ số, kỹ năng + hình mới ' : ''}{enhanceLevel > 0 ? `Cường hóa +${enhanceLevel}/10` : ''}</p> : null}
-        <button onClick={onClose} className="mt-3 w-full nft-btn btn-primary">Đóng</button>
+        </div>
+        <button onClick={onClose} className="modal-footer mt-3 w-full nft-btn btn-primary">Đóng</button>
       </div>
     </div>
   )

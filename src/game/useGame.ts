@@ -39,11 +39,22 @@ export function useGame() {
   /** Chỉ hiện thông báo, không đổi state — dùng khi kết quả bị máy chủ từ chối. */
   const notify = useCallback((msg: string) => update((p) => p, msg), [update])
 
-  /** Thay toàn bộ state bằng save tải từ đám mây (đã chuẩn hóa về v7). */
-  const replaceState = useCallback((next: GameState) => {
+  /**
+   * Thay toàn bộ state bằng save tải từ đám mây (v48: mặc định IM LẶNG —
+   * trước đây mỗi lần khôi phục phiên/đăng nhập đều ghi toast "Đã tải dữ
+   * liệu từ đám mây!" và thanh toast không tự tắt nên hiện hoài). Chỉ khi
+   * App truyền `toast` (dữ liệu mây ghi đè thay đổi đáng kể, 1 lần/phiên)
+   * mới báo; còn lại giữ nguyên toast hiện tại của máy này.
+   */
+  const replaceState = useCallback((next: GameState, toast?: string) => {
     const norm = normalizeSave(next)
     if (!norm) return
-    setState({ ...norm, toast: 'Đã tải dữ liệu từ đám mây!' })
+    setState((prev) => ({
+      ...norm,
+      toast: toast ?? (prev.toast.startsWith('Đã tải dữ liệu từ đám mây')
+        ? 'Chào pháp sư! Đội 5 tem đánh tuần tự, ghép 3 tem bậc 1 để lên bậc 2.'
+        : prev.toast),
+    }))
   }, [])
 
   const merge = useCallback((key: string, grade: Grade) => {

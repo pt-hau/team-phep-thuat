@@ -4,8 +4,8 @@ export function InviteModal({ invite, teamCount, onAccept, onDecline }: {
   invite: InviteMsg; teamCount: number; onAccept: () => void; onDecline: () => void
 }) {
   return (
-      <div data-testid="incoming-invite" className="absolute inset-0 z-[58] flex items-center justify-center bg-black/70 p-4">
-        <div className="modal-pop nft-panel nft-panel-roomy w-full max-w-sm text-center">
+      <div data-testid="incoming-invite" className="modal-shell absolute inset-0 z-[58] flex items-center justify-center bg-black/70 p-4">
+        <div className="modal-card-scroll scroll-thin modal-pop nft-panel nft-panel-roomy w-full max-w-sm text-center">
           <p className="text-5xl">⚔️</p>
           <h2 className="wizard-title mt-2 text-xl font-black text-amber-200">Lời mời đấu trực tiếp</h2>
           <p className="mt-1 text-sm text-white/80"><b>{invite.from_name}</b> mời bạn đấu 1 trận 5v5 trực tiếp!</p>

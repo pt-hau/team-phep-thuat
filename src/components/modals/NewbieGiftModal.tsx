@@ -32,8 +32,8 @@ export function NewbieGiftModal({ onClaim, onClose }: {
   }
 
   return (
-    <div data-testid="newbie-gift-modal" className="absolute inset-0 z-[55] flex items-center justify-center bg-black/70 p-4">
-      <div className="relative w-full max-w-sm overflow-hidden rounded-3xl bg-gradient-to-b from-[#1d1038] to-[#0b0618] p-5 text-center ring-1 ring-amber-300/50">
+    <div data-testid="newbie-gift-modal" className="modal-shell absolute inset-0 z-[55] flex items-center justify-center bg-black/70 p-4">
+      <div className="modal-card-scroll scroll-thin relative w-full max-w-sm rounded-3xl bg-gradient-to-b from-[#1d1038] to-[#0b0618] p-5 text-center ring-1 ring-amber-300/50">
         {/* Quầng sáng vàng sau gói quà / thẻ */}
         <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400/25 blur-3xl" />
         {phase !== 'gift' ? (

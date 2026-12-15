@@ -1,4 +1,4 @@
-import type { BattleUnit, Element, SkillEffect } from '../../game/types'
+import type { BattleUnit, Element, Rarity, SkillEffect } from '../../game/types'
 import type { LeaderSkillInfo } from '../../game/engine'
 
 export interface BattleState {
@@ -16,11 +16,10 @@ export interface BattleState {
 
 /**
  * Trình tự tung chiêu v43: banner câu nói hiện trước, xong mới tới hiệu
- * ứng MOBA. Ở tốc độ 1x banner 750ms (đọc kịp câu) + hiệu ứng 900ms;
- * x2 chia đôi cả hai giai đoạn. Tổng 1.650ms ở 1x — dài hơn bản chồng
- * lấp cũ 450ms nhưng hiệu ứng được nén nhanh hơn để không kéo chậm trận.
+ * ứng MOBA. Ở tốc độ 1x banner 1.500ms (v48: user chốt 1,5 giây để đọc kịp câu dài) + hiệu ứng 900ms;
+ * x2 chia đôi cả hai giai đoạn. Tổng 2.400ms ở 1x, x2 banner 750ms + tổng 1.200ms.
  */
-export const SKILL_BANNER_MS = 750
+export const SKILL_BANNER_MS = 1500
 export const SKILL_EFFECT_MS = 900
 export const SKILL_FX_TOTAL_MS = SKILL_BANNER_MS + SKILL_EFFECT_MS
 /** Số sát thương/rung sân xuất hiện sau khi hiệu ứng đã chạm mục tiêu. */
@@ -44,4 +43,6 @@ export type SkillFx = {
   effect: SkillEffect
   id: number
   leader?: boolean
+  /** Bậc của tem nói câu (v49: cao độ giọng đọc theo bậc). */
+  rarity?: Rarity
 } | null

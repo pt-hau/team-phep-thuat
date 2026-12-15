@@ -1,6 +1,6 @@
 import { CUSTOM_BUDGET, LEADER_SKILLS, STAMP_MAP, classStatMult, elementMult, enhanceMult, gradeMult, quoteForStamp, quotePoolForStamp } from '../data/stamps'
 import { activeUnit } from './types'
-import type { BattleEvent, BattleUnit, Element, EquipBonus, EquipItem, EquippedPair, GameState, Grade, StampDef, TeamSlot } from './types'
+import type { BattleEvent, BattleUnit, Element, EquipBonus, EquipItem, EquippedPair, GameState, Grade, Rarity, StampDef, TeamSlot } from './types'
 import { collKey } from './types'
 
 export const SAVE_KEY = 'temPhepThuatSolo_save_v1'
@@ -155,6 +155,11 @@ function migrateCustomStamps(customs: import('./types').StampDef[]): import('./t
 function migrateV8(state: GameState): GameState {
   return migrateV41({
     ...state,
+    // v48: toast đám mây của bản cũ bị lưu vào save và hiện hoài mỗi lần mở
+    // game — nạp save thì thay bằng lời chào, không đổi tiến trình/save format.
+    toast: state.toast?.startsWith('Đã tải dữ liệu từ đám mây')
+      ? 'Chào pháp sư! Đội 5 tem đánh tuần tự, ghép 3 tem bậc 1 để lên bậc 2.'
+      : state.toast,
     version: 8,
     customStamps: migrateCustomStamps(state.customStamps),
     unlockedStage: state.unlockedStage === 9 ? 10 : state.unlockedStage,
@@ -494,7 +499,7 @@ export function applySwapUnits(units: BattleUnit[], side: BattleUnit['side'], ta
  * Hiệu ứng theo hệ thủ lĩnh (LEADER_SKILLS ở data/stamps.ts), sức mạnh tính
  * theo Công của thủ lĩnh lúc vào trận. Dùng chung cho trận màn/đấu trường/
  * live và replay phía máy chủ — log nước đi ghi { kind: 'leader', side }. */
-export interface LeaderSkillInfo { element: Element; atk: number; name: string; quote: string; quotes: string[] }
+export interface LeaderSkillInfo { element: Element; atk: number; name: string; quote: string; quotes: string[]; rarity: Rarity }
 
 /**
  * Thông tin kỹ năng thủ lĩnh của 1 đội: lấy thủ lĩnh đã đặt, chưa đặt thì lấy
@@ -519,7 +524,7 @@ export function leaderSkillInfo(
     isLeader: !!leader,
     equip: equipOf(slot.key),
   }, defs)
-  return { element: def.element, atk: unit.atk, name: def.name, quote: unit.quote, quotes: unit.quotes }
+  return { element: def.element, atk: unit.atk, name: def.name, quote: unit.quote, quotes: unit.quotes, rarity: def.rarity }
 }
 
 /** Áp kỹ năng thủ lĩnh của 1 bên. Không tốn lượt, không đổi năng lượng. */

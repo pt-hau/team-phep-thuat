@@ -32,12 +32,13 @@ export function LoginRewardsModal({ state, onClaim, onClose }: {
   }
 
   return (
-    <div data-testid="login-rewards-modal" className="absolute inset-0 z-[55] flex items-center justify-center bg-black/70 p-3" onClick={onClose}>
-      <div className="relative max-h-full w-full max-w-lg overflow-y-auto rounded-3xl bg-gradient-to-b from-[#1d1038] to-[#0b0618] p-4 ring-1 ring-amber-300/50 sm:p-5" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-1 flex items-center justify-between gap-2">
+    <div data-testid="login-rewards-modal" className="modal-shell absolute inset-0 z-[55] flex items-center justify-center bg-black/70 p-3" onClick={onClose}>
+      <div className="modal-card relative w-full max-w-lg rounded-3xl bg-gradient-to-b from-[#1d1038] to-[#0b0618] p-4 ring-1 ring-amber-300/50 sm:p-5" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header mb-1 flex items-center justify-between gap-2">
           <h2 className="text-lg font-black text-amber-200">📅 Điểm danh 7 ngày</h2>
           <button data-testid="login-rewards-close" onClick={onClose} className="nft-btn btn-ghost btn-icon" aria-label="Đóng"><X className="h-4 w-4" /></button>
         </div>
+        <div className="modal-body scroll-thin">
         <p className="mb-3 text-xs text-white/70">
           Vào game mỗi ngày để nhận thưởng tăng dần. Bỏ ngày không sao — chu kỳ chờ bạn nhận tiếp, không mất tiến trình.
         </p>
@@ -124,6 +125,7 @@ export function LoginRewardsModal({ state, onClaim, onClose }: {
             Nhận thưởng ngày {dayIndex + 1} · {LOGIN_REWARDS[dayIndex].label}
           </button>
         )}
+        </div>
       </div>
     </div>
   )

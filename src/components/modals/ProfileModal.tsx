@@ -17,13 +17,13 @@ export function ProfileModal({ state, onlineName, onClose }: { state: GameState;
     ['👥 Đội hình', `${state.team.filter(Boolean).length}/5 tem`],
   ]
   return (
-    <div data-testid="profile-modal" className="absolute inset-0 z-[55] flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
-      <div className="modal-pop nft-panel nft-panel-roomy w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-3 flex items-center justify-between">
+    <div data-testid="profile-modal" className="modal-shell absolute inset-0 z-[55] flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
+      <div className="modal-card modal-pop nft-panel nft-panel-roomy w-full max-w-md" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header mb-3 flex items-center justify-between">
           <h2 className="wizard-title text-xl font-black text-amber-200">📜 Hồ sơ pháp sư</h2>
           <button data-testid="close-profile" onClick={onClose} className="nft-btn btn-ghost btn-icon"><X className="h-4 w-4" /></button>
         </div>
-        <div className="space-y-2">
+        <div className="modal-body scroll-thin"><div className="space-y-2">
           {rows.map(([k, v]) => (
             <p key={k} className="flex items-center justify-between gap-2 rounded-xl bg-white/5 px-3 py-2 text-sm">
               <span className="font-bold text-white/70">{k}</span><span className="text-right font-black">{v}</span>
@@ -35,8 +35,8 @@ export function ProfileModal({ state, onlineName, onClose }: { state: GameState;
           <div className="h-2.5 overflow-hidden rounded-full bg-white/10">
             <div className="h-full rounded-full bg-gradient-to-r from-violet-400 to-amber-300" style={{ width: `${Math.min(100, (state.honour / 100) * 100)}%` }} />
           </div>
-        </div>
-        <button onClick={onClose} className="mt-3 w-full nft-btn btn-primary">Đóng</button>
+        </div></div>
+        <button onClick={onClose} className="modal-footer mt-3 w-full nft-btn btn-primary">Đóng</button>
       </div>
     </div>
   )

@@ -335,7 +335,7 @@ export function MobaSkillFx({ fx, target, actor, speed }: {
     '--ay': `${ay}%`,
     '--dir': dir,
     '--moba-scale': profile.scale,
-    // v43: hiệu ứng chạy sau banner 750ms nên nén còn 72% thời lượng gốc
+    // v43: hiệu ứng chạy sau banner câu nói nên nén còn 72% thời lượng gốc
     // để cả chuỗi chiêu chỉ dài 1.650ms ở 1x (x2 vẫn chia đôi tiếp).
     '--fx-time': 0.72 / speed,
     '--flash': profile.flash,

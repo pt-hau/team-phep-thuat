@@ -105,6 +105,21 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
 /* Modal v20: xuất hiện nảy nhẹ. */
 @keyframes modalPop { 0% { transform: scale(.92) translateY(10px); opacity: 0; } 100% { transform: scale(1) translateY(0); opacity: 1; } }
 .modal-pop { animation: modalPop .22s ease-out; }
+/* v48 — khung modal dùng chung: modal dài hơn màn hình không còn bị cắt.
+   .modal-shell là lớp nền phủ kín; .modal-card giới hạn 92dvh, xếp dọc
+   header/body/footer; .modal-body là phần duy nhất cuộn (overflow-y auto)
+   nên tiêu đề, nút đóng (X) và nút footer luôn với tới được ở mọi chiều
+   cao cửa sổ. Modal ngắn (mời đấu/quà tân thủ) dùng .modal-card-scroll:
+   cả thẻ cuộn trong giới hạn 92dvh. */
+.modal-shell { overflow: hidden; }
+.modal-card { display: flex; flex-direction: column; max-height: min(92dvh, 100%); min-height: 0; }
+.modal-header, .modal-footer { flex-shrink: 0; }
+.modal-body { min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding-right: .15rem; }
+.modal-card-scroll { max-height: min(92dvh, 100%); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
+/* v48 — rail trái sảnh: dài hơn chiều cao màn hình thì cuộn trong cột,
+   không đẩy tràn trang. Thanh cuộn mảnh dùng chung .scroll-thin. */
+.lobby-rail { max-height: calc(100dvh - 9.5rem); overscroll-behavior: contain; scrollbar-width: thin; }
+.lobby-rail::-webkit-scrollbar { width: 4px; }
 /* Sân chiến đấu: ảnh hòn đảo bay lấy từ game Vườn Nhà Bé (bg-island.webp).
    Ảnh đặt bằng inline style trong BattleView để Vite đóng gói đúng đường dẫn. */
 .battle-field { background-color: #7ecbf2; box-shadow: 0 0 32px rgba(139,92,246,.35), inset 0 0 40px rgba(0,0,0,.18); }

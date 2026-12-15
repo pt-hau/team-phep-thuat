@@ -5,6 +5,7 @@ import { SKILL_BANNER_MS } from './types'
 import type { SkillFx } from './types'
 import type { BattleUnit } from '../../game/types'
 import { MobaSkillFx } from './MobaSkillFx'
+import { cancelSpeech, speakQuote } from '../../game/sound'
 
 /**
  * Hiệu ứng chiến đấu kiểu anime / ma pháp (v23, port nguyên từ mẫu
@@ -68,7 +69,7 @@ export function SlashFx({ kind, color, delayed }: { kind: 'hit' | 'heal'; color:
 /**
  * Toàn bộ hiệu ứng tung chiêu theo trình tự v43:
  * 1) Banner thanh xéo hiện CÂU NÓI độc quyền của nhân vật (chữ lớn),
- *    tên tem + tên chiêu là text nhỏ bên dưới — 750ms ở 1x.
+ *    tên tem + tên chiêu là text nhỏ bên dưới — 1.500ms ở 1x (v48, x2 còn 750ms).
  * 2) Banner xong mới chạy hiệu ứng thiên tai MOBA (MobaSkillFx, v42).
  * x2 tốc độ chia đôi cả hai giai đoạn.
  */
@@ -85,6 +86,12 @@ export function SkillFxLayer({ fx, target, actor, icon, speed }: {
     const t = window.setTimeout(() => setPhase('effect'), SKILL_BANNER_MS / speed)
     return () => window.clearTimeout(t)
   }, [fx.id, speed])
+  // v49: banner hiện là đọc câu nói thành lời (nếu bật tiếng + giọng đọc).
+  useEffect(() => {
+    speakQuote(fx.quote, fx.rarity ?? actor?.rarity)
+    return () => cancelSpeech()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fx.id])
 
   if (phase === 'effect') {
     return (

@@ -7,7 +7,7 @@ import { LobbyPage } from './components/lobby/LobbyPage'
 import { Page, PAGE_BG, SNOW_IMAGES, SNOW_SIZE, GUEST_KEY } from './components/shared'
 import { HONOUR_TO_UNLOCK_STAGE8, LEADER_SKILLS, STAMP_MAP, STAGES, allStampsWith, chapterOf, equipBonusFor, equipBonusFromPair, loginRewardState, randomQuoteFromPool, rivalsForDay, stampMapWith } from './data/stamps'
 import { aiChoose, aiShouldUseLeaderSkill, applyAction, applyLeaderSkill, applySwapUnits, battleWinner, leaderSkillInfo, makeUnit, startTurn, todayKey, SAVE_KEY } from './game/engine'
-import { playAttack, playClick, playHit, playLose, playSkill, playWin, setSoundMuted } from './game/sound'
+import { isMusicEnabled, isVoiceEnabled, playAttack, playClick, playHit, playLose, playSkill, playWin, setMusicDucked, setMusicEnabled, setSoundMuted, setVoiceEnabled, startMusic } from './game/sound'
 import type { BattleUnit, Grade, StampDef } from './game/types'
 import { activeUnit, collKey } from './game/types'
 import { useGame } from './game/useGame'
@@ -52,9 +52,12 @@ export default function App() {
   const [upgradeSub, setUpgradeSub] = useState<'merge' | 'enhance' | 'equip'>('enhance')
   /** Modal chi tiết tem (v20): bấm vào thẻ bất kỳ để mở, bấm nền/x để đóng. */
   const [detailStamp, setDetailStamp] = useState<{ def: StampDef; grade: Grade } | null>(null)
-  /** Modal hồ sơ pháp sư (v20): mở từ nút 📜 Hồ sơ ở sảnh. */
+  /** Modal hồ sơ pháp sư (v20): v48 mở từ modal tài khoản trên header. */
   const [showProfile, setShowProfile] = useState(false)
   const [showAccount, setShowAccount] = useState(false)
+  // v49: công tắc giọng đọc câu nói + nhạc nền (lưu localStorage theo máy).
+  const [voiceOn, setVoiceOn] = useState(isVoiceEnabled)
+  const [musicOn, setMusicOn] = useState(isMusicEnabled)
   const [entered, setEntered] = useState<boolean>(() => {
     try { return localStorage.getItem(GUEST_KEY) === '1' } catch { return false }
   })
@@ -124,9 +127,20 @@ export default function App() {
         if (raw) localStorage.setItem(SAVE_KEY + '_backup', raw)
       } catch { /* bỏ qua */ }
       lastUploadedRef.current = JSON.stringify(cloud.save)
-      g.replaceState(cloud.save)
+      // v48: chỉ báo 1 lần/phiên khi bản mây ghi đè thay đổi đáng kể so với
+      // máy này (tiến trình/tiền/bộ tem/đội hình khác); giống nhau thì im lặng.
+      const local = stateRef.current
+      const collectionTotal = (c: Record<string, number>) => Object.values(c).reduce((a, b) => a + (b ?? 0), 0)
+      const significant = cloud.save.clearedStage !== local.clearedStage
+        || cloud.save.unlockedStage !== local.unlockedStage
+        || cloud.save.honour !== local.honour
+        || cloud.save.coins !== local.coins
+        || cloud.save.gems !== local.gems
+        || collectionTotal(cloud.save.collection) !== collectionTotal(local.collection)
+        || JSON.stringify(cloud.save.team) !== JSON.stringify(local.team)
+      g.replaceState(cloud.save, significant ? 'Đã tải dữ liệu từ đám mây!' : undefined)
       setOnlineName(cloud.displayName || nameFromForm || user.email)
-      setSyncNote('Đã tải dữ liệu từ đám mây (bản lưu trên máy này đã sao lưu).')
+      setSyncNote('')
       refreshOnlineLists(user.id, cloud.save.honour)
     } else {
       const name = nameFromForm || user.email.split('@')[0]
@@ -134,7 +148,7 @@ export default function App() {
       const err = await uploadSave(user.id, name, stateRef.current)
       lastUploadedRef.current = JSON.stringify(stateRef.current)
       setOnlineName(name)
-      setSyncNote(err ? 'Chưa tải lên được: ' + err : 'Đã tải dữ liệu trên máy này lên đám mây.')
+      setSyncNote(err ? 'Chưa tải lên được: ' + err : '')
       refreshOnlineLists(user.id, stateRef.current.honour)
     }
   }, [g, refreshOnlineLists])
@@ -173,7 +187,8 @@ export default function App() {
       if (json === lastUploadedRef.current) return
       lastUploadedRef.current = json
       const err = await uploadSave(onlineUser.id, onlineName || onlineUser.email, state)
-      setSyncNote(err ? 'Đồng bộ thất bại: ' + err : 'Đã đồng bộ lên đám mây.')
+      // v48: đồng bộ nền thành công thì im lặng, chỉ báo khi lỗi.
+      setSyncNote(err ? 'Đồng bộ thất bại: ' + err : '')
     }, 2500)
     return () => clearTimeout(t)
   }, [state, onlineUser, onlineName])
@@ -399,6 +414,15 @@ export default function App() {
     return () => clearInterval(t)
   }, [page])
   useEffect(() => { setSoundMuted(state.muted) }, [state.muted])
+  // v49: nhạc nền chỉ phát sau tương tác đầu tiên (chính sách autoplay).
+  useEffect(() => {
+    const kick = () => startMusic()
+    window.addEventListener('pointerdown', kick)
+    window.addEventListener('keydown', kick)
+    return () => { window.removeEventListener('pointerdown', kick); window.removeEventListener('keydown', kick) }
+  }, [])
+  // Vào trận giảm nhẹ nhạc nền, ra trận trả lại.
+  useEffect(() => { setMusicDucked(!!battle || !!liveSession) }, [battle, liveSession])
 
   /** Các ô đội hình đang có tem thật trong kho. Thứ tự ô = thứ tự ra trận. */
   const teamSlotsOwned = useMemo(() => {
@@ -526,7 +550,7 @@ export default function App() {
 
   const skillTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   function showSkillFx(actor: BattleUnit, targetUid: string | null) {
-    setSkillFx({ actorUid: actor.uid, targetUid, skillName: actor.skillName, quote: randomQuoteFromPool(actor.quotes), actorName: actor.name.replace(/ ✦$/, ''), element: actor.element, effect: actor.skillEffect, id: Date.now() })
+    setSkillFx({ actorUid: actor.uid, targetUid, skillName: actor.skillName, quote: randomQuoteFromPool(actor.quotes), actorName: actor.name.replace(/ ✦$/, ''), element: actor.element, effect: actor.skillEffect, rarity: actor.rarity, id: Date.now() })
     if (skillTimer.current) clearTimeout(skillTimer.current)
     skillTimer.current = setTimeout(() => setSkillFx(null), SKILL_FX_TOTAL_MS / stateRef.current.battleSpeed)
   }
@@ -586,6 +610,7 @@ export default function App() {
         element: info.element,
         effect: info.element === 'water' ? 'heal' : info.element === 'fire' ? 'burn' : 'stun',
         leader: true,
+        rarity: info.rarity,
         id: Date.now(),
       })
       if (skillTimer.current) clearTimeout(skillTimer.current)
@@ -637,7 +662,7 @@ export default function App() {
     actionLogRef.current = []
     const foe0 = units.find((u) => u.side === 'enemy')
     setBattle({ stageId, units, round: 1, log: [`Trận 5 đấu 5 bắt đầu! ${stage.name}.`, 'Mỗi bên 5 tem, đánh tuần tự — hết máu thì tem tiếp theo ra trận.', 'Tem tốc độ cao đánh trước.'], winner: null,
-      leaderSkill: { player: myLeaderInfo(), enemy: foe0 ? { element: foe0.element, atk: foe0.atk, name: foe0.name.replace(/ ✦$/, ''), quote: foe0.quote, quotes: foe0.quotes } : null },
+      leaderSkill: { player: myLeaderInfo(), enemy: foe0 ? { element: foe0.element, atk: foe0.atk, name: foe0.name.replace(/ ✦$/, ''), quote: foe0.quote, quotes: foe0.quotes, rarity: foe0.rarity } : null },
       leaderSkillUsed: { player: false, enemy: false } })
     setTurnStarted('')
     setPage('map')
@@ -670,7 +695,7 @@ export default function App() {
     actionLogRef.current = []
     const foe0 = units.find((u) => u.side === 'enemy')
     setBattle({ stageId: 0, units, round: 1, log: [`Đấu trường! Bạn thách đấu ${rival.name} (${rival.title}).`, 'Thắng để nhận danh vọng, đủ 100 danh vọng mở Tử Thần Trận.'], winner: null, arena: { rivalIdx, rivalName: rival.name, honour: rival.honour, coins: rival.coins },
-      leaderSkill: { player: myLeaderInfo(), enemy: foe0 ? { element: foe0.element, atk: foe0.atk, name: foe0.name.replace(/ ✦$/, ''), quote: foe0.quote, quotes: foe0.quotes } : null },
+      leaderSkill: { player: myLeaderInfo(), enemy: foe0 ? { element: foe0.element, atk: foe0.atk, name: foe0.name.replace(/ ✦$/, ''), quote: foe0.quote, quotes: foe0.quotes, rarity: foe0.rarity } : null },
       leaderSkillUsed: { player: false, enemy: false } })
     setTurnStarted('')
     setPage('arena')
@@ -760,9 +785,9 @@ export default function App() {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,#7c3aed55_0%,transparent_55%)]" style={{ zIndex: -15 }} />
       {!battle && !liveSession && PAGE_BG[page] ? <div className="scene-bg" style={{ backgroundImage: `url(${PAGE_BG[page]})`, zIndex: -15 }} /> : null}
 
-      <AppHeader state={state} onlineUser={onlineUser} onlineName={onlineName} onHome={() => { playClick(); setPage('lobby'); setBattle(null) }} onOpenPack={() => { const got = g.openPack(); setPackResult(got) }} onToggleMute={() => g.toggleMute()} onOpenAccount={() => setShowAccount(true)} />
+      <AppHeader state={state} onlineUser={onlineUser} onlineName={onlineName} onHome={() => { playClick(); setPage('lobby'); setBattle(null) }} onOpenPack={() => { const got = g.openPack(); setPackResult(got) }} onToggleMute={() => g.toggleMute()} onOpenAccount={() => { setSyncNote(''); setShowAccount(true) }} />
 
-      {!battle && !liveSession ? <p className="relative z-[60] mx-3 mt-2 rounded-full bg-slate-900/70 px-4 py-1.5 text-center text-sm text-white/90 ring-1 ring-amber-300/30">{state.toast}</p> : null}
+      {!battle && !liveSession ? <p className="pointer-events-none relative z-[54] mx-3 mt-2 rounded-full bg-slate-900/70 px-4 py-1.5 text-center text-sm text-white/90 ring-1 ring-amber-300/30">{state.toast}</p> : null}
 
       <Suspense fallback={<div className="p-4 text-center text-sm font-bold text-white/60">Đang tải trang…</div>}>
       <main ref={setMainRef} className={`app-main scroll-thin relative z-40 flex min-w-0 flex-1 flex-col overflow-x-hidden px-2 pt-2 ${battle || liveSession ? 'overflow-hidden pb-3' : 'overflow-y-auto pb-3'}`}>
@@ -777,7 +802,7 @@ export default function App() {
         ) : battle ? (
           <BattleView battle={battle} currentActor={currentActor} fx={fx} skillFx={skillFx} speed={state.battleSpeed} onToggleSpeed={() => g.setBattleSpeed(state.battleSpeed === 2 ? 1 : 2)} onAct={playerAct} onSwap={swapActive} onLeaderSkill={() => { if (currentActor?.side === 'player') doLeaderSkill('player') }} onExit={() => setBattle(null)} onRematch={() => battle.arena?.online && lastOnlineOppRef.current ? startOnlineArenaBattle(lastOnlineOppRef.current) : battle.arena ? startArenaBattle(battle.arena.rivalIdx) : startBattle(battle.stageId)} onDetail={(u) => setDetailStamp({ def: defsMap[u.key] ?? STAMP_MAP[u.key], grade: u.grade })} />
         ) : page === 'lobby' ? (
-          <LobbyPage state={state} onGo={(p) => setPage(p)} onExit={exitToGate} onReset={() => g.resetGame()} onProfile={() => setShowProfile(true)}
+          <LobbyPage state={state} onGo={(p) => setPage(p)} onReset={() => g.resetGame()}
             loggedIn={!!onlineUser} loginClaimable={loginClaimable} onOpenLogin={() => setLoginOpen(true)} />
         ) : page === 'collection' ? (
           <CollectionPage state={state} allStamps={allStamps} elementFilter={elementFilter} onFilterChange={setElementFilter} onDetail={(def, grade) => setDetailStamp({ def, grade })} />
@@ -793,7 +818,7 @@ export default function App() {
         ) : page === 'camp' ? (
           <CampSection state={state} g={g} nowTick={nowTick} />
         ) : page === 'arena' ? (
-          <ArenaSection state={state} g={g} defsMap={defsMap} teamSlotsOwned={teamSlotsOwned} onStartArena={startArenaBattle} onDetail={(key, grade) => setDetailStamp({ def: defsMap[key], grade })} live={{ queueing: liveQueueing, teamReady: teamSlotsOwned.length === 5, onFindMatch: () => setLiveQueueing(true), onCancelQueue: cancelLiveQueue }} online={{ enabled: ONLINE_ENABLED, user: onlineUser, displayName: onlineName, opponents, leaderboard, recentBattles, onRefresh: () => onlineUser && refreshOnlineLists(onlineUser.id, state.honour), onStartOnline: startOnlineArenaBattle }} onOpenAccount={() => setShowAccount(true)} />
+          <ArenaSection state={state} g={g} defsMap={defsMap} teamSlotsOwned={teamSlotsOwned} onStartArena={startArenaBattle} onDetail={(key, grade) => setDetailStamp({ def: defsMap[key], grade })} live={{ queueing: liveQueueing, teamReady: teamSlotsOwned.length === 5, onFindMatch: () => setLiveQueueing(true), onCancelQueue: cancelLiveQueue }} online={{ enabled: ONLINE_ENABLED, user: onlineUser, displayName: onlineName, opponents, leaderboard, recentBattles, onRefresh: () => onlineUser && refreshOnlineLists(onlineUser.id, state.honour), onStartOnline: startOnlineArenaBattle }} onOpenAccount={() => { setSyncNote(''); setShowAccount(true) }} />
         ) : page === 'maker' ? (
           <MakerSection state={state} g={g} onDetail={(def, grade) => setDetailStamp({ def, grade })} />
         ) : page === 'shop' ? (
@@ -820,9 +845,13 @@ export default function App() {
       ) : null}
       {showProfile ? <ProfileModal state={state} onlineName={onlineName} onClose={() => setShowProfile(false)} /> : null}
       {showAccount ? <AccountModal enabled={ONLINE_ENABLED} user={onlineUser} displayName={onlineName} syncNote={syncNote} busy={syncBusy}
+        onProfile={() => { setShowAccount(false); setShowProfile(true) }}
+        voiceOn={voiceOn} musicOn={musicOn}
+        onToggleVoice={() => { const next = !voiceOn; setVoiceOn(next); setVoiceEnabled(next) }}
+        onToggleMusic={() => { const next = !musicOn; setMusicOn(next); setMusicEnabled(next) }}
         onLoginDone={(u, n) => { handleOnlineLogin(u, n); setShowAccount(false) }}
-        onLogout={() => { handleOnlineLogout(); setShowAccount(false) }}
-        onUpload={handleCloudUpload} onDownload={handleCloudDownload} onClose={() => setShowAccount(false)} /> : null}
+        onLogout={() => { void exitToGate(); setShowAccount(false) }}
+        onUpload={handleCloudUpload} onDownload={handleCloudDownload} onClose={() => { setSyncNote(''); setShowAccount(false) }} /> : null}
 
 {incomingInvite ? <InviteModal invite={incomingInvite} teamCount={state.team.filter(Boolean).length} onAccept={() => void acceptIncomingInvite()} onDecline={() => void declineIncomingInvite()} /> : null}
 {giftOpen ? <NewbieGiftModal onClaim={() => g.claimNewbieGift()} onClose={() => setGiftOpen(false)} /> : null}

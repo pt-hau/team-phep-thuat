@@ -83,7 +83,7 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
     else show()
   }
   function showSkillFx(actor: BattleUnit, targetUid: string | null) {
-    setSkillFx({ actorUid: actor.uid, targetUid, skillName: actor.skillName, quote: randomQuoteFromPool(actor.quotes), actorName: actor.name.replace(/ ✦$/, ''), element: actor.element, effect: actor.skillEffect, id: Date.now() })
+    setSkillFx({ actorUid: actor.uid, targetUid, skillName: actor.skillName, quote: randomQuoteFromPool(actor.quotes), actorName: actor.name.replace(/ ✦$/, ''), element: actor.element, effect: actor.skillEffect, rarity: actor.rarity, id: Date.now() })
     if (skillTimer.current) clearTimeout(skillTimer.current)
     skillTimer.current = setTimeout(() => setSkillFx(null), SKILL_FX_TOTAL_MS / speed)
   }
@@ -166,7 +166,7 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
       winner: winner ?? b.winner,
       leaderSkillUsed: { ...b.leaderSkillUsed, [side]: true },
     })
-    setSkillFx({ actorUid: actor.uid, targetUid: info.element === 'water' ? actor.uid : activeUnit(b.units, side === 'player' ? 'enemy' : 'player')?.uid ?? null, skillName: LEADER_SKILLS[info.element].name, quote: randomQuoteFromPool(info.quotes), actorName: info.name, element: info.element, effect: info.element === 'water' ? 'heal' : info.element === 'fire' ? 'burn' : 'stun', leader: true, id: Date.now() })
+    setSkillFx({ actorUid: actor.uid, targetUid: info.element === 'water' ? actor.uid : activeUnit(b.units, side === 'player' ? 'enemy' : 'player')?.uid ?? null, skillName: LEADER_SKILLS[info.element].name, quote: randomQuoteFromPool(info.quotes), actorName: info.name, element: info.element, effect: info.element === 'water' ? 'heal' : info.element === 'fire' ? 'burn' : 'stun', leader: true, rarity: info.rarity, id: Date.now() })
     if (skillTimer.current) clearTimeout(skillTimer.current)
     skillTimer.current = setTimeout(() => setSkillFx(null), SKILL_FX_TOTAL_MS / speed)
     const dmg = res.events.find((e) => e.kind === 'skill' || e.kind === 'heal')
