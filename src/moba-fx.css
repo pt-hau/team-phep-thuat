@@ -565,11 +565,11 @@
 }
 
 /* Banner câu nói v43: giữ thanh xéo + màu hệ đã duyệt, chữ lớn là câu
-   nói độc quyền của nhân vật, tên tem + tên chiêu nhỏ bên dưới. Banner
-   chạy 1,5 giây ở 1x (v61, giọng tắt nên rút từ 3 giây) rồi mới tới
-   hiệu ứng MOBA; x2 chia đôi qua --fx-time. Animation phải dài đúng
-   bằng giai đoạn banner, nếu ngắn hơn thì thanh chữ trượt đi mất trước
-   khi đọc kịp.
+   nói độc quyền của nhân vật, tên tem + tên chiêu nhỏ bên dưới. v70:
+   banner 1 giây ở 1x, giọng đọc bật thì 3 giây — thời lượng động qua
+   --banner-dur do NftFx đặt (đã chia theo tốc độ trận). Animation phải
+   dài đúng bằng giai đoạn banner, nếu ngắn hơn thì thanh chữ trượt đi
+   mất trước khi đọc kịp.
    Lớp tối nhẹ để vẫn thấy sân phía dưới. */
 .nft-root .nft-cutin-dim {
   background:
@@ -577,8 +577,8 @@
     linear-gradient(100deg, transparent, color-mix(in srgb, var(--c) 16%, transparent), transparent);
 }
 .nft-root .nft-cutin-dim,
-.nft-root .nft-cutin-ghost { animation-duration: calc(1.5s * var(--fx-time, 1)); }
-.nft-root .nft-cutin-band { animation-duration: calc(1.5s * var(--fx-time, 1)); }
+.nft-root .nft-cutin-ghost { animation-duration: var(--banner-dur, 1s); }
+.nft-root .nft-cutin-band { animation-duration: var(--banner-dur, 1s); }
 .nft-root .nft-cutin-text { min-width: 0; max-width: min(78vw, 760px); text-align: center; }
 .nft-root .nft-cutin-quote {
   font-family: var(--nft-font); font-style: italic; font-weight: 800;

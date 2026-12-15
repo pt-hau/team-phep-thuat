@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { ELEMENT_COLOR, ELEMENT_ICON, ELEMENT_LABEL } from '../../data/stamps'
-import { SKILL_BANNER_MS } from './types'
+import { skillBannerMs } from './types'
 import type { SkillFx } from './types'
 import type { BattleUnit } from '../../game/types'
 import { MobaSkillFx } from './MobaSkillFx'
@@ -69,7 +69,8 @@ export function SlashFx({ kind, color, delayed }: { kind: 'hit' | 'heal'; color:
 /**
  * Toàn bộ hiệu ứng tung chiêu theo trình tự v43:
  * 1) Banner thanh xéo hiện CÂU NÓI độc quyền của nhân vật (chữ lớn),
- *    tên tem + tên chiêu là text nhỏ bên dưới — 1.500ms ở 1x (v61, x2 còn 750ms).
+ *    tên tem + tên chiêu là text nhỏ bên dưới — v70: 1.000ms ở 1x, giọng
+ *    đọc đang bật thì 3.000ms cho nghe hết câu (x2 chia đôi).
  * 2) Banner xong mới chạy hiệu ứng thiên tai MOBA (MobaSkillFx, v42).
  * x2 tốc độ chia đôi cả hai giai đoạn.
  * v50: tắt "hiệu ứng câu nói" thì bỏ giai đoạn 1 (không banner, không
@@ -83,14 +84,16 @@ export function SkillFxLayer({ fx, target, actor, icon, speed }: {
   speed: 1 | 2
 }) {
   // v50: chốt lựa chọn câu nói tại lúc tung chiêu (component được key theo fx.id).
+  // v70: chốt luôn thời lượng banner (1s, hoặc 3s khi giọng đọc sẽ kêu).
   const [quoteOn] = useState(isQuoteFxEnabled)
+  const [bannerMs] = useState(skillBannerMs)
   const [phase, setPhase] = useState<'banner' | 'effect'>(quoteOn ? 'banner' : 'effect')
   useEffect(() => {
     if (!quoteOn) { setPhase('effect'); return }
     setPhase('banner')
-    const t = window.setTimeout(() => setPhase('effect'), SKILL_BANNER_MS / speed)
+    const t = window.setTimeout(() => setPhase('effect'), bannerMs / speed)
     return () => window.clearTimeout(t)
-  }, [fx.id, speed, quoteOn])
+  }, [fx.id, speed, quoteOn, bannerMs])
   // v49: banner hiện là đọc câu nói thành lời (nếu bật tiếng + giọng đọc).
   // v50: tắt hiệu ứng câu nói thì không đọc.
   useEffect(() => {
@@ -117,7 +120,7 @@ export function SkillFxLayer({ fx, target, actor, icon, speed }: {
       data-actor={fx.actorName}
       data-skill={fx.skillName}
       className="nft-cutin"
-      style={{ '--c': color, '--fx-time': 1 / speed } as CSSProperties}
+      style={{ '--c': color, '--fx-time': 1 / speed, '--banner-dur': `${bannerMs / 1000 / speed}s` } as CSSProperties}
     >
       <div className="nft-cutin-dim" />
       <span className="nft-cutin-ghost" aria-hidden>{fx.actorName.toUpperCase()}</span>

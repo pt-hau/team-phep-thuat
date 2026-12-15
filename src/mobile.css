@@ -264,10 +264,10 @@
     left: 8px;
   }
   /* v69: thẻ trận kiểu Bộ tem — bề rộng giữ 100px, cao theo thẻ. */
-  .nft-root .battle-unit .bfx-ring { width: 110px; }
+  .nft-root .battle-unit .bfx-ring { width: 104px; }
   .nft-root .battle-unit .nft-slot { width: 100px; }
   .nft-root .battle-unit .bfx-hp {
-    width: 110px;
+    width: 104px;
     height: 10px;
     margin-top: .3rem;
   }
@@ -479,8 +479,8 @@
   .nft-root .battle-unit-slot--player { bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
   .nft-root .battle-unit-card { width: 92px; }
   .nft-root .battle-unit .nft-slot { width: 92px; }
-  .nft-root .battle-unit .bfx-ring { width: 102px; }
-  .nft-root .battle-unit .bfx-hp { width: 102px; }
+  .nft-root .battle-unit .bfx-ring { width: 96px; }
+  .nft-root .battle-unit .bfx-hp { width: 96px; }
   .nft-root .battle-card-emoji { font-size: 2.35rem; }
   .nft-root .battle-unit-aura {
     width: 112px;
@@ -500,8 +500,8 @@
   .nft-root .battle-unit-slot { width: 150px; }
   .nft-root .battle-unit-card { width: 92px; }
   .nft-root .battle-unit .nft-slot { width: 92px; }
-  .nft-root .battle-unit .bfx-ring { width: 102px; }
-  .nft-root .battle-unit .bfx-hp { width: 102px; }
+  .nft-root .battle-unit .bfx-ring { width: 96px; }
+  .nft-root .battle-unit .bfx-hp { width: 96px; }
 }
 
 /* v64: header 1 hàng — nấc hẹp hơn: logo rút còn icon, tên cắt ngắn hơn. */
@@ -546,8 +546,8 @@
 @media (max-width: 640px) and (max-height: 520px) {
   .nft-root .battle-unit-card { width: 84px; }
   .nft-root .battle-unit .nft-slot { width: 84px; }
-  .nft-root .battle-unit .bfx-ring { width: 94px; }
-  .nft-root .battle-unit .bfx-hp { width: 94px; }
+  .nft-root .battle-unit .bfx-ring { width: 88px; }
+  .nft-root .battle-unit .bfx-hp { width: 88px; }
   .nft-root .battle-unit-aura { width: 98px; height: 98px; }
   .nft-root .battle-unit-slot--enemy { top: calc(78px + env(safe-area-inset-top, 0px)); }
   .nft-root .battle-unit-slot--player { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }

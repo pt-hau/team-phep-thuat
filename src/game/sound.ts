@@ -79,6 +79,11 @@ let voiceOn = pref(VOICE_KEY, false)
 let musicOn = pref(MUSIC_KEY)
 let quoteFxOn = pref(QUOTE_FX_KEY)
 export function isVoiceEnabled() { return voiceOn }
+/** Tiếng chung đang tắt hay không (nút loa trên header). */
+export function isSoundMuted() { return muted }
+/** v70: giọng đọc thực sự sẽ kêu khi tung chiêu (💬 bật + 🗣️ bật + tiếng chung bật)
+ *  — banner câu nói dựa vào đây để hiện 3 giây cho nghe hết câu, còn lại 1 giây. */
+export function isVoiceAudible() { return quoteFxOn && voiceOn && !muted }
 export function isMusicEnabled() { return musicOn }
 export function isQuoteFxEnabled() { return quoteFxOn }
 export function setQuoteFxEnabled(on: boolean) {

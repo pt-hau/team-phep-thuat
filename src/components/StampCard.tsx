@@ -45,7 +45,8 @@ export function StampCard({ def, grade, count, selected, onClick, testId, compac
             <div className={`${compact ? 'py-2 text-4xl' : 'py-3 text-5xl'} text-center drop-shadow-lg`}>{portraitEmoji}</div>
           )}
           <span className={glossClassName(resolved)} aria-hidden />
-          <span className="absolute left-1 top-1 z-10 rounded-full bg-black/45 px-1 py-0.5 text-[9px] font-bold">{ELEMENT_ICON[def.element]} {ELEMENT_LABEL[def.element]}</span>
+          {/* v70: hệ trên thẻ chỉ hiện ICON (bỏ chữ Nước/Lửa/Sét), title giữ tên hệ. */}
+          <span title={ELEMENT_LABEL[def.element]} className="absolute left-1 top-1 z-10 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-black/45 text-[10px]">{ELEMENT_ICON[def.element]}</span>
           <span className="absolute right-1 top-1 z-10 text-[9px] font-black text-yellow-200" style={{ textShadow: '0 1px 3px rgba(0,0,0,.6)' }}>{gradeStars(grade)}</span>
           {count !== undefined ? (
             <span className="absolute bottom-1 right-1 rounded-full bg-black/65 px-1.5 py-0.5 text-[10px] font-bold">x{count}</span>

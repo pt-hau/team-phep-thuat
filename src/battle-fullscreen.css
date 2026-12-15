@@ -165,9 +165,9 @@
    bỏ hàng chỉ số + nhãn chữ hệ. Chiều cao thẻ = bề rộng + hàng tên;
    chip hệ cũ đã bỏ nên tổng chiều cao cụm gần như cũ. */
 .nft-root .battle-unit .nft-slot { content-visibility: visible; position: relative; width: var(--bc-card); border-radius: 8px; }
-.nft-root .battle-unit .bfx-ring { border-radius: 14px; width: calc(var(--bc-card) + 10px); }
+.nft-root .battle-unit .bfx-ring { border-radius: 11px; width: calc(var(--bc-card) + 4px); }
 .nft-root .battle-unit .bfx-hp {
-  width: calc(var(--bc-card) + 10px);
+  width: calc(var(--bc-card) + 4px);
   height: 13px;
   margin-top: .35rem;
 }

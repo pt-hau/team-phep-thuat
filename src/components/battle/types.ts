@@ -1,6 +1,6 @@
 import type { BattleUnit, Element, Rarity, SkillEffect } from '../../game/types'
 import type { LeaderSkillInfo } from '../../game/engine'
-import { isQuoteFxEnabled } from '../../game/sound'
+import { isQuoteFxEnabled, isVoiceAudible } from '../../game/sound'
 
 export interface BattleState {
   stageId: number
@@ -17,18 +17,22 @@ export interface BattleState {
 
 /**
  * Trình tự tung chiêu v43: banner câu nói hiện trước, xong mới tới hiệu
- * ứng MOBA. Ở tốc độ 1x banner 1.500ms (v61: giọng đọc mặc định tắt
- * nên rút từ 3 giây xuống 1,5 giây) + hiệu ứng 900ms; x2 chia đôi cả
- * hai giai đoạn. Tổng 2.400ms ở 1x, x2 banner 750ms + tổng 1.200ms.
- * v50: tắt "hiệu ứng câu nói" trong modal tài khoản thì bỏ hẳn giai đoạn
- * banner (không hiện câu, không đọc giọng), chuỗi chỉ còn hiệu ứng MOBA
- * 900ms ở 1x — mọi mốc thời gian phải lấy qua 3 hàm dưới đây để khớp
- * lựa chọn hiện tại, không dùng hằng số trực tiếp.
+ * ứng MOBA. v70: banner mặc định 1.000ms ở 1x; nếu giọng đọc đang bật
+ * (💬 + 🗣️ + tiếng chung) thì 3.000ms cho nghe hết câu. Hiệu ứng MOBA
+ * 900ms; x2 chia đôi cả hai giai đoạn (banner 500/1.500ms).
+ * v50: tắt "hiệu ứng câu nói" thì bỏ hẳn giai đoạn banner (không hiện
+ * câu, không đọc giọng), chuỗi chỉ còn hiệu ứng MOBA 900ms ở 1x — mọi
+ * mốc thời gian phải lấy qua 3 hàm dưới đây để khớp lựa chọn hiện tại,
+ * không dùng hằng số trực tiếp.
  */
-export const SKILL_BANNER_MS = 1500
+export const SKILL_BANNER_MS = 1000
+export const SKILL_BANNER_VOICE_MS = 3000
 export const SKILL_EFFECT_MS = 900
-/** Thời lượng giai đoạn banner theo công tắc câu nói (0 khi tắt). */
-export function skillBannerMs() { return isQuoteFxEnabled() ? SKILL_BANNER_MS : 0 }
+/** Thời lượng giai đoạn banner: 0 khi tắt 💬, 3s khi giọng sẽ kêu, còn lại 1s. */
+export function skillBannerMs() {
+  if (!isQuoteFxEnabled()) return 0
+  return isVoiceAudible() ? SKILL_BANNER_VOICE_MS : SKILL_BANNER_MS
+}
 /** Tổng chuỗi chiêu = banner (nếu bật) + hiệu ứng MOBA. */
 export function skillFxTotalMs() { return skillBannerMs() + SKILL_EFFECT_MS }
 /** Số sát thương/rung sân xuất hiện sau khi hiệu ứng đã chạm mục tiêu. */
