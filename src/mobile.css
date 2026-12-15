@@ -71,6 +71,16 @@
   }
   .nft-root .app-header-title { font-size: .82rem; }
   .nft-root .app-header-currency { gap: .4rem; }
+  /* v46: pill tai khoan + ten nguoi dung gon tren mobile, ten dai cat ellipsis. */
+  .nft-root .app-header-account {
+    height: 30px;
+    padding-inline: .5rem;
+    gap: .3rem;
+  }
+  .nft-root .app-header-username {
+    max-width: 6rem;
+    font-size: .72rem;
+  }
   .nft-root .app-header-actions { gap: .35rem; }
   .nft-root .app-main { padding: .45rem .5rem .65rem; }
   .nft-root > p {
@@ -168,6 +178,7 @@
     line-height: 1.15;
     white-space: nowrap;
     text-overflow: ellipsis;
+    transform: none;
   }
 
   /* Roster 2 đội nổi ngay dưới hàng trên; vẫn bấm đổi tem được. */
@@ -262,11 +273,13 @@
     right: 8px;
     bottom: max(8px, env(safe-area-inset-bottom, 0px));
     z-index: 47;
+    width: auto;
     margin: 0;
     padding: .45rem;
     border-radius: 1.1rem;
     background: linear-gradient(180deg, rgba(24, 12, 46, .84), rgba(6, 3, 14, .9)) !important;
     box-shadow: 0 0 0 1px rgba(168, 85, 247, .55), 0 10px 28px rgba(0, 0, 0, .45) !important;
+    transform: none;
   }
   .nft-root .battle-actionbar-row {
     flex-direction: column;

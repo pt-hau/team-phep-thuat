@@ -1,7 +1,7 @@
 import bgGateImg from '../../assets/scenes/bg-gate.webp'
 import { AuthPanel } from '../auth/AuthPanel'
 import FallingParticles from '../FallingParticles'
-import { SNOW_IMAGES } from '../shared'
+import { SNOW_IMAGES, SNOW_SIZE } from '../shared'
 import type { OnlineUser } from '../../lib/online'
 import { ONLINE_ENABLED } from '../../lib/supabase'
 
@@ -12,7 +12,7 @@ export function LoginGate({ onLoginDone, onLogout, onUpload, onDownload, onGuest
   syncNote: string; syncBusy: boolean
 }) {
   return (
-    <FallingParticles images={SNOW_IMAGES} count={typeof window !== 'undefined' && window.innerWidth < 640 ? 48 : 80} direction="down-sway" speed={[0.5, 1.5]} size={[14, 28]} zIndex={[0, 100]}>
+    <FallingParticles images={SNOW_IMAGES} count={typeof window !== 'undefined' && window.innerWidth < 640 ? 48 : 80} direction="down-sway" speed={[0.5, 1.5]} size={SNOW_SIZE} zIndex={[0, 100]}>
       <div className="nft-root relative flex h-[100dvh] flex-col items-center justify-center overflow-hidden px-4 text-white">
       {/* Lop nen o z -20/-15: thap hon hat tuyet z am de hat sau noi dung van thay duoc. */}
       <div className="app-bg absolute inset-0" style={{ zIndex: -20 }} aria-hidden>

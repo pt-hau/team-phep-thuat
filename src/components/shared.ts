@@ -22,4 +22,7 @@ export const PAGE_BG: Record<Page, string | null> = {
 }
 /** Anh bong tuyet cho hieu ung roi phu toan game (FallingParticles boc o App va LoginGate). */
 export const SNOW_IMAGES = [snowflake1, snowflake2, snowflake3]
+/** Kich thuoc hat tuyet (px) — v46: mini [6, 12] thay cho [14, 28] cu, tinh te hon.
+ *  Dung chung cho game + cong dang nhap de khong lech nhau. */
+export const SNOW_SIZE: [number, number] = [6, 12]
 export const fmt = (n: number) => n.toLocaleString('vi-VN')

@@ -4,7 +4,7 @@ import type { BattleState, SkillFx } from './components/battle/types'
 import { LoginGate } from './components/layout/LoginGate'
 import { AppHeader } from './components/layout/Header'
 import { LobbyPage } from './components/lobby/LobbyPage'
-import { Page, PAGE_BG, SNOW_IMAGES, GUEST_KEY } from './components/shared'
+import { Page, PAGE_BG, SNOW_IMAGES, SNOW_SIZE, GUEST_KEY } from './components/shared'
 import { HONOUR_TO_UNLOCK_STAGE8, LEADER_SKILLS, STAMP_MAP, STAGES, allStampsWith, chapterOf, equipBonusFor, equipBonusFromPair, loginRewardState, randomQuoteFromPool, rivalsForDay, stampMapWith } from './data/stamps'
 import { aiChoose, aiShouldUseLeaderSkill, applyAction, applyLeaderSkill, applySwapUnits, battleWinner, leaderSkillInfo, makeUnit, startTurn, todayKey, SAVE_KEY } from './game/engine'
 import { playAttack, playClick, playHit, playLose, playSkill, playWin, setSoundMuted } from './game/sound'
@@ -751,7 +751,7 @@ export default function App() {
   }
 
   return (
-    <FallingParticles images={SNOW_IMAGES} count={isNarrowScreen ? 40 : 70} direction="down-sway" speed={[0.5, 1.5]} size={[14, 28]} zIndex={[0, 100]}>
+    <FallingParticles images={SNOW_IMAGES} count={isNarrowScreen ? 40 : 70} direction="down-sway" speed={[0.5, 1.5]} size={SNOW_SIZE} zIndex={[0, 100]}>
       <div ref={rootRef} className={`nft-root relative flex h-[100dvh] flex-col overflow-hidden text-white ${battle || liveSession ? 'battle-active' : ''}`}>
       {/* Lop nen o z -20/-15: thap hon hat tuyet z am de hat sau noi dung van thay duoc. */}
       <div className="app-bg absolute inset-0" style={{ zIndex: -20 }} aria-hidden>

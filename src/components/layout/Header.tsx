@@ -8,6 +8,9 @@ export function AppHeader({ state, onlineUser, onlineName, onHome, onOpenPack, o
   state: GameState; onlineUser: OnlineUser | null; onlineName: string
   onHome: () => void; onOpenPack: () => void; onToggleMute: () => void; onOpenAccount: () => void
 }) {
+  // v46: ten hien thi ngay tren header (user khong thay cho ten khi chi co icon).
+  // Da dang nhap: ten hien thi, chua co thi lay phan truoc @ cua email. Khach: "Khach".
+  const displayName = onlineUser ? (onlineName.trim() || onlineUser.email.split('@')[0]) : 'Khách'
   return (
     <header className="app-header relative z-[45] flex flex-wrap items-center gap-2 px-2 pt-2">
       <button data-testid="go-lobby" onClick={onHome} title="Về sảnh chờ"
@@ -23,12 +26,14 @@ export function AppHeader({ state, onlineUser, onlineName, onHome, onOpenPack, o
         <span className="h-4 w-px bg-white/25" />
         <span className="flex items-center gap-1">🛡️ {state.honour}</span>
       </span>
-      {/* Icon tài khoản duy nhất (v29): bấm mở modal nhỏ chứa email, đồng bộ
-          đám mây, Lưu/Tải đám mây, Đăng xuất — cụm này từng nằm trong đấu trường.
-          Chấm xanh = đã đăng nhập. */}
+      {/* Pill tai khoan (v46): icon + ten nguoi dung hien ro tren header, bam mo
+          modal nho chua email, dong bo dam may, Luu/Tai dam may, Dang xuat.
+          Cham xanh = da dang nhap. Ten dai bi cat ngan bang ellipsis. */}
       <button data-testid="header-account" onClick={onOpenAccount}
-        title={onlineUser ? `Tài khoản: ${onlineName || onlineUser.email}` : 'Tài khoản online'}
-        className="app-header-icon relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-600 text-lg ring-2 ring-amber-300/70">👤
+        title={onlineUser ? `Tài khoản: ${onlineName || onlineUser.email}` : 'Đang chơi khách — bấm để đăng nhập'}
+        className="app-header-account relative flex h-8 min-w-0 shrink items-center gap-1.5 rounded-full bg-violet-600 px-2.5 text-sm font-bold text-white ring-2 ring-amber-300/70">
+        <span className="text-base leading-none" aria-hidden>👤</span>
+        <span data-testid="header-username" className="app-header-username max-w-[9rem] truncate">{displayName}</span>
         {onlineUser ? <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-950" aria-hidden /> : null}
       </button>
       <button data-testid="mute-toggle" title={state.muted ? 'Bật tiếng' : 'Tắt tiếng'} onClick={onToggleMute}
