@@ -21,11 +21,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
  * Nước đi của mình được gửi qua Realtime Broadcast rồi áp tại chỗ; nước đi
  * của đối thủ nhận được thì áp y hệt. Không có AI, không có ngẫu nhiên.
  */
-export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentName, g, speed, onToggleSpeed, onExit, onRematch, onDetail }: {
+export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentName, g, speed, onToggleSpeed, quoteFxOn, onToggleQuoteFx, onExit, onRematch, onDetail }: {
   match: LiveMatchRow; myTag: LiveTag; myId: string; myName: string; opponentId: string; opponentName: string
   g: GameApi
   /** Tốc độ trận (v40): chỉ tăng tốc animation phía máy mình, đồng hồ lượt giữ nguyên. */
   speed: 1 | 2; onToggleSpeed: () => void
+  /** v51: công tắc hiệu ứng câu nói kế nút x2 (dùng chung lựa chọn modal tài khoản). */
+  quoteFxOn: boolean; onToggleQuoteFx: () => void
   onExit: () => void; onRematch: () => void; onDetail: (u: BattleUnit) => void
 }) {
   const [battle, setBattle] = useState<BattleState>(() => {
@@ -342,7 +344,7 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
           <div className={`h-full rounded-full transition-all duration-1000 ${secondsLeft <= 5 ? 'bg-rose-400' : 'bg-amber-300'}`} style={{ width: `${(secondsLeft / TURN_SECONDS) * 100}%` }} />
         </div>
       </div>
-      <BattleView battle={battle} currentActor={currentActor} fx={fx} skillFx={skillFx} speed={speed} onToggleSpeed={onToggleSpeed} onAct={myAct} onSwap={mySwap} onLeaderSkill={myLeaderSkill} onExit={() => void handleExit()} onRematch={onRematch} onDetail={onDetail} />
+      <BattleView battle={battle} currentActor={currentActor} fx={fx} skillFx={skillFx} speed={speed} onToggleSpeed={onToggleSpeed} quoteFxOn={quoteFxOn} onToggleQuoteFx={onToggleQuoteFx} onAct={myAct} onSwap={mySwap} onLeaderSkill={myLeaderSkill} onExit={() => void handleExit()} onRematch={onRematch} onDetail={onDetail} />
     </section>
   )
 }

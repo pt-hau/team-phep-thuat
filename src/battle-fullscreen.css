@@ -268,6 +268,19 @@
   flex: none;
 }
 .nft-root .battle-skill-label { white-space: nowrap; }
+/* v51: nút 💬 hiệu ứng câu nói kế nút x2 — tắt thì gạch chéo đỏ trên icon. */
+.nft-root .battle-control--quote { flex: none; }
+.nft-root .battle-quote-slash {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 68%;
+  height: 2.5px;
+  border-radius: 999px;
+  background: #fb7185;
+  transform: translate(-50%, -50%) rotate(-35deg);
+  pointer-events: none;
+}
 .nft-root .battle-control-bonus {
   padding: .08rem .4rem;
   font-size: .66rem;

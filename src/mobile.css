@@ -354,6 +354,19 @@
     padding-left: .45rem;
     padding-right: .45rem;
   }
+  /* v51: nút 💬 chỉ icon, gọn như nút tốc độ, không chen nút đánh/chiêu. */
+  .nft-root .battle-control--quote {
+    flex: 0 0 auto;
+    padding-left: .35rem;
+    padding-right: .35rem;
+  }
+  /* v51: thêm nút 💬 nên ẩn pill +1⚡ trên mobile, nhãn nút chính đủ chỗ. */
+  .nft-root .battle-control-bonus { display: none; }
+  .nft-root .battle-controls { gap: .2rem; }
+  .nft-root .battle-control { font-size: .66rem; padding-left: .3rem; padding-right: .3rem; }
+  /* Nhãn chữ đã rõ, ẩn icon kiếm/sét trên mobile cho khỏi tràn nhãn. */
+  .nft-root .battle-control--attack svg,
+  .nft-root .battle-control--skill svg { display: none; }
   .nft-root .battle-control--attack {
     flex: .92 1 auto;
     white-space: nowrap;

@@ -60,6 +60,7 @@ export default function App() {
   const [voiceOn, setVoiceOn] = useState(isVoiceEnabled)
   const [musicOn, setMusicOn] = useState(isMusicEnabled)
   const [quoteFxOn, setQuoteFxOn] = useState(isQuoteFxEnabled)
+  const toggleQuoteFx = () => { const next = !quoteFxOn; setQuoteFxOn(next); setQuoteFxEnabled(next) }
   const [entered, setEntered] = useState<boolean>(() => {
     try { return localStorage.getItem(GUEST_KEY) === '1' } catch { return false }
   })
@@ -801,12 +802,12 @@ export default function App() {
           <LiveBattle match={liveSession.match} myTag={liveSession.myTag} myId={onlineUser.id} myName={onlineName || onlineUser.email}
             opponentId={liveSession.myTag === 'p1' ? liveSession.match.player2_id : liveSession.match.player1_id}
             opponentName={(liveSession.myTag === 'p1' ? liveSession.match.player2_snapshot : liveSession.match.player1_snapshot).displayName}
-            g={g} speed={state.battleSpeed} onToggleSpeed={() => g.setBattleSpeed(state.battleSpeed === 2 ? 1 : 2)}
+            g={g} speed={state.battleSpeed} onToggleSpeed={() => g.setBattleSpeed(state.battleSpeed === 2 ? 1 : 2)} quoteFxOn={quoteFxOn} onToggleQuoteFx={toggleQuoteFx}
             onExit={() => { setLiveSession(null); setPage('arena') }}
             onRematch={() => { setLiveSession(null); setLiveQueueing(true) }}
             onDetail={(u) => setDetailStamp({ def: defsMap[u.key] ?? STAMP_MAP[u.key], grade: u.grade })} />
         ) : battle ? (
-          <BattleView battle={battle} currentActor={currentActor} fx={fx} skillFx={skillFx} speed={state.battleSpeed} onToggleSpeed={() => g.setBattleSpeed(state.battleSpeed === 2 ? 1 : 2)} onAct={playerAct} onSwap={swapActive} onLeaderSkill={() => { if (currentActor?.side === 'player') doLeaderSkill('player') }} onExit={() => setBattle(null)} onRematch={() => battle.arena?.online && lastOnlineOppRef.current ? startOnlineArenaBattle(lastOnlineOppRef.current) : battle.arena ? startArenaBattle(battle.arena.rivalIdx) : startBattle(battle.stageId)} onDetail={(u) => setDetailStamp({ def: defsMap[u.key] ?? STAMP_MAP[u.key], grade: u.grade })} />
+          <BattleView battle={battle} currentActor={currentActor} fx={fx} skillFx={skillFx} speed={state.battleSpeed} onToggleSpeed={() => g.setBattleSpeed(state.battleSpeed === 2 ? 1 : 2)} quoteFxOn={quoteFxOn} onToggleQuoteFx={toggleQuoteFx} onAct={playerAct} onSwap={swapActive} onLeaderSkill={() => { if (currentActor?.side === 'player') doLeaderSkill('player') }} onExit={() => setBattle(null)} onRematch={() => battle.arena?.online && lastOnlineOppRef.current ? startOnlineArenaBattle(lastOnlineOppRef.current) : battle.arena ? startArenaBattle(battle.arena.rivalIdx) : startBattle(battle.stageId)} onDetail={(u) => setDetailStamp({ def: defsMap[u.key] ?? STAMP_MAP[u.key], grade: u.grade })} />
         ) : page === 'lobby' ? (
           <LobbyPage state={state} onGo={(p) => setPage(p)} onReset={() => g.resetGame()}
             loggedIn={!!onlineUser} loginClaimable={loginClaimable} onOpenLogin={() => setLoginOpen(true)} />
@@ -855,7 +856,7 @@ export default function App() {
         voiceOn={voiceOn} musicOn={musicOn} quoteFxOn={quoteFxOn}
         onToggleVoice={() => { const next = !voiceOn; setVoiceOn(next); setVoiceEnabled(next) }}
         onToggleMusic={() => { const next = !musicOn; setMusicOn(next); setMusicEnabled(next) }}
-        onToggleQuoteFx={() => { const next = !quoteFxOn; setQuoteFxOn(next); setQuoteFxEnabled(next) }}
+        onToggleQuoteFx={toggleQuoteFx}
         onLoginDone={(u, n) => { handleOnlineLogin(u, n); setShowAccount(false) }}
         onLogout={() => { void exitToGate(); setShowAccount(false) }}
         onUpload={handleCloudUpload} onDownload={handleCloudDownload} onClose={() => { setSyncNote(''); setShowAccount(false) }} /> : null}
