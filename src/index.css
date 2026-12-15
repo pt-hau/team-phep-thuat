@@ -150,8 +150,12 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
    cuộn nội dung không còn kéo menu trái trôi theo (sticky cũ bị giới
    hạn trong chiều cao section nên cuộn xa là mất menu). */
 .lobby-layout { min-height: 0; }
-.lobby-rail { max-height: 100%; overscroll-behavior: contain; }
+/* v63: rail + cột nội dung đều là vùng cuộn (overflow cắt ở mép hộp) —
+   đệm ngang trong cột để viền/bóng nút rail và thẻ cảnh lớn không bị
+   cắt phẳng ở mép trái/phải; nhãn rail không xuống dòng/cắt chữ. */
+.lobby-rail { max-height: 100%; overscroll-behavior: contain; overflow-x: hidden; padding-inline: .25rem; }
 .lobby-rail::-webkit-scrollbar { width: 4px; }
+.lobby-rail-label { white-space: nowrap; }
 .lobby-content { overscroll-behavior: contain; }
 /* v58 — đệm an toàn cho lưới card: quầng sáng/bóng của card bậc cao tỏa
    ~24–32px ra ngoài khung card, mà card cột đầu/cuối chỉ cách mép vùng

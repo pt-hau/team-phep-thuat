@@ -6,7 +6,21 @@ import type { BuildingKey, Element, EquipItem, EquipRarity, EquipSlot, GameState
 import { collKey } from './types'
 
 export function useGame() {
-  const [state, setState] = useState<GameState>(() => loadGame() ?? createGame())
+  const [state, setStateRaw] = useState<GameState>(() => loadGame() ?? createGame())
+  /** v63: bọc setState để tự tăng toastSeq khi nội dung toast đổi — UI
+   *  dựa vào đó hiện toast rồi tự ẩn sau 3,5s. Chỗ nào phát toast trùng
+   *  nguyên văn lần trước (mở gói, mua hàng...) tự cộng toastSeq sẵn,
+   *  wrapper thấy đã tăng thì không cộng thêm. */
+  const setState = useCallback((updater: GameState | ((prev: GameState) => GameState)) => {
+    setStateRaw((prev) => {
+      const next = typeof updater === 'function' ? (updater as (p: GameState) => GameState)(prev) : updater
+      if (!next || next === prev) return prev
+      if (next.toast !== prev.toast && (next.toastSeq ?? 0) === (prev.toastSeq ?? 0)) {
+        return { ...next, toastSeq: (prev.toastSeq ?? 0) + 1 }
+      }
+      return next
+    })
+  }, [])
   useEffect(() => { saveGame(state) }, [state])
   /** Bản sao state mới nhất cho các action cần đọc cờ đồng bộ (quà tân thủ). */
   const stateRef = useRef(state)
@@ -32,7 +46,7 @@ export function useGame() {
     setState((prev) => {
       const next = fn(prev)
       if (!next) return prev
-      return toast ? { ...next, toast } : next
+      return toast ? { ...next, toast, toastSeq: (prev.toastSeq ?? 0) + 1 } : next
     })
   }, [])
 
@@ -54,6 +68,8 @@ export function useGame() {
       toast: toast ?? (prev.toast.startsWith('Đã tải dữ liệu từ đám mây')
         ? 'Chào pháp sư! Đội 5 tem đánh tuần tự, ghép 3 tem bậc 1 để lên bậc 2.'
         : prev.toast),
+      // Đồng bộ mây im lặng không phát lại toast cũ; chỉ báo khi có toast mới.
+      toastSeq: toast ? (prev.toastSeq ?? 0) + 1 : (prev.toastSeq ?? 0),
     }))
   }, [])
 
@@ -219,7 +235,7 @@ export function useGame() {
     const prev = stateRef.current
     if (prev.coins < PACK_COST) return []
     const { next, keys, gotRare } = rollPacksInto(prev, 1)
-    setState({ ...next, coins: next.coins - PACK_COST, toast: gotRare ? 'Đã mở 3 tem mới! (Có tem hiếm!)' : 'Đã mở 3 tem mới!' })
+    setState({ ...next, coins: next.coins - PACK_COST, toastSeq: (next.toastSeq ?? 0) + 1, toast: gotRare ? 'Đã mở 3 tem mới! (Có tem hiếm!)' : 'Đã mở 3 tem mới!' })
     return keys
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -739,7 +755,7 @@ export function useGame() {
     } else {
       return null
     }
-    setState(next)
+    setState({ ...next, toastSeq: (next.toastSeq ?? 0) + 1 })
     return keys
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -782,7 +798,7 @@ export function useGame() {
       next = { ...next, collection: { ...next.collection, [k]: (next.collection[k] ?? 0) + 1 } }
     }
     next = { ...next, toast: `Điểm danh ngày ${dayIndex + 1}: nhận ${reward.label}!` }
-    setState(next)
+    setState({ ...next, toastSeq: (next.toastSeq ?? 0) + 1 })
     return { dayIndex, packKeys, stamp }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -806,6 +822,7 @@ export function useGame() {
       sweepDate: today,
       sweepUsed: (prev.sweepDate === today ? prev.sweepUsed : 0) + n,
       toast: `Quét nhanh màn ${stageId} x${n}: +${coins} xu.`,
+      toastSeq: (prev.toastSeq ?? 0) + 1,
     })
     return coins
   }, [])

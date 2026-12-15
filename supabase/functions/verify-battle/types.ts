@@ -163,6 +163,9 @@ export interface GameState {
   wins: number
   losses: number
   toast: string
+  /** Số thứ tự toast (v63): tăng mỗi lần phát thông báo mới để UI tự ẩn
+   *  sau 3,5s và hiện lại kể cả khi nội dung trùng toast trước. */
+  toastSeq?: number
 }
 
 /** Nhân vật đang đánh của một bên: tem còn sống đầu tiên trong danh sách. */

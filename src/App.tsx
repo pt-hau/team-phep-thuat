@@ -49,6 +49,16 @@ export default function App() {
   const g = useGame()
   const { state } = g
   const [page, setPage] = useState<Page>('lobby')
+  // v63: toast tự ẩn — hiện 3,5s rồi mờ dần + thu gọn, không nằm mãi dưới
+  // header che nội dung. Toast mới (toastSeq tăng, kể cả trùng nội dung)
+  // hiện lại và reset đồng hồ.
+  const [toastPhase, setToastPhase] = useState<'show' | 'fade' | 'hide'>('show')
+  useEffect(() => {
+    setToastPhase('show')
+    const t1 = setTimeout(() => setToastPhase('fade'), 3500)
+    const t2 = setTimeout(() => setToastPhase('hide'), 3850)
+    return () => { clearTimeout(t1); clearTimeout(t2) }
+  }, [state.toastSeq, state.toast])
   const [upgradeSub, setUpgradeSub] = useState<'merge' | 'enhance' | 'equip'>('enhance')
   /** Modal chi tiết tem (v20): bấm vào thẻ bất kỳ để mở, bấm nền/x để đóng. */
   const [detailStamp, setDetailStamp] = useState<{ def: StampDef; grade: Grade } | null>(null)
@@ -795,7 +805,12 @@ export default function App() {
 
       <AppHeader state={state} onlineUser={onlineUser} onlineName={onlineName} onHome={() => { playClick(); setPage('lobby'); setBattle(null) }} onOpenPack={() => { const got = g.openPack(); setPackResult(got) }} onToggleMute={() => g.toggleMute()} onOpenAccount={() => { setSyncNote(''); setShowAccount(true) }} />
 
-      {!battle && !liveSession ? <p className="pointer-events-none relative z-[54] mx-3 mt-2 rounded-full bg-slate-900/70 px-4 py-1.5 text-center text-sm text-white/90 ring-1 ring-amber-300/30">{state.toast}</p> : null}
+      {!battle && !liveSession && toastPhase !== 'hide' ? (
+        <p data-testid="toast" className="pointer-events-none relative z-[54] mx-3 overflow-hidden rounded-full bg-slate-900/70 px-4 text-center text-sm text-white/90 ring-1 ring-amber-300/30 transition-all duration-300"
+          style={toastPhase === 'fade'
+            ? { opacity: 0, maxHeight: 0, marginTop: 0, paddingTop: 0, paddingBottom: 0 }
+            : { opacity: 1, maxHeight: 80, marginTop: 8, paddingTop: 6, paddingBottom: 6 }}>{state.toast}</p>
+      ) : null}
 
       <Suspense fallback={<div className="p-4 text-center text-sm font-bold text-white/60">Đang tải trang…</div>}>
       <main ref={setMainRef} className={`app-main scroll-thin relative z-40 flex min-w-0 flex-1 flex-col overflow-x-hidden px-2 pt-2 ${battle || liveSession ? 'overflow-hidden pb-3' : 'overflow-y-auto pb-3'}`}>

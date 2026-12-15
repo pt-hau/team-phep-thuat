@@ -97,16 +97,16 @@
 
   /* Sảnh: rail và 3 card chính gọn lại, giữ nguyên bố cục v25. */
   .nft-root .lobby-rail {
-    width: 56px;
+    width: 68px;
     gap: .4rem;
     padding-top: .15rem;
   }
   .nft-root .lobby-rail-button {
     gap: .15rem;
-    padding: .45rem .2rem;
+    padding: .45rem .1rem;
   }
   .nft-root .lobby-rail-icon { font-size: 1.25rem; }
-  .nft-root .lobby-rail-label { font-size: .56rem; }
+  .nft-root .lobby-rail-label { font-size: .56rem; white-space: nowrap; }
   .nft-root .lobby-main-card { min-height: 142px; }
   .nft-root .lobby-main-card-content { padding: .75rem; }
   .nft-root .lobby-main-card-content > span:nth-child(2) {
