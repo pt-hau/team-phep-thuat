@@ -56,7 +56,7 @@ export default function App() {
   const [showProfile, setShowProfile] = useState(false)
   const [showAccount, setShowAccount] = useState(false)
   // v49: công tắc giọng đọc câu nói + nhạc nền (lưu localStorage theo máy).
-  // v50: công tắc hiệu ứng câu nói (banner 3s + giọng đọc khi tung chiêu).
+  // v50: công tắc hiệu ứng câu nói (banner 1,5s + giọng đọc khi tung chiêu).
   const [voiceOn, setVoiceOn] = useState(isVoiceEnabled)
   const [musicOn, setMusicOn] = useState(isMusicEnabled)
   const [quoteFxOn, setQuoteFxOn] = useState(isQuoteFxEnabled)

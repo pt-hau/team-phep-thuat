@@ -69,7 +69,7 @@ export function SlashFx({ kind, color, delayed }: { kind: 'hit' | 'heal'; color:
 /**
  * Toàn bộ hiệu ứng tung chiêu theo trình tự v43:
  * 1) Banner thanh xéo hiện CÂU NÓI độc quyền của nhân vật (chữ lớn),
- *    tên tem + tên chiêu là text nhỏ bên dưới — 3.000ms ở 1x (v50, x2 còn 1.500ms).
+ *    tên tem + tên chiêu là text nhỏ bên dưới — 1.500ms ở 1x (v61, x2 còn 750ms).
  * 2) Banner xong mới chạy hiệu ứng thiên tai MOBA (MobaSkillFx, v42).
  * x2 tốc độ chia đôi cả hai giai đoạn.
  * v50: tắt "hiệu ứng câu nói" thì bỏ giai đoạn 1 (không banner, không

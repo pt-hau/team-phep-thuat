@@ -17,15 +17,15 @@ export interface BattleState {
 
 /**
  * Trình tự tung chiêu v43: banner câu nói hiện trước, xong mới tới hiệu
- * ứng MOBA. Ở tốc độ 1x banner 3.000ms (v50: user chốt 3 giây để đọc kịp
- * câu dài) + hiệu ứng 900ms; x2 chia đôi cả hai giai đoạn. Tổng 3.900ms
- * ở 1x, x2 banner 1.500ms + tổng 1.950ms.
+ * ứng MOBA. Ở tốc độ 1x banner 1.500ms (v61: giọng đọc mặc định tắt
+ * nên rút từ 3 giây xuống 1,5 giây) + hiệu ứng 900ms; x2 chia đôi cả
+ * hai giai đoạn. Tổng 2.400ms ở 1x, x2 banner 750ms + tổng 1.200ms.
  * v50: tắt "hiệu ứng câu nói" trong modal tài khoản thì bỏ hẳn giai đoạn
  * banner (không hiện câu, không đọc giọng), chuỗi chỉ còn hiệu ứng MOBA
  * 900ms ở 1x — mọi mốc thời gian phải lấy qua 3 hàm dưới đây để khớp
  * lựa chọn hiện tại, không dùng hằng số trực tiếp.
  */
-export const SKILL_BANNER_MS = 3000
+export const SKILL_BANNER_MS = 1500
 export const SKILL_EFFECT_MS = 900
 /** Thời lượng giai đoạn banner theo công tắc câu nói (0 khi tắt). */
 export function skillBannerMs() { return isQuoteFxEnabled() ? SKILL_BANNER_MS : 0 }
