@@ -128,7 +128,7 @@ export function createGame(): GameState {
     clearedStage: 0,
     wins: 0,
     losses: 0,
-    toast: 'Chào pháp sư! Đội 5 tem đánh tuần tự, ghép 3 tem bậc 1 để lên bậc 2.',
+    toast: 'Chào pháp sư! 👋',
     toastSeq: 0,
   }
 }
@@ -233,7 +233,7 @@ function migrateV8(state: GameState): GameState {
     // v48: toast đám mây của bản cũ bị lưu vào save và hiện hoài mỗi lần mở
     // game — nạp save thì thay bằng lời chào, không đổi tiến trình/save format.
     toast: state.toast?.startsWith('Đã tải dữ liệu từ đám mây')
-      ? 'Chào pháp sư! Đội 5 tem đánh tuần tự, ghép 3 tem bậc 1 để lên bậc 2.'
+      ? 'Chào pháp sư! 👋'
       : state.toast,
     toastSeq: state.toastSeq ?? 0,
     version: 8,

@@ -32,7 +32,7 @@ export function AppHeader({ state, onlineUser, onlineName, onHome, onOpenPack, o
       <button data-testid="header-account" onClick={onOpenAccount}
         title={onlineUser ? `Tài khoản: ${onlineName || onlineUser.email}` : 'Đang chơi khách — bấm để đăng nhập'}
         className="app-header-account relative flex h-8 min-w-0 shrink items-center gap-1.5 rounded-full bg-violet-600 px-2.5 text-sm font-bold text-white ring-2 ring-amber-300/70">
-        <span className="text-base leading-none" aria-hidden>👤</span>
+        <span className="app-header-account-icon text-base leading-none" aria-hidden>👤</span>
         <span data-testid="header-username" className="app-header-username max-w-[9rem] truncate">{displayName}</span>
         {onlineUser ? <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-950" aria-hidden /> : null}
       </button>

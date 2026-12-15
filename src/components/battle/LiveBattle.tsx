@@ -338,7 +338,7 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
       </div>
       <div className="live-timer mb-2 nft-inner">
         <p className="live-timer-label mb-1.5 text-center text-sm font-bold">
-          {battle.winner ? (battle.winner === 'player' ? '🏆 Bạn thắng!' : '💥 Bạn thua trận.') : currentActor ? (currentActor.side === 'player' ? `Lượt của bạn — còn ${secondsLeft}s` : `Lượt của ${opponentName} — còn ${secondsLeft}s`) : 'Chuẩn bị vòng mới…'}
+          {battle.winner ? (battle.winner === 'player' ? '🏆 Bạn thắng!' : '💥 Bạn thua trận.') : currentActor ? `⏱ Còn ${secondsLeft}s` : 'Chuẩn bị vòng mới…'}
         </p>
         <div className="live-timer-track h-2 overflow-hidden rounded-full bg-white/10">
           <div className={`h-full rounded-full transition-all duration-1000 ${secondsLeft <= 5 ? 'bg-rose-400' : 'bg-amber-300'}`} style={{ width: `${(secondsLeft / TURN_SECONDS) * 100}%` }} />

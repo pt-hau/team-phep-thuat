@@ -66,7 +66,7 @@ export function useGame() {
     setState((prev) => ({
       ...norm,
       toast: toast ?? (prev.toast.startsWith('Đã tải dữ liệu từ đám mây')
-        ? 'Chào pháp sư! Đội 5 tem đánh tuần tự, ghép 3 tem bậc 1 để lên bậc 2.'
+        ? 'Chào pháp sư! 👋'
         : prev.toast),
       // Đồng bộ mây im lặng không phát lại toast cũ; chỉ báo khi có toast mới.
       toastSeq: toast ? (prev.toastSeq ?? 0) + 1 : (prev.toastSeq ?? 0),

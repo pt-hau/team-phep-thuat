@@ -76,7 +76,7 @@ export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleS
     <section className="battle-shell flex min-h-0 flex-1 flex-col">
       <div className="battle-topbar mb-2 flex items-center justify-between gap-2">
         <h2 className="battle-title min-w-0 font-black">Vòng {battle.round} · {battle.arena ? `Đấu trường · ${battle.arena.rivalName}` : STAGES.find((s) => s.id === battle.stageId)?.name} · 5 đấu 5 tuần tự</h2>
-        <button data-testid="battle-exit" onClick={onExit} className="battle-exit nft-btn btn-ghost shrink-0">Rời trận</button>
+        {/* v66: nút rời trận chuyển xuống thanh điều khiển dưới dạng icon out. */}
       </div>
 
       {/* Thông tin 5 thành viên mỗi đội, 2 bên ở trên — như ảnh mẫu. Bấm tem dự bị để đổi tem (tốn 1 lượt). */}
@@ -98,9 +98,8 @@ export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleS
         {fx ? <ParticleBurst key={`hit-${fx.id}`} triggerId={fx.id} color={ELEMENT_COLOR[battle.units.find((u) => u.uid === fx.uid)?.element ?? 'water']} originX={battle.units.find((u) => u.uid === fx.uid)?.side === 'enemy' ? 78 : 22} originY={battle.units.find((u) => u.uid === fx.uid)?.side === 'enemy' ? 30 : 68} count={30} /> : null}
         {isHitFx && fx ? <div key={`sp-${fx.id}`} className="nft-speed" aria-hidden
           style={{ '--x': fxTarget?.side === 'enemy' ? '78%' : '22%', '--y': fxTarget?.side === 'enemy' ? '30%' : '68%', '--c': ELEMENT_COLOR[fxTarget?.element ?? 'water'] } as CSSProperties} /> : null}
-        <motion.p key={battle.winner ?? currentActor?.uid ?? 'prep'} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 / speed }} className="battle-turn relative z-10 mx-auto mb-2 w-fit rounded-full bg-black/45 px-3 py-1 text-center text-sm font-bold text-white">
-          {battle.winner ? (battle.winner === 'player' ? '🏆 Bạn thắng!' : '💥 Bạn thua trận.') : currentActor ? `Lượt của: ${currentActor.name} (${currentActor.side === 'player' ? 'bên bạn' : 'bên địch'})` : 'Chuẩn bị vòng mới…'}
-        </motion.p>
+        {/* v66: bỏ pill "Lượt của..." — lượt nhận biết qua nút đánh sáng/tắt
+            + viền roster; thắng/thua có KoOverlay riêng. */}
         {/* So le như ảnh mẫu: địch (phải) nằm trên, bạn (trái) nằm dưới. */}
         <div className="battle-units relative z-10 min-h-0 flex-1">
           <div className="battle-unit-slot battle-unit-slot--enemy absolute right-0 top-0 w-[46%]">
@@ -149,6 +148,7 @@ export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleS
             </div>
           </div>
           <div className="battle-controls flex flex-wrap items-center justify-center gap-2">
+            <motion.button whileTap={{ scale: 0.96 }} data-testid="battle-exit-icon" title="Rời trận" aria-label="Rời trận" onClick={onExit} className="battle-control battle-control--exit flex items-center justify-center rounded-xl bg-gradient-to-b from-slate-600 to-slate-800 px-2.5 py-2 text-[13px] font-black text-white/80 shadow-lg ring-1 ring-white/20 transition hover:from-rose-500 hover:to-rose-700 hover:text-white"><span aria-hidden className="text-base leading-none">🚪</span></motion.button>
             <motion.button whileTap={{ scale: 0.96 }} data-testid="battle-speed" title="Tốc độ trận: bấm để đổi 1x / 2x" onClick={onToggleSpeed} className={`battle-control battle-control--speed flex items-center justify-center gap-1 rounded-xl px-2.5 py-2 text-[13px] font-black shadow-lg transition ${speed === 2 ? 'bg-gradient-to-b from-sky-300 to-sky-500 text-slate-900 ring-2 ring-sky-200' : 'bg-gradient-to-b from-slate-600 to-slate-800 text-white/70 ring-1 ring-white/20'}`}><FastForward className="h-3.5 w-3.5" /><span className="battle-control-label">{speed}x</span></motion.button>
             <motion.button whileTap={{ scale: 0.96 }} data-testid="toggle-quote-fx-battle" aria-pressed={quoteFxOn} title={`Hiệu ứng câu nói: ${quoteFxOn ? 'Bật' : 'Tắt'} — bấm để ${quoteFxOn ? 'tắt' : 'bật'}`} onClick={onToggleQuoteFx} className={`battle-control battle-control--quote relative flex items-center justify-center rounded-xl px-2.5 py-2 text-[13px] font-black shadow-lg transition ${quoteFxOn ? 'bg-gradient-to-b from-emerald-300 to-emerald-500 text-slate-900 ring-2 ring-emerald-200' : 'bg-gradient-to-b from-slate-600 to-slate-800 text-white/70 ring-1 ring-white/20'}`}><span aria-hidden className={`text-base leading-none ${quoteFxOn ? '' : 'opacity-50 grayscale'}`}>💬</span>{!quoteFxOn ? <span aria-hidden className="battle-quote-slash" /> : null}</motion.button>
             <motion.button whileTap={{ scale: 0.96 }} data-testid="auto-battle" disabled={!!battle.winner} onClick={() => setAuto((v) => !v)} className={`battle-control battle-control--auto flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-black shadow-lg transition ${auto ? 'bg-gradient-to-b from-emerald-300 to-emerald-500 text-slate-900 ring-2 ring-emerald-200' : 'bg-gradient-to-b from-slate-600 to-slate-800 text-white/70 ring-1 ring-white/20'}`}><Bot className="h-3.5 w-3.5" /><span className="battle-control-label">{auto ? 'Đang tự động' : 'Tự động'}</span></motion.button>

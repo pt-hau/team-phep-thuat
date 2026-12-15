@@ -203,3 +203,63 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
 /* Aura theo hệ phía sau nhân vật trong trận, kiểu nền tối phát sáng trong ảnh mẫu. */
 .unit-aura { filter: blur(2px); }
 /* Bảng tên + thanh HP kiểu ảnh chiến đấu mẫu: bảng xiên 2 đầu, viền tối, thanh HP có số. */
+
+/* v67: thanh tab đấu trường dưới cùng kiểu sảnh Liên Quân. */
+.arena-page { display: flex; flex-direction: column; min-height: 100%; padding-bottom: .25rem; }
+.arena-tab-content { flex: 1; align-content: start; }
+.arena-tabbar {
+  position: sticky;
+  bottom: .4rem;
+  z-index: 44;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: .25rem;
+  margin-top: .6rem;
+  padding: .35rem .4rem calc(.35rem + env(safe-area-inset-bottom, 0px));
+  border-radius: 1.1rem;
+  background: linear-gradient(180deg, rgba(24, 12, 46, .88), rgba(6, 3, 14, .94));
+  box-shadow: 0 0 0 1px rgba(168, 85, 247, .45), 0 10px 28px rgba(0, 0, 0, .45);
+  backdrop-filter: blur(6px);
+}
+.arena-tab {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: .05rem;
+  padding: .32rem .1rem;
+  border-radius: .8rem;
+  color: rgba(255, 255, 255, .72);
+  transition: background .15s, color .15s, transform .15s;
+}
+.arena-tab-icon { font-size: 1.15rem; line-height: 1.1; }
+.arena-tab-label {
+  font-size: .62rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.arena-tab--active {
+  background: rgba(255, 255, 255, .1);
+  color: #fde68a;
+  box-shadow: inset 0 0 0 1px rgba(251, 191, 36, .55);
+}
+/* Nút chế độ chính: to hơn, vàng nổi bật, nhô lên như nút Đấu hạng Liên Quân. */
+.arena-tab--main {
+  flex: 1.25 1 0;
+  margin-top: -1.1rem;
+  padding: .55rem .2rem .42rem;
+  border-radius: 1rem;
+  background: linear-gradient(180deg, #fbbf24, #b45309);
+  color: #1c1005;
+  box-shadow: 0 0 0 2px rgba(253, 230, 138, .8), 0 8px 22px rgba(245, 158, 11, .45);
+}
+.arena-tab--main .arena-tab-icon { font-size: 1.5rem; }
+.arena-tab--main .arena-tab-label { font-size: .72rem; }
+.arena-tab--main.arena-tab--active {
+  background: linear-gradient(180deg, #fde68a, #d97706);
+  color: #1c1005;
+  box-shadow: 0 0 0 2px #fff7ed, 0 10px 26px rgba(245, 158, 11, .65);
+}
