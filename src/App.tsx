@@ -4,8 +4,8 @@ import { LoginGate } from './components/layout/LoginGate'
 import { AppHeader } from './components/layout/Header'
 import { LobbyPage } from './components/lobby/LobbyPage'
 import { Page, PAGE_BG, SNOW_IMAGES, GUEST_KEY } from './components/shared'
-import { HONOUR_TO_UNLOCK_STAGE8, STAMP_MAP, STAGES, allStampsWith, chapterOf, rivalsForDay, stampMapWith } from './data/stamps'
-import { aiChoose, applyAction, applySwapUnits, battleWinner, makeUnit, startTurn, todayKey, SAVE_KEY } from './game/engine'
+import { HONOUR_TO_UNLOCK_STAGE8, LEADER_SKILLS, STAMP_MAP, STAGES, allStampsWith, chapterOf, equipBonusFor, equipBonusFromPair, loginRewardState, rivalsForDay, stampMapWith } from './data/stamps'
+import { aiChoose, aiShouldUseLeaderSkill, applyAction, applyLeaderSkill, applySwapUnits, battleWinner, leaderSkillInfo, makeUnit, startTurn, todayKey, SAVE_KEY } from './game/engine'
 import { playAttack, playClick, playHit, playLose, playSkill, playWin, setSoundMuted } from './game/sound'
 import type { BattleUnit, Element, Grade, SkillEffect, StampDef } from './game/types'
 import { activeUnit, collKey } from './game/types'
@@ -39,6 +39,8 @@ const ProfileModal = lazy(() => import('./components/modals/ProfileModal').then(
 const AccountModal = lazy(() => import('./components/modals/AccountModal').then((m) => ({ default: m.AccountModal })))
 const StampDetailModal = lazy(() => import('./components/modals/StampDetailModal').then((m) => ({ default: m.StampDetailModal })))
 const NewbieGiftModal = lazy(() => import('./components/modals/NewbieGiftModal').then((m) => ({ default: m.NewbieGiftModal })))
+const ShopPage = lazy(() => import('./components/shop/ShopPage').then((m) => ({ default: m.ShopPage })))
+const LoginRewardsModal = lazy(() => import('./components/modals/LoginRewardsModal').then((m) => ({ default: m.LoginRewardsModal })))
 
 export default function App() {
   // v34: man hep (<640px) tuyet 40 bong thay vi 70 — do hieu nang mobile.
@@ -46,7 +48,7 @@ export default function App() {
   const g = useGame()
   const { state } = g
   const [page, setPage] = useState<Page>('lobby')
-  const [upgradeSub, setUpgradeSub] = useState<'merge' | 'enhance'>('enhance')
+  const [upgradeSub, setUpgradeSub] = useState<'merge' | 'enhance' | 'equip'>('enhance')
   /** Modal chi tiết tem (v20): bấm vào thẻ bất kỳ để mở, bấm nền/x để đóng. */
   const [detailStamp, setDetailStamp] = useState<{ def: StampDef; grade: Grade } | null>(null)
   /** Modal hồ sơ pháp sư (v20): mở từ nút 📜 Hồ sơ ở sảnh. */
@@ -357,6 +359,20 @@ export default function App() {
     return () => clearTimeout(t)
   }, [entered, onlineUser, state.newbieGiftClaimed, battle, liveSession, incomingInvite])
 
+  /* ---------- Điểm danh 7 ngày (v40): chỉ người ĐĂNG NHẬP ----------
+   * Tự mở 1 lần mỗi phiên khi hôm nay chưa nhận (sau quà tân thủ nếu cả
+   * hai cùng chờ), mở tay bất cứ lúc nào bằng nút Điểm danh ở sảnh.
+   * Khách không thấy nút lẫn modal. */
+  const [loginOpen, setLoginOpen] = useState(false)
+  const loginAutoOpenedRef = useRef(false)
+  const loginClaimable = !!onlineUser && !loginRewardState(state.loginClaimedInCycle, state.loginLastClaimDate, todayKey()).claimedToday
+  useEffect(() => {
+    if (!entered || !onlineUser || !loginClaimable || loginAutoOpenedRef.current) return
+    if (battle || liveSession || incomingInvite || giftOpen || !state.newbieGiftClaimed) return
+    const t = setTimeout(() => { loginAutoOpenedRef.current = true; setLoginOpen(true) }, 700)
+    return () => clearTimeout(t)
+  }, [entered, onlineUser, loginClaimable, battle, liveSession, incomingInvite, giftOpen, state.newbieGiftClaimed])
+
   const ownedGroups = useMemo(() => {
     const groups: { key: string; grade: Grade; count: number }[] = []
     Object.entries(state.collection).forEach(([k, count]) => {
@@ -419,9 +435,9 @@ export default function App() {
         return { ...b, units, round: b.round + 1, log: [...b.log, `— Vòng ${b.round + 1} —`] }
       })
       setTurnStarted('')
-    }, 500)
+    }, 500 / state.battleSpeed)
     return () => clearTimeout(t)
-  }, [battle, currentActor])
+  }, [battle, currentActor, state.battleSpeed])
 
   useEffect(() => {
     if (!battle || resultApplied.current) return
@@ -467,24 +483,31 @@ export default function App() {
   useEffect(() => {
     if (!battle || !currentActor || currentActor.side !== 'enemy' || battle.winner) return
     const t = setTimeout(() => {
+      // v41: AI địch dùng kỹ năng thủ lĩnh trước khi đánh nếu hợp lý
+      // (không tốn lượt — dùng xong effect chạy lại rồi mới đánh thường/chiêu).
+      const info = battle.leaderSkill.enemy
+      if (info && !battle.leaderSkillUsed.enemy && aiShouldUseLeaderSkill(battle.units, 'enemy', info.element)) {
+        doLeaderSkill('enemy')
+        return
+      }
       const choice = aiChoose(battle.units, currentActor.uid)
       doAction(currentActor.uid, choice.targetUid, choice.useSkill)
-    }, 900)
+    }, 900 / state.battleSpeed)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [battle, currentActor])
+  }, [battle, currentActor, state.battleSpeed])
 
   function showFx(uid: string, text: string) {
     setFx({ uid, text, id: Date.now() })
     if (fxTimer.current) clearTimeout(fxTimer.current)
-    fxTimer.current = setTimeout(() => setFx(null), 900)
+    fxTimer.current = setTimeout(() => setFx(null), 900 / stateRef.current.battleSpeed)
   }
 
   const skillTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   function showSkillFx(actor: BattleUnit, targetUid: string | null) {
     setSkillFx({ actorUid: actor.uid, targetUid, skillName: actor.skillName, element: actor.element, effect: actor.skillEffect, id: Date.now() })
     if (skillTimer.current) clearTimeout(skillTimer.current)
-    skillTimer.current = setTimeout(() => setSkillFx(null), 1200)
+    skillTimer.current = setTimeout(() => setSkillFx(null), 1200 / stateRef.current.battleSpeed)
   }
 
   function doAction(actorUid: string, targetUid: string | null, useSkill: boolean) {
@@ -511,6 +534,54 @@ export default function App() {
     setTurnStarted('')
   }
 
+  /** Bonus trang bị đang gắn cho 1 tem của mình (v41). */
+  const equipOf = (key: string) => equipBonusFor(state.equipped[key], state.equipment)
+  /** Kỹ năng thủ lĩnh đội mình: thủ lĩnh đã đặt, chưa đặt thì tem đầu đội. */
+  const myLeaderInfo = () => leaderSkillInfo(state.team, state.leader, state.enhance, state.evolved, equipOf, defsMap)
+
+  /** Dùng kỹ năng thủ lĩnh (v41): 1 lần/trận, không tốn lượt. Nước của mình
+   *  ghi vào log để máy chủ chạy lại; nước AI địch máy chủ tự tính cùng luật. */
+  function doLeaderSkill(side: 'player' | 'enemy') {
+    const b = battleRef.current
+    if (!b || b.winner || b.leaderSkillUsed[side]) return
+    const info = b.leaderSkill[side]
+    if (!info) return
+    playSkill()
+    const res = applyLeaderSkill(b.units, side, info)
+    const actor = activeUnit(b.units, side)
+    const foe = activeUnit(b.units, side === 'player' ? 'enemy' : 'player')
+    if (actor) {
+      setSkillFx({
+        actorUid: actor.uid,
+        targetUid: info.element === 'water' ? actor.uid : foe?.uid ?? null,
+        skillName: `👑 ${LEADER_SKILLS[info.element].name}`,
+        element: info.element,
+        effect: info.element === 'water' ? 'heal' : info.element === 'fire' ? 'burn' : 'stun',
+        id: Date.now(),
+      })
+      if (skillTimer.current) clearTimeout(skillTimer.current)
+      skillTimer.current = setTimeout(() => setSkillFx(null), 1200 / stateRef.current.battleSpeed)
+    }
+    const dmgEvent = res.events.find((e) => e.kind === 'skill' || e.kind === 'heal')
+    if (dmgEvent) {
+      showFx(dmgEvent.targetUid ?? actor?.uid ?? '', dmgEvent.kind === 'heal' ? `+${dmgEvent.amount}` : `-${dmgEvent.amount}`)
+      if (dmgEvent.kind !== 'heal') playHit()
+    }
+    if (side === 'player') actionLogRef.current.push({ kind: 'leader', side: 'player' })
+    const winner = battleWinner(res.units)
+    const enterLogs: string[] = (['player', 'enemy'] as const).flatMap((s) => {
+      const before = activeUnit(b.units, s)
+      const after = activeUnit(res.units, s)
+      return before && after && before.uid !== after.uid ? [`${after.name} ra trận thay ${before.name}!`] : []
+    })
+    setBattle({
+      ...b, units: res.units,
+      log: [...b.log, ...res.events.map((e) => e.text), ...enterLogs].slice(-30),
+      winner: winner ?? b.winner,
+      leaderSkillUsed: { ...b.leaderSkillUsed, [side]: true },
+    })
+  }
+
   function startBattle(stageId: number) {
     if (teamSlotsOwned.length === 0) return
     const stage = STAGES.find((s) => s.id === stageId)!
@@ -526,6 +597,7 @@ export default function App() {
         evolved: !!state.evolved[collKey(s.key, s.grade)],
         leaderElement,
         isLeader: !!state.leader && state.leader.key === s.key && state.leader.grade === s.grade,
+        equip: equipOf(s.key),
       }, defsMap)),
       ...stage.team.map((s, i) => makeUnit('enemy', s, i, { boss: !!stage.boss, enhanceLevel: stage.enhance ?? 0, evolved: !!stage.evolved })),
     ]
@@ -534,7 +606,10 @@ export default function App() {
     const units = rawUnits.map((u) => firstUids.has(u.uid) ? u : { ...u, acted: true })
     resultApplied.current = false
     actionLogRef.current = []
-    setBattle({ stageId, units, round: 1, log: [`Trận 5 đấu 5 bắt đầu! ${stage.name}.`, 'Mỗi bên 5 tem, đánh tuần tự — hết máu thì tem tiếp theo ra trận.', 'Tem tốc độ cao đánh trước.'], winner: null })
+    const foe0 = units.find((u) => u.side === 'enemy')
+    setBattle({ stageId, units, round: 1, log: [`Trận 5 đấu 5 bắt đầu! ${stage.name}.`, 'Mỗi bên 5 tem, đánh tuần tự — hết máu thì tem tiếp theo ra trận.', 'Tem tốc độ cao đánh trước.'], winner: null,
+      leaderSkill: { player: myLeaderInfo(), enemy: foe0 ? { element: foe0.element, atk: foe0.atk, name: foe0.name } : null },
+      leaderSkillUsed: { player: false, enemy: false } })
     setTurnStarted('')
     setPage('map')
   }
@@ -552,6 +627,7 @@ export default function App() {
         evolved: !!state.evolved[collKey(s.key, s.grade)],
         leaderElement,
         isLeader: !!state.leader && state.leader.key === s.key && state.leader.grade === s.grade,
+        equip: equipOf(s.key),
       }, defsMap)),
       ...rival.team.map((s, i) => makeUnit('enemy', s, i, {})),
     ]
@@ -563,7 +639,10 @@ export default function App() {
     const units = units0.map((u) => firstUids.has(u.uid) ? u : { ...u, acted: true })
     resultApplied.current = false
     actionLogRef.current = []
-    setBattle({ stageId: 0, units, round: 1, log: [`Đấu trường! Bạn thách đấu ${rival.name} (${rival.title}).`, 'Thắng để nhận danh vọng, đủ 100 danh vọng mở Tử Thần Trận.'], winner: null, arena: { rivalIdx, rivalName: rival.name, honour: rival.honour, coins: rival.coins } })
+    const foe0 = units.find((u) => u.side === 'enemy')
+    setBattle({ stageId: 0, units, round: 1, log: [`Đấu trường! Bạn thách đấu ${rival.name} (${rival.title}).`, 'Thắng để nhận danh vọng, đủ 100 danh vọng mở Tử Thần Trận.'], winner: null, arena: { rivalIdx, rivalName: rival.name, honour: rival.honour, coins: rival.coins },
+      leaderSkill: { player: myLeaderInfo(), enemy: foe0 ? { element: foe0.element, atk: foe0.atk, name: foe0.name } : null },
+      leaderSkillUsed: { player: false, enemy: false } })
     setTurnStarted('')
     setPage('arena')
   }
@@ -584,6 +663,7 @@ export default function App() {
         evolved: !!state.evolved[collKey(s.key, s.grade)],
         leaderElement,
         isLeader: !!state.leader && state.leader.key === s.key && state.leader.grade === s.grade,
+        equip: equipOf(s.key),
       }, defsMap)),
       ...enemyTeam.map((s, i) => makeUnit('enemy', s, i, {
         uid: `d-${i}`,
@@ -591,6 +671,7 @@ export default function App() {
         evolved: !!opp.evolved[collKey(s.key, s.grade)],
         leaderElement: enemyLeaderElement,
         isLeader: !!opp.leader && opp.leader.key === s.key && opp.leader.grade === s.grade,
+        equip: equipBonusFromPair(opp.equipment?.[s.key]),
       }, enemyDefs)),
     ]
     const units0 = defenseFull
@@ -600,7 +681,9 @@ export default function App() {
     const units = units0.map((u) => firstUids.has(u.uid) ? u : { ...u, acted: true })
     resultApplied.current = false
     actionLogRef.current = []
-    setBattle({ stageId: 0, units, round: 1, log: [`Đấu trường online! Bạn thách đấu ${opp.displayName} (${opp.honour} danh vọng).`, 'Đội thủ là đội thật của người chơi đó, đã đồng bộ từ đám mây. Thắng +10 danh vọng (máy chủ cộng).'], winner: null, arena: { rivalIdx: -1, rivalName: opp.displayName, honour: ONLINE_WIN_HONOUR, coins: ONLINE_WIN_COINS, online: { defenderId: opp.id, defenderName: opp.displayName } } })
+    setBattle({ stageId: 0, units, round: 1, log: [`Đấu trường online! Bạn thách đấu ${opp.displayName} (${opp.honour} danh vọng).`, 'Đội thủ là đội thật của người chơi đó, đã đồng bộ từ đám mây. Thắng +10 danh vọng (máy chủ cộng).'], winner: null, arena: { rivalIdx: -1, rivalName: opp.displayName, honour: ONLINE_WIN_HONOUR, coins: ONLINE_WIN_COINS, online: { defenderId: opp.id, defenderName: opp.displayName } },
+      leaderSkill: { player: myLeaderInfo(), enemy: leaderSkillInfo(opp.defenseTeam, opp.leader, opp.enhance, opp.evolved, (k) => equipBonusFromPair(opp.equipment?.[k]), enemyDefs) },
+      leaderSkillUsed: { player: false, enemy: false } })
     setTurnStarted('')
     setPage('arena')
   }
@@ -658,13 +741,15 @@ export default function App() {
           <LiveBattle match={liveSession.match} myTag={liveSession.myTag} myId={onlineUser.id} myName={onlineName || onlineUser.email}
             opponentId={liveSession.myTag === 'p1' ? liveSession.match.player2_id : liveSession.match.player1_id}
             opponentName={(liveSession.myTag === 'p1' ? liveSession.match.player2_snapshot : liveSession.match.player1_snapshot).displayName}
-            g={g} onExit={() => { setLiveSession(null); setPage('arena') }}
+            g={g} speed={state.battleSpeed} onToggleSpeed={() => g.setBattleSpeed(state.battleSpeed === 2 ? 1 : 2)}
+            onExit={() => { setLiveSession(null); setPage('arena') }}
             onRematch={() => { setLiveSession(null); setLiveQueueing(true) }}
             onDetail={(u) => setDetailStamp({ def: defsMap[u.key] ?? STAMP_MAP[u.key], grade: u.grade })} />
         ) : battle ? (
-          <BattleView battle={battle} currentActor={currentActor} fx={fx} skillFx={skillFx} onAct={playerAct} onSwap={swapActive} onExit={() => setBattle(null)} onRematch={() => battle.arena?.online && lastOnlineOppRef.current ? startOnlineArenaBattle(lastOnlineOppRef.current) : battle.arena ? startArenaBattle(battle.arena.rivalIdx) : startBattle(battle.stageId)} onDetail={(u) => setDetailStamp({ def: defsMap[u.key] ?? STAMP_MAP[u.key], grade: u.grade })} />
+          <BattleView battle={battle} currentActor={currentActor} fx={fx} skillFx={skillFx} speed={state.battleSpeed} onToggleSpeed={() => g.setBattleSpeed(state.battleSpeed === 2 ? 1 : 2)} onAct={playerAct} onSwap={swapActive} onLeaderSkill={() => { if (currentActor?.side === 'player') doLeaderSkill('player') }} onExit={() => setBattle(null)} onRematch={() => battle.arena?.online && lastOnlineOppRef.current ? startOnlineArenaBattle(lastOnlineOppRef.current) : battle.arena ? startArenaBattle(battle.arena.rivalIdx) : startBattle(battle.stageId)} onDetail={(u) => setDetailStamp({ def: defsMap[u.key] ?? STAMP_MAP[u.key], grade: u.grade })} />
         ) : page === 'lobby' ? (
-          <LobbyPage state={state} onGo={(p) => setPage(p)} onExit={exitToGate} onReset={() => g.resetGame()} onProfile={() => setShowProfile(true)} />
+          <LobbyPage state={state} onGo={(p) => setPage(p)} onExit={exitToGate} onReset={() => g.resetGame()} onProfile={() => setShowProfile(true)}
+            loggedIn={!!onlineUser} loginClaimable={loginClaimable} onOpenLogin={() => setLoginOpen(true)} />
         ) : page === 'collection' ? (
           <CollectionPage state={state} allStamps={allStamps} elementFilter={elementFilter} onFilterChange={setElementFilter} onDetail={(def, grade) => setDetailStamp({ def, grade })} />
         ) : page === 'team' ? (
@@ -682,8 +767,10 @@ export default function App() {
           <ArenaSection state={state} g={g} defsMap={defsMap} teamSlotsOwned={teamSlotsOwned} onStartArena={startArenaBattle} onDetail={(key, grade) => setDetailStamp({ def: defsMap[key], grade })} live={{ queueing: liveQueueing, teamReady: teamSlotsOwned.length === 5, onFindMatch: () => setLiveQueueing(true), onCancelQueue: cancelLiveQueue }} online={{ enabled: ONLINE_ENABLED, user: onlineUser, displayName: onlineName, opponents, leaderboard, recentBattles, onRefresh: () => onlineUser && refreshOnlineLists(onlineUser.id, state.honour), onStartOnline: startOnlineArenaBattle }} onOpenAccount={() => setShowAccount(true)} />
         ) : page === 'maker' ? (
           <MakerSection state={state} g={g} onDetail={(def, grade) => setDetailStamp({ def, grade })} />
+        ) : page === 'shop' ? (
+          <ShopPage state={state} g={g} />
         ) : (
-          <MapPage state={state} teamSlotsOwned={teamSlotsOwned} mapChapter={mapChapter} onChapterChange={setMapChapter} eventClearedToday={eventClearedToday} onSelect={(id) => startBattle(id)} />
+          <MapPage state={state} teamSlotsOwned={teamSlotsOwned} mapChapter={mapChapter} onChapterChange={setMapChapter} eventClearedToday={eventClearedToday} onSelect={(id) => startBattle(id)} onSweep={(id, times) => g.sweepStage(id, times)} />
         )}
       </main>
       </Suspense>
@@ -698,6 +785,8 @@ export default function App() {
           enhanceLevel={state.enhance[collKey(detailStamp.def.key, detailStamp.grade)] ?? 0}
           evolved={!!state.evolved[collKey(detailStamp.def.key, detailStamp.grade)]}
           isLeader={!!state.leader && state.leader.key === detailStamp.def.key && state.leader.grade === detailStamp.grade}
+          equipPair={state.equipped[detailStamp.def.key]}
+          equipment={state.equipment}
           onClose={() => setDetailStamp(null)} />
       ) : null}
       {showProfile ? <ProfileModal state={state} onlineName={onlineName} onClose={() => setShowProfile(false)} /> : null}
@@ -708,6 +797,7 @@ export default function App() {
 
 {incomingInvite ? <InviteModal invite={incomingInvite} teamCount={state.team.filter(Boolean).length} onAccept={() => void acceptIncomingInvite()} onDecline={() => void declineIncomingInvite()} /> : null}
 {giftOpen ? <NewbieGiftModal onClaim={() => g.claimNewbieGift()} onClose={() => setGiftOpen(false)} /> : null}
+{loginOpen && onlineUser ? <LoginRewardsModal state={state} onClaim={() => g.claimLoginReward()} onClose={() => setLoginOpen(false)} /> : null}
       </Suspense>
       {/* v23: lớp scanline + vignette — sibling ở root, z 52 (trên nội dung, dưới modal/toast). */}
       <div className="nft-scan" aria-hidden />

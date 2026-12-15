@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ONLINE_WIN_HONOUR } from '../lib/online'
-import { ACHIEVEMENTS, BUILDING_MAP, CUSTOM_BUDGET, CUSTOM_MAX, CUSTOM_SPD_MIN, ENHANCE_MAX, EVOLVE_MAT_CHAOS, EVOLVE_MAT_SAME, EVOLVE_MIN_ENHANCE, HONOUR_MILESTONES, MATERIAL_STAMPS, MAX_STAGE_ID, PACK_COST, PITY_THRESHOLD, RANK_LABEL, SACRIFICE_COINS, STAMP_MAP, STAGES, WEEKLY_MISSIONS, buildingPending, buildingRate, buildingUpgradeCost, customPoints, customSkillCap, customSkillDesc, enhanceCost, evolveCost, materialFor, matKey, rollNewbieGift, rollPackItem, rollRareStamp, stampMapWith } from '../data/stamps'
+import { ACHIEVEMENTS, BUILDING_MAP, CUSTOM_BUDGET, CUSTOM_MAX, CUSTOM_SPD_MIN, ENHANCE_MAX, EQUIP_ENHANCE_MAX, EQUIP_INVENTORY_MAX, EQUIP_RARITY_LABEL, EQUIP_SLOT_LABEL, EVOLVE_MAT_CHAOS, EVOLVE_MAT_SAME, EVOLVE_MIN_ENHANCE, HONOUR_MILESTONES, LOGIN_REWARDS, MATERIAL_STAMPS, MAX_STAGE_ID, PACK_COST, PITY_THRESHOLD, RANK_LABEL, SACRIFICE_COINS, SHOP_ITEM_MAP, STAMP_MAP, STAGES, WEEKLY_MISSIONS, bossEquipWeights, buildingPending, buildingRate, buildingUpgradeCost, customPoints, customSkillCap, customSkillDesc, enhanceCost, equipEnhanceCost, equipName, equipSellCoins, evolveCost, loginRewardState, materialFor, matKey, rollEquip, rollNewbieGift, rollPackItem, rollRareStamp, shopBoughtToday, stampMapWith, sweepCoins, sweepsLeftToday } from '../data/stamps'
 import { achievementDone, createGame, loadGame, normalizeSave, saveGame, todayKey, weekKey } from './engine'
-import type { BuildingKey, Element, GameState, Grade, Rarity, Role, SkillEffect, StampDef, TeamSlot } from './types'
+import type { BuildingKey, Element, EquipItem, EquipRarity, EquipSlot, GameState, Grade, Rarity, Role, SkillEffect, StampDef, TeamSlot } from './types'
 import { collKey } from './types'
 
 export function useGame() {
@@ -68,35 +68,149 @@ export function useGame() {
       const team = [...p.team] as (TeamSlot | null)[]
       while (team.length < 5) team.push(null)
       team[index] = slot
-      return { ...p, team: team.slice(0, 5) }
+      const nextTeam = team.slice(0, 5)
+      // v41: đội đang sửa là đội đang chọn — đồng bộ vào teams[activeTeam].
+      const teams = p.teams.map((t, i) => (i === p.activeTeam ? nextTeam : t))
+      return { ...p, team: nextTeam, teams }
     })
   }, [update])
 
-  /** Mở gói 3 món: mỗi món 12% ra tem Nguyên liệu, còn lại ra tem chiến đấu bậc 1.
-   *  Bảo hiểm: sau 9 gói không ra Tím/Cam, gói này chắc chắn có 1 tem Tím/Cam. */
-  const openPack = useCallback((): string[] => {
-    let got: string[] = []
-    setState((prev) => {
-      if (prev.coins < PACK_COST) return prev
+  /** Chuyển đội hình đang dùng (v41): đội được chọn dùng khi vào trận. */
+  const switchTeam = useCallback((index: number) => {
+    update((p) => {
+      const i = Math.min(2, Math.max(0, index))
+      if (i === p.activeTeam) return null
+      return { ...p, activeTeam: i, team: p.teams[i] }
+    }, undefined)
+  }, [update])
+
+  /** Đặt tên đội hình (v41), tối đa 16 ký tự, trống thì về tên mặc định. */
+  const renameTeam = useCallback((index: number, name: string) => {
+    update((p) => {
+      const i = Math.min(2, Math.max(0, index))
+      const clean = name.trim().slice(0, 16) || `Đội ${i + 1}`
+      if (p.teamNames[i] === clean) return null
+      return { ...p, teamNames: p.teamNames.map((n, j) => (j === i ? clean : n)) }
+    })
+  }, [update])
+
+  /* ---------- Trang bị (v41) ---------- */
+  let equipSeq = 0
+  /** Thêm 1 món trang bị vào kho; kho đầy thì quy đổi thành xu. Trả về state mới + mô tả món. */
+  const grantEquip = (p: GameState, rolled: { slot: EquipSlot; rarity: EquipRarity }): { next: GameState; label: string } => {
+    const label = `${equipName(rolled)} (${EQUIP_RARITY_LABEL[rolled.rarity]} · ${EQUIP_SLOT_LABEL[rolled.slot]})`
+    if (p.equipment.length >= EQUIP_INVENTORY_MAX) {
+      const coins = equipSellCoins({ rarity: rolled.rarity, level: 0 })
+      return { next: { ...p, coins: p.coins + coins }, label: `${label} — kho đầy, quy đổi ${coins} xu` }
+    }
+    const item: EquipItem = { id: `eq-${Date.now().toString(36)}-${(equipSeq++).toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`, slot: rolled.slot, rarity: rolled.rarity, level: 0 }
+    return { next: { ...p, equipment: [...p.equipment, item] }, label }
+  }
+
+  /** Gắn trang bị cho tem (theo key): món đang gắn ở tem khác sẽ tự chuyển sang. */
+  const equipItem = useCallback((stampKey: string, itemId: string) => {
+    update((p) => {
+      const item = p.equipment.find((i) => i.id === itemId)
+      if (!item) return null
+      const equipped = { ...p.equipped }
+      for (const k of Object.keys(equipped)) {
+        if (equipped[k][item.slot] === itemId) {
+          const pair = { ...equipped[k] }
+          delete pair[item.slot]
+          if (pair.weapon || pair.armor) equipped[k] = pair; else delete equipped[k]
+        }
+      }
+      equipped[stampKey] = { ...equipped[stampKey], [item.slot]: itemId }
+      return { ...p, equipped }
+    }, 'Đã gắn trang bị!')
+  }, [update])
+
+  const unequipItem = useCallback((stampKey: string, slot: EquipSlot) => {
+    update((p) => {
+      if (!p.equipped[stampKey]?.[slot]) return null
+      const pair = { ...p.equipped[stampKey] }
+      delete pair[slot]
+      const equipped = { ...p.equipped }
+      if (pair.weapon || pair.armor) equipped[stampKey] = pair; else delete equipped[stampKey]
+      return { ...p, equipped }
+    }, 'Đã tháo trang bị.')
+  }, [update])
+
+  /** Cường hóa trang bị +1 cấp (tối đa +5): xu, từ cấp 3 thêm 1 đá Hỗn Mang. */
+  const enhanceEquip = useCallback((itemId: string) => {
+    update((p) => {
+      const item = p.equipment.find((i) => i.id === itemId)
+      if (!item || item.level >= EQUIP_ENHANCE_MAX) return null
+      const cost = equipEnhanceCost(item.level)
+      if (p.coins < cost.coins || p.materials.chaos < cost.chaos) return null
+      return {
+        ...p,
+        coins: p.coins - cost.coins,
+        materials: { ...p.materials, chaos: p.materials.chaos - cost.chaos },
+        equipment: p.equipment.map((i) => (i.id === itemId ? { ...i, level: i.level + 1 } : i)),
+      }
+    }, 'Cường hóa trang bị thành công!')
+  }, [update])
+
+  /** Bán trang bị thừa lấy xu (món đang gắn sẽ tự tháo). */
+  const sellEquip = useCallback((itemId: string) => {
+    update((p) => {
+      const item = p.equipment.find((i) => i.id === itemId)
+      if (!item) return null
+      const equipped = { ...p.equipped }
+      for (const k of Object.keys(equipped)) {
+        if (equipped[k][item.slot] === itemId) {
+          const pair = { ...equipped[k] }
+          delete pair[item.slot]
+          if (pair.weapon || pair.armor) equipped[k] = pair; else delete equipped[k]
+        }
+      }
+      return { ...p, coins: p.coins + equipSellCoins(item), equipment: p.equipment.filter((i) => i.id !== itemId), equipped }
+    }, 'Đã bán trang bị.')
+  }, [update])
+
+  /** Mở `packs` gói (mỗi gói 3 món) vào state: tính bảo hiểm pity theo từng
+   *  gói, cộng tiến trình nhiệm vụ tuần. Dùng chung cho mở gói bằng xu,
+   *  mua gói ở cửa hàng ngọc và gói thưởng điểm danh. Trả về key các món
+   *  nhận được để hiện modal kết quả. Roll ngoài updater (gọi trong
+   *  setState updater sẽ bị React gọi 2 lần ở StrictMode dev). */
+  const rollPacksInto = (prev: GameState, packs: number): { next: GameState; keys: string[]; gotRare: boolean } => {
+    const collection = { ...prev.collection }
+    const keys: string[] = []
+    let pity = prev.pity ?? 0
+    let gotRareAny = false
+    for (let p = 0; p < packs; p++) {
       const items = [rollPackItem(), rollPackItem(), rollPackItem()]
       let gotRare = items.some((it) => it.kind === 'stamp' && (it.def.rarity === 'purple' || it.def.rarity === 'orange'))
-      if (!gotRare && (prev.pity ?? 0) >= PITY_THRESHOLD) {
+      if (!gotRare && pity >= PITY_THRESHOLD) {
         items[0] = { kind: 'stamp', def: rollRareStamp() }
         gotRare = true
       }
-      got = items.map((it) => it.kind === 'material' ? matKey(it.def.key) : it.def.key)
-      const collection = { ...prev.collection }
+      pity = gotRare ? 0 : pity + 1
+      gotRareAny = gotRareAny || gotRare
       items.forEach((it) => {
         const k = it.kind === 'material' ? matKey(it.def.key) : collKey(it.def.key, 1)
         collection[k] = (collection[k] ?? 0) + 1
+        keys.push(it.kind === 'material' ? matKey(it.def.key) : it.def.key)
       })
-      return bumpWeekly({
-        ...prev, coins: prev.coins - PACK_COST, collection,
-        pity: gotRare ? 0 : (prev.pity ?? 0) + 1, packsOpened: (prev.packsOpened ?? 0) + 1,
-        toast: gotRare ? 'Đã mở 3 tem mới! (Có tem hiếm!)' : 'Đã mở 3 tem mới!',
-      }, 'w-open-packs')
-    })
-    return got
+    }
+    const next = bumpWeekly({
+      ...prev, collection, pity,
+      packsOpened: (prev.packsOpened ?? 0) + packs,
+    }, 'w-open-packs', packs)
+    return { next, keys, gotRare: gotRareAny }
+  }
+
+  /** Mở gói 3 món bằng xu: mỗi món 12% ra tem Nguyên liệu, còn lại ra tem
+   *  chiến đấu bậc 1. Bảo hiểm: sau 9 gói không ra Tím/Cam, gói này chắc
+   *  chắn có 1 tem Tím/Cam. */
+  const openPack = useCallback((): string[] => {
+    const prev = stateRef.current
+    if (prev.coins < PACK_COST) return []
+    const { next, keys, gotRare } = rollPacksInto(prev, 1)
+    setState({ ...next, coins: next.coins - PACK_COST, toast: gotRare ? 'Đã mở 3 tem mới! (Có tem hiếm!)' : 'Đã mở 3 tem mới!' })
+    return keys
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const setLeader = useCallback((slot: TeamSlot | null) => {
@@ -218,7 +332,7 @@ export function useGame() {
       }
       // Màn 9 là sự kiện: thắng màn 8 mở thẳng màn 10 (lỗi cũ kẹt tiến trình).
       const nextStage = stageId + 1 === 9 ? 10 : stageId + 1
-      return bumpWeekly({
+      const base = bumpWeekly({
         ...p,
         coins: p.coins + coinsGain,
         gems: p.gems + gemsGain,
@@ -230,6 +344,13 @@ export function useGame() {
           ? `Thắng lại màn ${stageId}! +${coinsGain} xu (cày lại nhận 30% xu).`
           : `Thắng màn ${stageId}! +${coinsGain} xu, +${gemsGain} ngọc.`,
       }, 'w-win-battles')
+      // v41: qua boss lần đầu chắc chắn rơi 1 món trang bị (hiếm → sử thi
+      // theo đoạn màn). Cày lại boss không rơi nữa để không farm trang bị.
+      if (stage.boss && !replay) {
+        const { next, label } = grantEquip(base, rollEquip(bossEquipWeights(stageId)))
+        return { ...next, toast: `${base.toast} Nhận trang bị: ${label}!` }
+      }
+      return base
     })
   }, [update])
 
@@ -389,8 +510,14 @@ export function useGame() {
         const k = pool[Math.floor(Math.random() * pool.length)]
         collection[collKey(k, 1)] = (collection[collKey(k, 1)] ?? 0) + 1
       }
-      return { ...p, coins: p.coins + coins, gems: p.gems + gems, collection, dailyChestDate: todayKey(), toast: '' }
-    }, 'Đã mở rương ngày!')
+      const base = { ...p, coins: p.coins + coins, gems: p.gems + gems, collection, dailyChestDate: todayKey(), toast: 'Đã mở rương ngày!' }
+      // v41: rương ngày 25% rơi thêm trang bị thường/hiếm.
+      if (Math.random() < 0.25) {
+        const { next, label } = grantEquip(base, rollEquip({ common: 0.7, rare: 0.3 }))
+        return { ...next, toast: `Rương ngày rơi trang bị: ${label}!` }
+      }
+      return base
+    })
   }, [update])
 
   /* ---------- Tách tất cả tem thừa ---------- */
@@ -398,7 +525,8 @@ export function useGame() {
     update((p) => {
       const reserve: Record<string, number> = {}
       const countSlot = (s: TeamSlot | null) => { if (s) reserve[collKey(s.key, s.grade)] = (reserve[collKey(s.key, s.grade)] ?? 0) + 1 }
-      p.team.forEach(countSlot)
+      // v41: giữ tem cho cả 3 đội lưu sẵn + đội thủ + thủ lĩnh.
+      p.teams.forEach((t) => t.forEach(countSlot))
       p.defenseTeam.forEach(countSlot)
       if (p.leader) countSlot(p.leader)
       const collection = { ...p.collection }
@@ -494,17 +622,19 @@ export function useGame() {
 
   const deleteCustomStamp = useCallback((key: string) => {
     update((p) => {
-      const inUse = [...p.team, ...p.defenseTeam].some((s) => s?.key === key) || p.leader?.key === key
+      const inUse = [...p.teams.flat(), ...p.defenseTeam].some((s) => s?.key === key) || p.leader?.key === key
       if (inUse) return null
       const collection = { ...p.collection }
       const enhance = { ...p.enhance }
       const evolved = { ...p.evolved }
+      const equipped = { ...p.equipped }
+      delete equipped[key]
       for (const grade of [1, 2, 3] as Grade[]) {
         delete collection[collKey(key, grade)]
         delete enhance[collKey(key, grade)]
         delete evolved[collKey(key, grade)]
       }
-      return { ...p, customStamps: p.customStamps.filter((c) => c.key !== key), collection, enhance, evolved }
+      return { ...p, customStamps: p.customStamps.filter((c) => c.key !== key), collection, enhance, evolved, equipped }
     }, 'Đã xóa tem tự tạo.')
   }, [update])
 
@@ -530,12 +660,129 @@ export function useGame() {
     return def
   }, [])
 
+  /* ---------- Kinh tế v40: cửa hàng ngọc / điểm danh / quét nhanh / tốc độ ---------- */
+
+  /** Mua 1 món ở cửa hàng ngọc (v40). Kiểm tra đủ ngọc + giới hạn mua/ngày
+   *  ở tầng game (UI đã chặn, đây là chốt cuối). Mua gói thẻ trả về key các
+   *  món mở được để hiện modal kết quả; món khác trả về null. Không mua
+   *  được (thiếu ngọc / hết lượt hôm nay) cũng trả về null và không đổi state. */
+  const buyShopItem = useCallback((itemId: string): string[] | null => {
+    const item = SHOP_ITEM_MAP[itemId]
+    if (!item) return null
+    const prev = stateRef.current
+    const today = todayKey()
+    if (prev.gems < item.priceGems) return null
+    if (shopBoughtToday(prev.shopDate, prev.shopBought, itemId, today) >= item.dailyLimit) return null
+    const shopBought = prev.shopDate === today ? { ...prev.shopBought } : {}
+    shopBought[itemId] = (shopBought[itemId] ?? 0) + 1
+    let next: GameState = { ...prev, gems: prev.gems - item.priceGems, shopDate: today, shopBought }
+    let keys: string[] | null = null
+    if (itemId === 'pack') {
+      const rolled = rollPacksInto(next, 1)
+      next = rolled.next
+      keys = rolled.keys
+      next = { ...next, toast: rolled.gotRare ? 'Đã mở gói thẻ từ cửa hàng! (Có tem hiếm!)' : 'Đã mở gói thẻ từ cửa hàng!' }
+    } else if (itemId === 'coins') {
+      next = { ...next, coins: next.coins + 200, toast: `Đã đổi ${item.priceGems} ngọc lấy 200 xu.` }
+    } else if (itemId.startsWith('stone-')) {
+      const el = itemId.slice('stone-'.length) as keyof GameState['materials']
+      const amount = el === 'chaos' ? 3 : 5
+      next = { ...next, materials: { ...next.materials, [el]: next.materials[el] + amount }, toast: `Đã mua ${item.name} bằng ${item.priceGems} ngọc.` }
+    } else if (itemId === 'equip-box') {
+      // v41: hộp trang bị 70% hiếm / 30% sử thi.
+      const granted = grantEquip(next, rollEquip({ rare: 0.7, epic: 0.3 }))
+      next = { ...granted.next, toast: `Mở hộp trang bị: nhận ${granted.label}!` }
+    } else if (itemId.startsWith('mat-')) {
+      const el = itemId.slice('mat-'.length)
+      const matDef = MATERIAL_STAMPS.find((m) => m.materialElement === el)
+      if (!matDef) return null
+      const k = matKey(matDef.key)
+      next = { ...next, collection: { ...next.collection, [k]: (next.collection[k] ?? 0) + 1 }, toast: `Đã mua ${item.name} bằng ${item.priceGems} ngọc.` }
+    } else {
+      return null
+    }
+    setState(next)
+    return keys
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  /** Nhận thưởng điểm danh hôm nay (v40, UI chỉ gọi khi đã đăng nhập).
+   *  Chu kỳ 7 ngày: bỏ ngày thì đứng yên chờ, nhận đủ 7 thì hôm sau sang
+   *  chu kỳ mới. Trả về ngày đã nhận + key gói mở được + tem hiếm (ngày 7)
+   *  để modal hiện kết quả; hôm nay đã nhận rồi thì trả về null. */
+  const claimLoginReward = useCallback((): { dayIndex: number; packKeys: string[]; stamp: StampDef | null } | null => {
+    const prev = stateRef.current
+    const today = todayKey()
+    const { dayIndex, claimedToday, claimedCount } = loginRewardState(prev.loginClaimedInCycle, prev.loginLastClaimDate, today)
+    if (claimedToday) return null
+    const reward = LOGIN_REWARDS[dayIndex]
+    let next: GameState = {
+      ...prev,
+      coins: prev.coins + (reward.coins ?? 0),
+      gems: prev.gems + (reward.gems ?? 0),
+      loginClaimedInCycle: claimedCount + 1,
+      loginLastClaimDate: today,
+    }
+    if (reward.materialStamps) {
+      const collection = { ...next.collection }
+      for (let i = 0; i < reward.materialStamps; i++) {
+        const m = MATERIAL_STAMPS[Math.floor(Math.random() * MATERIAL_STAMPS.length)]
+        collection[matKey(m.key)] = (collection[matKey(m.key)] ?? 0) + 1
+      }
+      next = { ...next, collection }
+    }
+    let packKeys: string[] = []
+    if (reward.packs) {
+      const rolled = rollPacksInto(next, reward.packs)
+      next = rolled.next
+      packKeys = rolled.keys
+    }
+    let stamp: StampDef | null = null
+    if (reward.rareStamp) {
+      stamp = rollNewbieGift()
+      const k = collKey(stamp.key, 1)
+      next = { ...next, collection: { ...next.collection, [k]: (next.collection[k] ?? 0) + 1 } }
+    }
+    next = { ...next, toast: `Điểm danh ngày ${dayIndex + 1}: nhận ${reward.label}!` }
+    setState(next)
+    return { dayIndex, packKeys, stamp }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  /** Quét nhanh màn đã qua (v40): nhận ngay 30% xu cày lại, không ngọc/đá,
+   *  không tính thắng/nhiệm vụ tuần. `times` bị kẹp theo lượt quét còn lại
+   *  hôm nay. Trả về số xu nhận được (0 = không quét được). */
+  const sweepStage = useCallback((stageId: number, times: number): number => {
+    const stage = STAGES.find((s) => s.id === stageId)
+    if (!stage || stage.event) return 0
+    const prev = stateRef.current
+    if (stageId > prev.clearedStage) return 0
+    const today = todayKey()
+    const left = sweepsLeftToday(prev.sweepDate, prev.sweepUsed, today)
+    const n = Math.min(Math.max(0, Math.floor(times)), left)
+    if (n <= 0) return 0
+    const coins = sweepCoins(stage) * n
+    setState({
+      ...prev,
+      coins: prev.coins + coins,
+      sweepDate: today,
+      sweepUsed: (prev.sweepDate === today ? prev.sweepUsed : 0) + n,
+      toast: `Quét nhanh màn ${stageId} x${n}: +${coins} xu.`,
+    })
+    return coins
+  }, [])
+
+  /** Đổi tốc độ trận 1x/2x (v40), nhớ trong save. */
+  const setBattleSpeed = useCallback((speed: 1 | 2) => {
+    update((p) => (p.battleSpeed === speed ? null : { ...p, battleSpeed: speed }))
+  }, [update])
+
   const resetGame = useCallback(() => {
     const fresh = createGame()
     setState(fresh)
     saveGame(fresh)
   }, [])
 
-  return { state, replaceState, notify, merge, setTeamSlot, openPack, applyBattleResult, resetGame, setLeader, enhance, evolve, dismantle, sacrificeEnhance, buildBuilding, upgradeBuilding, collectBuilding, setDefenseSlot, applyArenaResult, applyOnlineArenaResult, claimDailyChest, claimWeeklyMission, claimAchievement, dismantleAll, createCustomStamp, buyCustomCopy, deleteCustomStamp, toggleMute, claimNewbieGift }
+  return { state, replaceState, notify, merge, setTeamSlot, switchTeam, renameTeam, equipItem, unequipItem, enhanceEquip, sellEquip, openPack, applyBattleResult, resetGame, setLeader, enhance, evolve, dismantle, sacrificeEnhance, buildBuilding, upgradeBuilding, collectBuilding, setDefenseSlot, applyArenaResult, applyOnlineArenaResult, claimDailyChest, claimWeeklyMission, claimAchievement, dismantleAll, createCustomStamp, buyCustomCopy, deleteCustomStamp, toggleMute, claimNewbieGift, buyShopItem, claimLoginReward, sweepStage, setBattleSpeed }
 }
 export type GameApi = ReturnType<typeof useGame>

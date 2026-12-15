@@ -1,4 +1,4 @@
-import type { Grade, Rarity, Role, SkillEffect, StampDef, Element } from './types.ts'
+import type { Grade, Rarity, Role, SkillEffect, StampDef, Element, EquipBonus, EquipItem, EquipRarity, EquipSlot, EquippedPair } from './types.ts'
 
 /**
  * 28 tem MẪU tự tạo, không dùng art/tên của game gốc.
@@ -576,4 +576,191 @@ export function stampMapWith(customs: StampDef[]): Record<string, StampDef> {
 }
 export function allStampsWith(customs: StampDef[]): StampDef[] {
   return [...STAMPS, ...customs]
+}
+
+/* ---------- Trang bị (v41): 2 ô/tem, bonus khống chế trần ~+12% ----------
+ * Mỗi tem (theo key, gồm tem tự tạo) gắn tối đa 1 Vũ khí (+Công) + 1 Giáp
+ * (+HP/Thủ). Bonus theo bậc + cấp cường hóa (0..5):
+ *   thường 3% · hiếm 6% · sử thi 9%, mỗi cấp +0,6% → trần Vũ khí sử thi +5
+ *   = +12% Công; Giáp sử thi +5 = +12% HP, +9,6% Thủ (Thủ nhận 80% mức).
+ * Trần này cố ý thấp hơn 1 cấp ghép bậc (×1,45) và ngang ~1,7 cấp cường hóa
+ * tem (+7%/cấp): trang bị tầm trung (hiếm +2 ≈ +7,2%) chỉ nhích tỉ lệ thắng
+ * vài điểm % (đã mô phỏng), không trivial hóa đường cong 70 màn v38.
+ * Nguồn: thưởng qua boss lần đầu (chắc chắn 1 món), hộp trang bị ở cửa hàng
+ * ngọc (70% hiếm / 30% sử thi), rương ngày 25% ra món thường/hiếm.
+ * Cường hóa trang bị bằng xu (+ đá Hỗn Mang từ cấp 3). Bán món thừa lấy xu. */
+export const EQUIP_ENHANCE_MAX = 5
+export const EQUIP_INVENTORY_MAX = 60
+export const EQUIP_SLOT_LABEL: Record<EquipSlot, string> = { weapon: 'Vũ khí', armor: 'Giáp' }
+export const EQUIP_SLOT_ICON: Record<EquipSlot, string> = { weapon: '⚔️', armor: '🛡️' }
+export const EQUIP_RARITY_LABEL: Record<EquipRarity, string> = { common: 'Thường', rare: 'Hiếm', epic: 'Sử thi' }
+export const EQUIP_RARITY_COLOR: Record<EquipRarity, string> = { common: '#cbd5e1', rare: '#38bdf8', epic: '#c084fc' }
+const EQUIP_BASE_PCT: Record<EquipRarity, number> = { common: 0.03, rare: 0.06, epic: 0.09 }
+/** Tên hiển thị của 1 món trang bị theo ô + bậc. */
+export function equipName(item: Pick<EquipItem, 'slot' | 'rarity'>): string {
+  const names: Record<EquipSlot, Record<EquipRarity, string>> = {
+    weapon: { common: 'Kiếm Gỗ', rare: 'Kiếm Bạc', epic: 'Kiếm Thần' },
+    armor: { common: 'Giáp Da', rare: 'Giáp Bạc', epic: 'Giáp Thần' },
+  }
+  return names[item.slot][item.rarity]
+}
+/** Bonus của 1 món trang bị (tỉ lệ cộng vào chỉ số). */
+export function equipItemBonus(item: Pick<EquipItem, 'slot' | 'rarity' | 'level'>): EquipBonus {
+  const pct = EQUIP_BASE_PCT[item.rarity] + Math.min(EQUIP_ENHANCE_MAX, Math.max(0, item.level)) * 0.006
+  return item.slot === 'weapon'
+    ? { atkPct: pct, hpPct: 0, defPct: 0 }
+    : { atkPct: 0, hpPct: pct, defPct: pct * 0.8 }
+}
+/** Tổng bonus của cặp trang bị đang gắn (theo id) tra trong kho. */
+export function equipBonusFor(pair: EquippedPair | undefined, inventory: EquipItem[]): EquipBonus {
+  const out: EquipBonus = { atkPct: 0, hpPct: 0, defPct: 0 }
+  if (!pair) return out
+  for (const slot of ['weapon', 'armor'] as EquipSlot[]) {
+    const item = inventory.find((i) => i.id === pair[slot] && i.slot === slot)
+    if (!item) continue
+    const b = equipItemBonus(item)
+    out.atkPct += b.atkPct; out.hpPct += b.hpPct; out.defPct += b.defPct
+  }
+  return out
+}
+/** Bonus từ cặp món đã chụp sẵn trong snapshot online (không cần kho). */
+export function equipBonusFromPair(pair: { weapon?: EquipItem; armor?: EquipItem } | undefined): EquipBonus {
+  const out: EquipBonus = { atkPct: 0, hpPct: 0, defPct: 0 }
+  if (!pair) return out
+  for (const slot of ['weapon', 'armor'] as EquipSlot[]) {
+    const item = pair[slot]
+    if (!item || item.slot !== slot) continue
+    const b = equipItemBonus(item)
+    out.atkPct += b.atkPct; out.hpPct += b.hpPct; out.defPct += b.defPct
+  }
+  return out
+}
+/** Giá cường hóa trang bị từ `level` lên level+1. */
+export function equipEnhanceCost(level: number): { coins: number; chaos: number } {
+  return { coins: [60, 100, 160, 240, 360][level] ?? 360, chaos: level >= 3 ? 1 : 0 }
+}
+/** Xu nhận khi bán 1 món trang bị thừa. */
+export function equipSellCoins(item: Pick<EquipItem, 'rarity' | 'level'>): number {
+  return { common: 30, rare: 80, epic: 200 }[item.rarity] + item.level * 40
+}
+/** Roll 1 món trang bị ngẫu nhiên (ô 50/50) theo bảng tỉ lệ bậc truyền vào. */
+export function rollEquip(weights: Partial<Record<EquipRarity, number>>): { slot: EquipSlot; rarity: EquipRarity } {
+  const slot: EquipSlot = Math.random() < 0.5 ? 'weapon' : 'armor'
+  const total = (weights.common ?? 0) + (weights.rare ?? 0) + (weights.epic ?? 0)
+  let r = Math.random() * (total || 1)
+  for (const rarity of ['common', 'rare', 'epic'] as EquipRarity[]) {
+    r -= weights[rarity] ?? 0
+    if (r < 0) return { slot, rarity }
+  }
+  return { slot, rarity: 'common' }
+}
+/** Bậc trang bị thưởng khi qua boss lần đầu: boss đầu hiếm, boss cuối sử thi. */
+export function bossEquipWeights(stageId: number): Partial<Record<EquipRarity, number>> {
+  if (stageId >= 50) return { epic: 1 }
+  if (stageId >= 19) return { rare: 0.5, epic: 0.5 }
+  return { rare: 1 }
+}
+
+/* ---------- Kỹ năng thủ lĩnh (v41): dùng 1 lần/trận, không tốn lượt ----------
+ * Hiệu ứng theo hệ của thủ lĩnh, sức mạnh ~1 lần tung chiêu tem SSR
+ * (hệ số 2,2–2,4 so với Công của thủ lĩnh). Không đặt thủ lĩnh thì lấy hệ +
+ * Công của tem đầu đội đang chọn. AI địch dùng theo aiShouldUseLeaderSkill
+ * (engine.ts) — cùng luật ở client, async verify và live. */
+export interface LeaderSkillDef { name: string; icon: string; mult: number; desc: string }
+export const LEADER_SKILLS: Record<Element, LeaderSkillDef> = {
+  water: { name: 'Thủy Triều Hồi Sinh', icon: '🌊', mult: 2.0, desc: 'Hồi máu tem đang đánh 2.0x Công thủ lĩnh, tem dự bị còn sống hồi 0.5x.' },
+  fire: { name: 'Hỏa Diệm Cuồng Nộ', icon: '🔥', mult: 2.4, desc: 'Gây 2.4x Công thủ lĩnh sát thương Lửa lên tem địch đang đánh, đốt 2 lượt.' },
+  lightning: { name: 'Lôi Đình Vạn Quân', icon: '⚡', mult: 2.2, desc: 'Gây 2.2x Công thủ lĩnh sát thương Sét lên tem địch đang đánh, choáng 1 lượt.' },
+}
+
+/* ---------- Kinh tế v40: cửa hàng ngọc + điểm danh 7 ngày + quét nhanh ----------
+ * Thu nhập ngọc thật trong game: qua 70 màn lần đầu ≈600 ngọc; rương ngày
+ * 1–3/ngày; nhiệm vụ tuần 5/tuần; sự kiện Chinh Phạt 10/ngày (từ màn 7);
+ * mỏ ngọc quân trại 2–6 ngọc/giờ, tích tối đa 8 giờ (cấp 1 thu 1 lần/ngày
+ * ≈16 ngọc/ngày). Trước v40 ngọc gần như không có chỗ tiêu (chỉ tiến hóa
+ * 5 ngọc + xây/nâng mỏ) nên bị ứ đọng — cửa hàng dưới đây là chỗ tiêu đều.
+ * Mốc quy đổi: 1 ngọc ≈ 33 xu (đổi 6 ngọc → 200 xu). Gói thẻ giá 100 xu nên
+ * bán 3 ngọc là ngang giá đổi xu, không có vòng lặp đổi qua lại sinh lời;
+ * giới hạn mua/ngày chặn việc đổ toàn bộ ngọc tích lũy vào gói thẻ một lúc
+ * (món hời nhất) trong khi đá/tem nguyên liệu vẫn mua thêm được mỗi ngày. */
+export interface ShopItemDef {
+  id: string
+  name: string
+  icon: string
+  desc: string
+  /** Giá bằng ngọc. */
+  priceGems: number
+  /** Tối đa mua bao nhiêu lần trong 1 ngày. */
+  dailyLimit: number
+}
+export const SHOP_ITEMS: ShopItemDef[] = [
+  { id: 'pack', name: 'Gói thẻ', icon: '🎴', desc: 'Mở 3 món như gói thường 100 xu, tính cả bảo hiểm pity', priceGems: 3, dailyLimit: 3 },
+  { id: 'coins', name: '200 xu', icon: '🪙', desc: 'Đổi ngọc lấy xu để cường hóa / mở gói', priceGems: 6, dailyLimit: 5 },
+  { id: 'stone-water', name: '5 Đá Nước', icon: '💧', desc: 'Đá cường hóa hệ Nước', priceGems: 3, dailyLimit: 3 },
+  { id: 'stone-fire', name: '5 Đá Lửa', icon: '🔥', desc: 'Đá cường hóa hệ Lửa', priceGems: 3, dailyLimit: 3 },
+  { id: 'stone-lightning', name: '5 Đá Sét', icon: '⚡', desc: 'Đá cường hóa hệ Sét', priceGems: 3, dailyLimit: 3 },
+  { id: 'stone-chaos', name: '3 Đá Hỗn Mang', icon: '🌀', desc: 'Đá hiếm cho cường hóa cấp cao + tiến hóa', priceGems: 5, dailyLimit: 2 },
+  { id: 'mat-water', name: 'Tem Ngọc Nước', icon: '💧', desc: 'Tem Nguyên liệu hệ Nước — hiến để +1 cấp cường hóa', priceGems: 4, dailyLimit: 2 },
+  { id: 'mat-fire', name: 'Tem Ngọc Lửa', icon: '🔥', desc: 'Tem Nguyên liệu hệ Lửa — hiến để +1 cấp cường hóa', priceGems: 4, dailyLimit: 2 },
+  { id: 'mat-lightning', name: 'Tem Ngọc Sét', icon: '⚡', desc: 'Tem Nguyên liệu hệ Sét — hiến để +1 cấp cường hóa', priceGems: 4, dailyLimit: 2 },
+  { id: 'mat-chaos', name: 'Tem Ngọc Hỗn Mang', icon: '🌀', desc: 'Tem Nguyên liệu hiến cho mọi hệ, cần khi tiến hóa', priceGems: 6, dailyLimit: 2 },
+  { id: 'equip-box', name: 'Hộp trang bị', icon: '🎁', desc: '1 món trang bị ngẫu nhiên: 70% Hiếm, 30% Sử thi (Vũ khí/Giáp)', priceGems: 8, dailyLimit: 2 },
+]
+export const SHOP_ITEM_MAP: Record<string, ShopItemDef> = Object.fromEntries(SHOP_ITEMS.map((i) => [i.id, i]))
+
+/** Số lần đã mua 1 món hôm nay (save đang giữ số của ngày cũ thì coi như 0). */
+export function shopBoughtToday(shopDate: string | null, shopBought: Record<string, number>, itemId: string, today: string): number {
+  return shopDate === today ? (shopBought[itemId] ?? 0) : 0
+}
+
+/** Thưởng điểm danh 7 ngày (v40, chỉ tài khoản đăng nhập): tăng dần, ngày 7
+ *  thưởng lớn. Tổng 1 chu kỳ: 800 xu + 25 ngọc + 3 gói thẻ + 2 tem nguyên
+ *  liệu + 1 tem SR/SSR — ngang khoảng 1 tuần rương ngày + nhiệm vụ tuần,
+ *  đủ hấp dẫn để vào mỗi ngày nhưng không lấn át thu nhập từ màn/đấu trường.
+ *  Bỏ ngày thì chu kỳ đứng yên chờ (không mất tiến trình), nhận đủ 7 ngày
+ *  thì hôm sau bắt đầu chu kỳ mới. */
+export interface LoginRewardDef {
+  label: string
+  icon: string
+  coins?: number
+  gems?: number
+  /** Số gói thẻ mở miễn phí (mỗi gói 3 món, tính pity như gói thường). */
+  packs?: number
+  /** Số tem Nguyên liệu ngẫu nhiên. */
+  materialStamps?: number
+  /** 1 tem SR/SSR ngẫu nhiên 50/50 (như quà tân thủ). */
+  rareStamp?: boolean
+}
+export const LOGIN_REWARDS: LoginRewardDef[] = [
+  { label: '300 xu', icon: '🪙', coins: 300 },
+  { label: '5 ngọc', icon: '💎', gems: 5 },
+  { label: '1 gói thẻ', icon: '🎴', packs: 1 },
+  { label: '500 xu + 2 tem NL', icon: '🧪', coins: 500, materialStamps: 2 },
+  { label: '10 ngọc', icon: '💎', gems: 10 },
+  { label: '2 gói thẻ', icon: '🎴', packs: 2 },
+  { label: 'Tem SR/SSR + 10 ngọc', icon: '👑', gems: 10, rareStamp: true },
+]
+
+/**
+ * Ngày điểm danh sắp nhận (0 = ngày 1 … 6 = ngày 7) và hôm nay đã nhận chưa.
+ * Đã nhận đủ 7 ngày của chu kỳ trước và hôm nay chưa nhận → chu kỳ mới, ngày 1.
+ */
+export function loginRewardState(claimedInCycle: number, lastClaimDate: string | null, today: string): { dayIndex: number; claimedToday: boolean; claimedCount: number } {
+  const claimedToday = lastClaimDate === today
+  const claimedCount = claimedInCycle >= 7 && !claimedToday ? 0 : Math.min(7, Math.max(0, claimedInCycle))
+  return { dayIndex: Math.min(6, claimedCount), claimedToday, claimedCount }
+}
+
+/** Quét nhanh (v40): nhận ngay thưởng cày lại 30% xu của màn đã qua, không
+ *  cần đánh. Giới hạn 10 lượt/ngày — thưởng bằng đúng cày tay (vốn không
+ *  giới hạn) nên quét chỉ tiết kiệm thời gian, trần ngày chặn việc treo máy
+ *  farm xu vô hạn ở màn cao (màn 70 quét 1 lần ≈1.113 xu). */
+export const SWEEP_DAILY_LIMIT = 10
+/** Xu nhận được khi quét 1 lần màn này (30% thưởng qua màn, làm tròn xuống). */
+export function sweepCoins(stage: StageDef): number {
+  return Math.floor(stage.rewardCoins * 0.3)
+}
+/** Số lượt quét còn lại hôm nay. */
+export function sweepsLeftToday(sweepDate: string | null, sweepUsed: number, today: string): number {
+  return SWEEP_DAILY_LIMIT - (sweepDate === today ? sweepUsed : 0)
 }

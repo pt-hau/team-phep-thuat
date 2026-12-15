@@ -1,21 +1,28 @@
 import { WorldMap } from './WorldMap'
-import { HONOUR_TO_UNLOCK_STAGE8, CHAPTERS, STAMP_MAP, STAGES, chapterOf } from '../../data/stamps'
-import { playClick } from '../../game/sound'
+import { HONOUR_TO_UNLOCK_STAGE8, CHAPTERS, STAMP_MAP, STAGES, chapterOf, sweepCoins, sweepsLeftToday } from '../../data/stamps'
+import { todayKey } from '../../game/engine'
+import { playClick, playCoin } from '../../game/sound'
 import type { GameState, TeamSlot } from '../../game/types'
-import { Play, Map as MapIcon } from 'lucide-react'
+import { Play, Map as MapIcon, Zap } from 'lucide-react'
 
-export function MapPage({ state, teamSlotsOwned, mapChapter, onChapterChange, eventClearedToday, onSelect }: {
+export function MapPage({ state, teamSlotsOwned, mapChapter, onChapterChange, eventClearedToday, onSelect, onSweep }: {
   state: GameState; teamSlotsOwned: (TeamSlot | null)[]
   mapChapter: number; onChapterChange: (c: number) => void; eventClearedToday: boolean
   onSelect: (id: number) => void
+  /** Quét nhanh màn đã qua (v40): nhận ngay 30% xu, trừ lượt quét/ngày. */
+  onSweep: (stageId: number, times: number) => void
 }) {
+  const sweepsLeft = sweepsLeftToday(state.sweepDate, state.sweepUsed, todayKey())
   return (
     <section className="nft-panel p-3">
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <h2 className="wizard-title flex items-center gap-2 text-lg font-black text-amber-200"><MapIcon className="h-5 w-5" />Bản đồ chiến đấu · 5 đấu 5 tuần tự</h2>
         <span className="nft-chip">Đội bạn: {teamSlotsOwned.length}/5 tem</span>
+        <span data-testid="sweeps-left" className="nft-chip flex items-center gap-1" title="Quét nhanh màn đã qua: nhận ngay 30% xu, không cần đánh">
+          <Zap className="h-3.5 w-3.5 text-amber-300" />Quét nhanh: còn {sweepsLeft} lượt hôm nay
+        </span>
       </div>
-      <p className="mb-3 text-sm text-white/70">Bấm nút màn để vào trận 5v5 · thắng để mở màn tiếp · Nước khắc Lửa, Lửa khắc Sét, Sét khắc Nước.</p>
+      <p className="mb-3 text-sm text-white/70">Bấm nút màn để vào trận 5v5 · thắng để mở màn tiếp · màn đã qua quét nhanh nhận ngay 30% xu · Nước khắc Lửa, Lửa khắc Sét, Sét khắc Nước.</p>
 
       <div className="mb-3 flex flex-wrap gap-1.5">
         {CHAPTERS.map((c) => (
@@ -73,6 +80,20 @@ export function MapPage({ state, teamSlotsOwned, mapChapter, onChapterChange, ev
                 className="flex w-full items-center justify-center gap-2 nft-btn btn-danger disabled:opacity-40">
                 <Play className="h-4 w-4" />{honourLocked ? 'Cần danh vọng' : eventLocked ? 'Qua màn 7 để mở' : locked ? 'Chưa mở' : isEvent && eventClearedToday ? 'Đã nhận hôm nay' : 'Vào trận 5v5'}
               </button>
+              {replay ? (
+                <div className="mt-1.5 flex gap-1.5">
+                  <button data-testid={`sweep-1-${stage.id}`} disabled={sweepsLeft <= 0}
+                    onClick={() => { onSweep(stage.id, 1); playCoin() }}
+                    className="flex flex-1 items-center justify-center gap-1 nft-btn btn-gold btn-sm disabled:opacity-40">
+                    <Zap className="h-3.5 w-3.5" />Quét x1 · {sweepCoins(stage)} xu
+                  </button>
+                  <button data-testid={`sweep-5-${stage.id}`} disabled={sweepsLeft <= 0}
+                    onClick={() => { onSweep(stage.id, 5); playCoin() }}
+                    className="flex flex-1 items-center justify-center gap-1 nft-btn btn-gold btn-sm disabled:opacity-40">
+                    <Zap className="h-3.5 w-3.5" />Quét x5 · {sweepCoins(stage) * Math.min(5, sweepsLeft)} xu
+                  </button>
+                </div>
+              ) : null}
             </div>
           )
         })}

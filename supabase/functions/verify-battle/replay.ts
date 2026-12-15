@@ -6,20 +6,27 @@
  * Luồng lượt đi mô phỏng y hệt App.tsx:
  * - Chỉ 2 tem đang ra trận được đánh (mỗi bên 1 tem còn sống đầu tiên),
  *   xếp theo tốc độ giảm dần; tem chưa đánh (acted=false) đánh trước.
- * - Đầu lượt của mỗi tem: startTurn (đốt gây 8% HP tối đa, choáng thì mất lượt).
+ * - Đầu lượt của mỗi tem: startTurn (đốt gây 5% HP tối đa, choáng thì mất lượt).
  * - Hết lượt cả 2 bên: vòng mới — 2 tem đang đánh được acted=false
  *   (năng lượng không cộng theo vòng, chỉ tích khi đánh thường/hạ địch).
  * - Đổi tem tốn 1 lượt (tem vào sân bị acted=true ngay).
+ * - Kỹ năng thủ lĩnh (v41): 1 lần/trận mỗi bên, không tốn lượt, dùng đầu
+ *   lượt của bên mình; log ghi { kind: 'leader', side }. Bên AI (async)
+ *   máy chủ tự tính theo cùng luật aiShouldUseLeaderSkill như client.
+ * - Trang bị (v41): snapshot mang món đang gắn theo key tem, dựng unit
+ *   cộng bonus y hệt client.
  */
-import { aiChoose, applyAction, applySwapUnits, battleWinner, makeUnit, startTurn } from './engine.ts'
+import { aiChoose, aiShouldUseLeaderSkill, applyAction, applyLeaderSkill, applySwapUnits, battleWinner, leaderSkillInfo, makeUnit, startTurn } from './engine.ts'
+import type { LeaderSkillInfo } from './engine.ts'
 import { activeUnit, collKey } from './types.ts'
-import { stampMapWith } from './stamps.ts'
-import type { BattleUnit, StampDef, TeamSlot } from './types.ts'
+import { equipBonusFromPair, stampMapWith } from './stamps.ts'
+import type { BattleUnit, EquipItem, StampDef, TeamSlot } from './types.ts'
 
 /** Một nước đi trong log trận đấu (client gửi lên để xác minh). */
 export type VerifiedAction =
   | { kind: 'act'; actorUid: string; targetUid: string | null; useSkill: boolean }
   | { kind: 'swap'; targetUid: string }
+  | { kind: 'leader'; side: 'player' | 'enemy' }
 
 /** Ảnh đội hình (snapshot) — cùng dạng với TeamSnapshot bên client. */
 export interface TeamSnapshotInput {
@@ -28,6 +35,7 @@ export interface TeamSnapshotInput {
   evolved: Record<string, boolean>
   leader: TeamSlot | null
   customStamps: StampDef[]
+  equipment?: Record<string, { weapon?: EquipItem; armor?: EquipItem }>
 }
 
 /**
@@ -50,6 +58,7 @@ export function buildVerifiedUnits(
       evolved: !!snap.evolved[collKey(slot.key, slot.grade)],
       leaderElement,
       isLeader: !!snap.leader && snap.leader.key === slot.key && snap.leader.grade === slot.grade,
+      equip: equipBonusFromPair(snap.equipment?.[slot.key]),
     }, defs),
   )
   const buffed = defenseFullHpBuff
@@ -61,20 +70,38 @@ export function buildVerifiedUnits(
   return buffed.map((u) => (firstUids.has(u.uid) ? u : { ...u, acted: true }))
 }
 
+/** Thông tin kỹ năng thủ lĩnh của 1 snapshot (v41) — cùng cách client tính. */
+export function leaderInfoOf(snap: TeamSnapshotInput): LeaderSkillInfo | null {
+  return leaderSkillInfo(
+    snap.team, snap.leader, snap.enhance, snap.evolved,
+    (k) => equipBonusFromPair(snap.equipment?.[k]),
+    stampMapWith(snap.customStamps),
+  )
+}
+
 /**
  * Chạy lại trận đấu từ log.
  * - aiSide: bên nào do máy đánh (async: 'enemy' — máy chủ tự tính nước của
- *   đội thủ bằng aiChoose, bỏ qua nước địch trong log vì client có thể bịa;
- *   live: null — cả 2 bên đều là người, nước nào cũng phải có trong log).
+ *   đội thủ bằng aiChoose + luật kỹ năng thủ lĩnh, bỏ qua nước địch trong
+ *   log vì client có thể bịa; live: null — cả 2 bên đều là người, nước nào
+ *   cũng phải có trong log).
+ * - leaderSkill: thông tin kỹ năng thủ lĩnh 2 bên (từ snapshot/save).
  */
 export function replayBattle(
   playerUnits: BattleUnit[],
   enemyUnits: BattleUnit[],
   actions: VerifiedAction[],
-  opts: { aiSide: 'enemy' | null },
+  opts: {
+    aiSide: 'enemy' | null
+    leaderSkill?: Record<'player' | 'enemy', LeaderSkillInfo | null>
+  },
 ): { winner: 'player' | 'enemy' | null; error?: string } {
   let units = [...playerUnits, ...enemyUnits]
   const queue = [...actions]
+  const leaderUsed: Record<'player' | 'enemy', boolean> = { player: false, enemy: false }
+  // Tem đã chạy startTurn trong lượt hiện tại: nước thủ lĩnh không tốn lượt
+  // nên sau khi dùng, cùng tem đó đánh tiếp — không được đốt/choáng 2 lần.
+  let startedUid: string | null = null
   let steps = 0
   while (steps++ < 500) {
     const w = battleWinner(units)
@@ -94,22 +121,46 @@ export function replayBattle(
           ? { ...u, acted: false }
           : { ...u, acted: true },
       )
+      startedUid = null
       continue
     }
-    // Đầu lượt: đốt / choáng.
-    const st = startTurn(units, actor.uid)
-    units = st.units
-    if (st.stunned) continue
+    // Đầu lượt: đốt / choáng (mỗi tem 1 lần cho 1 lượt).
+    if (startedUid !== actor.uid) {
+      const st = startTurn(units, actor.uid)
+      units = st.units
+      startedUid = actor.uid
+      if (st.stunned) { startedUid = null; continue }
+      const afterStart = units.find((u) => u.uid === actor.uid)!
+      if (afterStart.hp <= 0) { startedUid = null; continue } // Chết vì đốt: tem tiếp theo lên thay.
+    }
     const now = units.find((u) => u.uid === actor.uid)!
-    if (now.hp <= 0) continue // Chết vì đốt: tem tiếp theo lên thay.
     // Bên do máy đánh: máy chủ tự tính, không tin log của client.
     if (opts.aiSide && actor.side === opts.aiSide) {
+      const info = opts.leaderSkill?.[actor.side]
+      if (info && !leaderUsed[actor.side] && aiShouldUseLeaderSkill(units, actor.side, info.element)) {
+        units = applyLeaderSkill(units, actor.side, info).units
+        leaderUsed[actor.side] = true
+        continue // không tốn lượt: vòng lặp sau vẫn lượt tem này (startedUid giữ nguyên)
+      }
       const choice = aiChoose(units, actor.uid)
       units = applyAction(units, actor.uid, choice.targetUid, choice.useSkill).units
+      startedUid = null
       continue
     }
     const next = queue.shift()
     if (!next) return { winner: null, error: 'Thiếu nước đi trong log — trận chưa đánh xong.' }
+    if (next.kind === 'leader') {
+      // Kỹ năng thủ lĩnh: đúng bên đang tới lượt, chưa dùng, có thủ lĩnh.
+      if (next.side !== actor.side) {
+        return { winner: null, error: 'Kỹ năng thủ lĩnh dùng sai lượt.' }
+      }
+      const info = opts.leaderSkill?.[next.side]
+      if (!info) return { winner: null, error: 'Đội không có kỹ năng thủ lĩnh.' }
+      if (leaderUsed[next.side]) return { winner: null, error: 'Kỹ năng thủ lĩnh dùng quá 1 lần/trận.' }
+      units = applyLeaderSkill(units, next.side, info).units
+      leaderUsed[next.side] = true
+      continue // không tốn lượt
+    }
     if (next.kind === 'swap') {
       const target = units.find((u) => u.uid === next.targetUid)
       if (!target || target.side !== actor.side || target.hp <= 0) {
@@ -118,6 +169,7 @@ export function replayBattle(
       const after = applySwapUnits(units, actor.side, next.targetUid)
       if (after === units) return { winner: null, error: 'Đổi tem không hợp lệ.' }
       units = after
+      startedUid = null
       continue
     }
     if (next.actorUid !== actor.uid) {
@@ -135,6 +187,7 @@ export function replayBattle(
       }
     }
     units = applyAction(units, actor.uid, next.targetUid, next.useSkill).units
+    startedUid = null
   }
   return { winner: null, error: 'Trận đấu quá dài (vượt 500 lượt).' }
 }

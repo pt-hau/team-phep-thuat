@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { GameState, StampDef, TeamSlot } from '../game/types'
+import type { EquipItem, GameState, StampDef, TeamSlot } from '../game/types'
 
 /** Thưởng danh vọng/xu khi thắng một trận PvP online (phía máy chủ cộng danh vọng). */
 export const ONLINE_WIN_HONOUR = 10
@@ -21,6 +21,8 @@ export interface OpponentProfile {
   evolved: Record<string, boolean>
   leader: TeamSlot | null
   customStamps: StampDef[]
+  /** Trang bị đang gắn của đội thủ theo key tem (v41, cột profiles.equipment). */
+  equipment?: Record<string, { weapon?: EquipItem; armor?: EquipItem }>
 }
 
 export interface LeaderboardRow {
@@ -52,6 +54,7 @@ interface ProfileRow {
   evolved: Record<string, boolean> | null
   leader: TeamSlot | null
   custom_stamps: StampDef[] | null
+  equipment?: Record<string, { weapon?: EquipItem; armor?: EquipItem }> | null
   save_data: GameState | null
 }
 
@@ -67,17 +70,33 @@ function toOpponent(row: ProfileRow): OpponentProfile {
     evolved: row.evolved ?? {},
     leader: row.leader ?? null,
     customStamps: Array.isArray(row.custom_stamps) ? row.custom_stamps : [],
+    equipment: row.equipment && typeof row.equipment === 'object' ? row.equipment : undefined,
   }
 }
 
-/** Ảnh chụp đội thủ + cường hóa + tiến hóa + thủ lĩnh để người khác thách đấu. */
+/** Ảnh chụp đội thủ + cường hóa + tiến hóa + thủ lĩnh + trang bị (v41) để
+ *  người khác thách đấu. Trang bị chụp món thật theo key tem trong đội thủ
+ *  + thủ lĩnh, cùng dạng với snapshot live. */
 function defenseSnapshot(state: GameState) {
+  const equipment: Record<string, { weapon?: EquipItem; armor?: EquipItem }> = {}
+  const keys = new Set([...state.defenseTeam.filter(Boolean).map((s) => s!.key), ...(state.leader ? [state.leader.key] : [])])
+  for (const key of keys) {
+    const pair = state.equipped[key]
+    if (!pair) continue
+    const out: { weapon?: EquipItem; armor?: EquipItem } = {}
+    for (const slot of ['weapon', 'armor'] as const) {
+      const item = state.equipment.find((i) => i.id === pair[slot] && i.slot === slot)
+      if (item) out[slot] = { ...item }
+    }
+    if (out.weapon || out.armor) equipment[key] = out
+  }
   return {
     defense_team: state.defenseTeam,
     enhance: state.enhance,
     evolved: state.evolved,
     leader: state.leader,
     custom_stamps: state.customStamps,
+    equipment,
   }
 }
 
@@ -132,17 +151,25 @@ export async function ensureProfile(userId: string, displayName: string) {
 /** Tải toàn bộ save + ảnh đội thủ lên đám mây (ghi đè dữ liệu cũ của chính mình). */
 export async function uploadSave(userId: string, displayName: string, state: GameState): Promise<string | null> {
   if (!supabase) return 'Chưa cấu hình máy chủ Supabase.'
-  const { error } = await supabase
-    .from('profiles')
-    .update({
-      display_name: displayName,
-      honour: state.honour,
-      ...defenseSnapshot(state),
-      save_data: state,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', userId)
-  return error ? error.message : null
+  const snap = defenseSnapshot(state)
+  const payload = {
+    display_name: displayName,
+    honour: state.honour,
+    ...snap,
+    save_data: state,
+    updated_at: new Date().toISOString(),
+  }
+  const { error } = await supabase.from('profiles').update(payload).eq('id', userId)
+  if (!error) return null
+  // Chưa chạy schema-equipment.sql (thiếu cột equipment): tải lại không kèm
+  // trang bị đội thủ để đồng bộ save không bị chặn; trang bị vẫn nằm trong
+  // save_data nên không mất.
+  if (/equipment/.test(error.message)) {
+    const { equipment: _omit, ...rest } = payload
+    const retry = await supabase.from('profiles').update(rest).eq('id', userId)
+    return retry.error ? retry.error.message : null
+  }
+  return error.message
 }
 
 /** Tải save từ đám mây về. Trả về null khi chưa từng lưu. */
@@ -166,12 +193,23 @@ export async function fetchMyDisplayName(userId: string): Promise<string> {
 /** Danh sách đối thủ: người chơi khác, ưu tiên gần danh vọng của mình. */
 export async function fetchOpponents(myId: string, myHonour: number): Promise<OpponentProfile[]> {
   if (!supabase) return []
-  const { data, error } = await supabase
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let res: { data: any[] | null; error: { message: string } | null } = await supabase
     .from('profiles')
-    .select('id, display_name, honour, arena_wins, arena_losses, defense_team, enhance, evolved, leader, custom_stamps')
+    .select('id, display_name, honour, arena_wins, arena_losses, defense_team, enhance, evolved, leader, custom_stamps, equipment')
     .neq('id', myId)
     .order('honour', { ascending: false })
     .limit(50)
+  if (res.error && /equipment/.test(res.error.message)) {
+    // Chưa chạy schema-equipment.sql: lấy danh sách không kèm trang bị.
+    res = await supabase
+      .from('profiles')
+      .select('id, display_name, honour, arena_wins, arena_losses, defense_team, enhance, evolved, leader, custom_stamps')
+      .neq('id', myId)
+      .order('honour', { ascending: false })
+      .limit(50)
+  }
+  const { data, error } = res
   if (error || !data) return []
   return (data as ProfileRow[])
     .map(toOpponent)

@@ -1,17 +1,25 @@
-import { ELEMENT_ICON, ELEMENT_LABEL, CLASS_DESC, RANK_LABEL, RARITY_BORDER, RARITY_LABEL, ROLE_LABEL, enhanceMult, gradeMult, gradeStars } from '../../data/stamps'
-import type { Grade, StampDef } from '../../game/types'
+import { ELEMENT_ICON, ELEMENT_LABEL, CLASS_DESC, EQUIP_RARITY_COLOR, EQUIP_RARITY_LABEL, EQUIP_SLOT_ICON, RANK_LABEL, RARITY_BORDER, RARITY_LABEL, ROLE_LABEL, enhanceMult, equipBonusFor, equipName, gradeMult, gradeStars } from '../../data/stamps'
+import type { EquipItem, EquippedPair, Grade, StampDef } from '../../game/types'
 import type { CSSProperties } from 'react'
 import { X } from 'lucide-react'
 import { CardArtSwap, getCardFaces, resolveCardFx } from '../cardFx'
 
 /** Modal chi tiết tem (v20): bấm vào thẻ bất kỳ để mở — đầy đủ chỉ số, kỹ năng, lớp. */
-export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isLeader, onClose }: {
-  def: StampDef; grade: Grade; count: number; enhanceLevel: number; evolved: boolean; isLeader: boolean; onClose: () => void
+export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isLeader, equipPair, equipment, onClose }: {
+  def: StampDef; grade: Grade; count: number; enhanceLevel: number; evolved: boolean; isLeader: boolean
+  /** Trang bị đang gắn cho tem này (v41) — chỉ số hiển thị đã gồm bonus. */
+  equipPair?: EquippedPair; equipment?: EquipItem[]
+  onClose: () => void
 }) {
   const m = gradeMult(grade) * enhanceMult(enhanceLevel) * (evolved ? 1.3 : 1)
-  const hp = Math.round(def.hp * m)
-  const atk = Math.round(def.atk * m)
-  const defStat = Math.round(def.def * m)
+  const bonus = equipBonusFor(equipPair, equipment ?? [])
+  const hp = Math.round(def.hp * m * (1 + bonus.hpPct))
+  const atk = Math.round(def.atk * m * (1 + bonus.atkPct))
+  const defStat = Math.round(def.def * m * (1 + bonus.defPct))
+  const equipItems = (['weapon', 'armor'] as const).map((slot) => {
+    const item = equipPair?.[slot] ? (equipment ?? []).find((i) => i.id === equipPair[slot]) : undefined
+    return { slot, item }
+  })
   const skillName = evolved && def.evolvedSkillName ? def.evolvedSkillName : def.skillName
   const skillDesc = evolved && def.evolvedSkillDesc ? def.evolvedSkillDesc : def.skillDesc
   const skillMult = evolved && def.evolvedSkillMult ? def.evolvedSkillMult : def.skillMult
@@ -67,6 +75,19 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
           <p className="text-sm font-black text-amber-200">⚡ {skillName} · {effectLabel} x{skillMult}</p>
           <p className="mt-0.5 text-xs leading-relaxed text-white/80">{skillDesc}</p>
         </div>
+        {equipItems.some((e) => e.item) ? (
+          <div data-testid="detail-equip" className="mt-3 rounded-xl bg-white/5 px-3 py-2 ring-1 ring-white/15">
+            <p className="text-sm font-black">⚔️ Trang bị đang gắn</p>
+            {equipItems.map(({ slot, item }) => item ? (
+              <p key={slot} className="mt-0.5 text-xs font-bold" style={{ color: EQUIP_RARITY_COLOR[item.rarity] }}>
+                {EQUIP_SLOT_ICON[slot]} {equipName(item)}{item.level ? ` +${item.level}` : ''} · {EQUIP_RARITY_LABEL[item.rarity]}
+              </p>
+            ) : null)}
+            <p className="mt-0.5 text-xs font-bold text-emerald-300">
+              Bonus đã tính vào chỉ số trên: +{Math.round(bonus.atkPct * 1000) / 10}% Công · +{Math.round(bonus.hpPct * 1000) / 10}% HP · +{Math.round(bonus.defPct * 1000) / 10}% Thủ
+            </p>
+          </div>
+        ) : null}
         {enhanceLevel > 0 || evolved ? <p className="mt-2 text-center text-xs font-bold text-emerald-300">{evolved ? 'Đã tiến hóa ✦ · +30% chỉ số, kỹ năng + hình mới ' : ''}{enhanceLevel > 0 ? `Cường hóa +${enhanceLevel}/10` : ''}</p> : null}
         <button onClick={onClose} className="mt-3 w-full nft-btn btn-primary">Đóng</button>
       </div>

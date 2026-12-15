@@ -1,6 +1,6 @@
-import { CUSTOM_BUDGET, STAMP_MAP, classStatMult, elementMult, enhanceMult, gradeMult } from '../data/stamps'
+import { CUSTOM_BUDGET, LEADER_SKILLS, STAMP_MAP, classStatMult, elementMult, enhanceMult, gradeMult } from '../data/stamps'
 import { activeUnit } from './types'
-import type { BattleEvent, BattleUnit, GameState, Grade, TeamSlot } from './types'
+import type { BattleEvent, BattleUnit, Element, EquipBonus, EquipItem, EquippedPair, GameState, Grade, StampDef, TeamSlot } from './types'
 import { collKey } from './types'
 
 export const SAVE_KEY = 'temPhepThuatSolo_save_v1'
@@ -72,6 +72,13 @@ export function createGame(): GameState {
     arenaCoinsDate: null,
     arenaCoinsClaimed: [],
     newbieGiftClaimed: false,
+    shopDate: null,
+    shopBought: {},
+    loginClaimedInCycle: 0,
+    loginLastClaimDate: null,
+    sweepDate: null,
+    sweepUsed: 0,
+    battleSpeed: 1,
     camp: {
       tower: { level: 0, lastCollected: now },
       mine: { level: 0, lastCollected: now },
@@ -96,6 +103,22 @@ export function createGame(): GameState {
       { key: 'thuy-phap-su', grade: 1 },
       { key: 'hoa-ky-si', grade: 1 },
     ],
+    // v41: 3 đội lưu sẵn — đội khởi đầu là Đội 1, Đội 2/3 trống chờ xếp.
+    teams: [
+      [
+        { key: 'thuy-binh', grade: 1 },
+        { key: 'hoa-tieu-quy', grade: 1 },
+        { key: 'loi-tinh-linh', grade: 1 },
+        { key: 'thuy-phap-su', grade: 1 },
+        { key: 'hoa-ky-si', grade: 1 },
+      ],
+      [null, null, null, null, null],
+      [null, null, null, null, null],
+    ],
+    teamNames: ['Đội 1', 'Đội 2', 'Đội 3'],
+    activeTeam: 0,
+    equipment: [],
+    equipped: {},
     leader: null,
     enhance: {},
     evolved: {},
@@ -130,14 +153,58 @@ function migrateCustomStamps(customs: import('./types').StampDef[]): import('./t
  *  (unlockedStage = 9 là sự kiện → nâng lên 10), mặc định xu đấu trường/ngày.
  *  Màn đã mở không bao giờ bị khóa lại. */
 function migrateV8(state: GameState): GameState {
-  return {
+  return migrateV41({
     ...state,
     version: 8,
     customStamps: migrateCustomStamps(state.customStamps),
     unlockedStage: state.unlockedStage === 9 ? 10 : state.unlockedStage,
     arenaCoinsDate: state.arenaCoinsDate ?? null,
     arenaCoinsClaimed: state.arenaCoinsClaimed ?? [],
+  })
+}
+
+const emptyTeam = (): (TeamSlot | null)[] => [null, null, null, null, null]
+const cleanTeam = (t: unknown): (TeamSlot | null)[] => {
+  const arr = Array.isArray(t) ? t.slice(0, 5) : []
+  while (arr.length < 5) arr.push(null)
+  return arr.map((s) => (s && typeof s.key === 'string' && [1, 2, 3].includes(s.grade) ? { key: s.key, grade: s.grade as Grade } : null))
+}
+
+/**
+ * Chuẩn hóa đội hình v41 + trang bị cho mọi save: save cũ chưa có `teams`
+ * thì đội hiện tại thành Đội 1, Đội 2/3 trống; `team` luôn là bản sao của
+ * đội đang chọn (code cũ + verify đối chiếu save.team không phải đổi).
+ * Trang bị: lọc món hợp lệ, gỡ tham chiếu hỏng/trùng món giữa 2 tem.
+ */
+function migrateV41(state: GameState): GameState {
+  const old = state as Partial<GameState>
+  const hasTeams = Array.isArray(old.teams) && old.teams.length > 0
+  const teams = hasTeams
+    ? [0, 1, 2].map((i) => cleanTeam(old.teams![i]))
+    : [cleanTeam(old.team), emptyTeam(), emptyTeam()]
+  const activeTeam = Math.min(2, Math.max(0, Math.floor(old.activeTeam ?? 0) || 0))
+  const teamNames = [0, 1, 2].map((i) => {
+    const n = Array.isArray(old.teamNames) ? old.teamNames[i] : undefined
+    return typeof n === 'string' && n.trim() ? n.trim().slice(0, 16) : `Đội ${i + 1}`
+  })
+  const equipment: EquipItem[] = (Array.isArray(old.equipment) ? old.equipment : [])
+    .filter((i): i is EquipItem => !!i && typeof i.id === 'string' && (i.slot === 'weapon' || i.slot === 'armor')
+      && ['common', 'rare', 'epic'].includes(i.rarity) && Number.isFinite(i.level))
+    .map((i) => ({ id: i.id, slot: i.slot, rarity: i.rarity, level: Math.min(5, Math.max(0, Math.floor(i.level))) }))
+  const byId = new Map(equipment.map((i) => [i.id, i]))
+  const usedIds = new Set<string>()
+  const equipped: Record<string, EquippedPair> = {}
+  for (const [key, pair] of Object.entries(old.equipped ?? {})) {
+    if (!pair || typeof pair !== 'object') continue
+    const out: EquippedPair = {}
+    for (const slot of ['weapon', 'armor'] as const) {
+      const id = pair[slot]
+      const item = id ? byId.get(id) : undefined
+      if (item && item.slot === slot && !usedIds.has(item.id)) { out[slot] = item.id; usedIds.add(item.id) }
+    }
+    if (out.weapon || out.armor) equipped[key] = out
   }
+  return { ...state, teams, teamNames, activeTeam, team: teams[activeTeam], equipment, equipped }
 }
 
 /**
@@ -171,12 +238,22 @@ export function normalizeSave(raw: unknown): GameState | null {
         muted: old.muted ?? false,
         // v39: save cũ chưa có cờ quà tân thủ → mặc định chưa nhận (thấy quà 1 lần).
         newbieGiftClaimed: old.newbieGiftClaimed ?? false,
+        // v40: cửa hàng ngọc / điểm danh 7 ngày / quét nhanh / tốc độ trận —
+        // save cũ thiếu trường thì bù mặc định (chưa mua, chưa điểm danh,
+        // chưa quét, tốc độ 1x), không mất tiến trình.
+        shopDate: old.shopDate ?? null,
+        shopBought: old.shopBought ?? {},
+        loginClaimedInCycle: old.loginClaimedInCycle ?? 0,
+        loginLastClaimDate: old.loginLastClaimDate ?? null,
+        sweepDate: old.sweepDate ?? null,
+        sweepUsed: old.sweepUsed ?? 0,
+        battleSpeed: old.battleSpeed === 2 ? 2 : 1,
         eventClearedDate: (old as GameState).eventClearedDate ?? null,
       })
     }
     // Save v4 -> v6: giữ nguyên, thêm tem nguyên liệu khởi đầu + ngày sự kiện + mặc định v6.
     if (p.version === 4 && Array.isArray(p.team)) {
-      return migrateV8({ ...(p as unknown as GameState), version: 8, collection: { ...fresh.collection, ...p.collection }, eventClearedDate: null, camp: fresh.camp, honour: 0, honourRewards: [], defenseTeam: fresh.defenseTeam, dailyChestDate: null, pity: 0, packsOpened: 0, customStamps: [], muted: false, weeklyId: fresh.weeklyId, weeklyProgress: {}, weeklyClaimed: [], achievementClaimed: [], arenaCoinsDate: null, arenaCoinsClaimed: [] })
+      return migrateV8({ ...(p as unknown as GameState), version: 8, collection: { ...fresh.collection, ...p.collection }, eventClearedDate: null, camp: fresh.camp, honour: 0, honourRewards: [], defenseTeam: fresh.defenseTeam, dailyChestDate: null, pity: 0, packsOpened: 0, customStamps: [], muted: false, weeklyId: fresh.weeklyId, weeklyProgress: {}, weeklyClaimed: [], achievementClaimed: [], arenaCoinsDate: null, arenaCoinsClaimed: [], newbieGiftClaimed: false, shopDate: null, shopBought: {}, loginClaimedInCycle: 0, loginLastClaimDate: null, sweepDate: null, sweepUsed: 0, battleSpeed: 1, teams: [], teamNames: [], activeTeam: 0, equipment: [], equipped: {} })
     }
     // Save v3 (đội 5 tem) -> v5: giữ nguyên, thêm mặc định cường hóa/tiến hóa/thủ lĩnh/đá + tem nguyên liệu.
     if (p.version === 3 && Array.isArray(p.team)) {
@@ -214,6 +291,8 @@ export interface MakeUnitOpts {
   leaderElement?: string | null
   isLeader?: boolean
   boss?: boolean
+  /** Bonus trang bị đang gắn cho tem này (v41), cộng % vào chỉ số cuối. */
+  equip?: EquipBonus
 }
 
 export function makeUnit(side: BattleUnit['side'], slot: TeamSlot, idx: number, opts: MakeUnitOpts = {}, defs: Record<string, import('./types').StampDef> = STAMP_MAP): BattleUnit {
@@ -236,6 +315,9 @@ export function makeUnit(side: BattleUnit['side'], slot: TeamSlot, idx: number, 
   const baseMult = opts.evolved ? (def.evolvedSkillMult ?? def.skillMult + 0.4) : def.skillMult
   // Hồi sức: kỹ năng hồi máu mạnh hơn 25%.
   const skillMult = evolvedSkillEffect === 'heal' && def.role === 'healer' ? baseMult * 1.25 : baseMult
+  // Trang bị v41: cộng % sau mọi hệ số khác (trần +12% Công/HP, +9,6% Thủ).
+  const eq = opts.equip ?? { atkPct: 0, hpPct: 0, defPct: 0 }
+  const maxHp = Math.round(def.hp * m * c.hp * e * ev * leaderHp * boss * (1 + eq.hpPct))
   return {
     uid: opts.uid ?? `${side}-${idx}-${nid()}`,
     side, key: slot.key, grade: slot.grade,
@@ -243,8 +325,10 @@ export function makeUnit(side: BattleUnit['side'], slot: TeamSlot, idx: number, 
     rarity: def.rarity, skillName: evolvedSkillName, skillDesc: evolvedSkillDesc, skillEffect: evolvedSkillEffect, skillMult,
     evolvedEmoji: opts.evolved ? def.evolvedEmoji : undefined,
     enhanceLevel: opts.enhanceLevel ?? 0, evolved: !!opts.evolved, isLeader: !!opts.isLeader, isBoss: !!opts.boss,
-    maxHp: Math.round(def.hp * m * c.hp * e * ev * leaderHp * boss), hp: Math.round(def.hp * m * c.hp * e * ev * leaderHp * boss),
-    atk: Math.round(def.atk * m * c.atk * e * ev * leaderAtk * boss), def: Math.round(def.def * m * c.def * e * ev * boss), spd: def.spd,
+    equipBonus: eq,
+    maxHp, hp: maxHp,
+    atk: Math.round(def.atk * m * c.atk * e * ev * leaderAtk * boss * (1 + eq.atkPct)),
+    def: Math.round(def.def * m * c.def * e * ev * boss * (1 + eq.defPct)), spd: def.spd,
     energy: 1, maxEnergy: def.energyCost ?? 3, shield: 0, stun: false, burn: 0, acted: false,
   }
 }
@@ -401,4 +485,92 @@ export function applySwapUnits(units: BattleUnit[], side: BattleUnit['side'], ta
     if (out[i].side === side) out[i] = reordered[j++]
   }
   return out
+}
+
+/* ---------- Kỹ năng thủ lĩnh (v41): 1 lần/trận, không tốn lượt ----------
+ * Hiệu ứng theo hệ thủ lĩnh (LEADER_SKILLS ở data/stamps.ts), sức mạnh tính
+ * theo Công của thủ lĩnh lúc vào trận. Dùng chung cho trận màn/đấu trường/
+ * live và replay phía máy chủ — log nước đi ghi { kind: 'leader', side }. */
+export interface LeaderSkillInfo { element: Element; atk: number; name: string }
+
+/**
+ * Thông tin kỹ năng thủ lĩnh của 1 đội: lấy thủ lĩnh đã đặt, chưa đặt thì lấy
+ * tem đầu đội. Công tính như unit thật (bậc/lớp/cường hóa/tiến hóa/trang bị
+ * + buff thủ lĩnh +15% nếu là thủ lĩnh được đặt).
+ */
+export function leaderSkillInfo(
+  team: (TeamSlot | null)[],
+  leader: TeamSlot | null,
+  enhance: Record<string, number>,
+  evolved: Record<string, boolean>,
+  equipOf: (key: string) => EquipBonus,
+  defs: Record<string, StampDef> = STAMP_MAP,
+): LeaderSkillInfo | null {
+  const slot = leader ?? team.find((s): s is TeamSlot => !!s) ?? null
+  if (!slot || !defs[slot.key]) return null
+  const def = defs[slot.key]
+  const unit = makeUnit('player', slot, 0, {
+    enhanceLevel: enhance[collKey(slot.key, slot.grade)] ?? 0,
+    evolved: !!evolved[collKey(slot.key, slot.grade)],
+    leaderElement: def.element,
+    isLeader: !!leader,
+    equip: equipOf(slot.key),
+  }, defs)
+  return { element: def.element, atk: unit.atk, name: def.name }
+}
+
+/** Áp kỹ năng thủ lĩnh của 1 bên. Không tốn lượt, không đổi năng lượng. */
+export function applyLeaderSkill(units: BattleUnit[], side: BattleUnit['side'], info: LeaderSkillInfo): ActionResult {
+  const skill = LEADER_SKILLS[info.element]
+  const events: BattleEvent[] = []
+  const mine = units.filter((u) => u.side === side && u.hp > 0)
+  const foe = activeUnit(units, side === 'player' ? 'enemy' : 'player')
+  const myActive = activeUnit(units, side)
+  if (!myActive || !foe) return { units, events }
+  let next = units
+  if (info.element === 'water') {
+    // Hồi tem đang đánh 2.0x, dự bị còn sống 0.5x Công thủ lĩnh.
+    for (const t of mine) {
+      const amount = Math.round(info.atk * (t.uid === myActive.uid ? skill.mult : 0.5))
+      const healed = Math.min(t.maxHp - t.hp, amount)
+      if (healed <= 0) continue
+      next = next.map((u) => u.uid === t.uid ? { ...u, hp: u.hp + healed } : u)
+      events.push({ kind: 'heal', actorUid: myActive.uid, targetUid: t.uid, amount: healed, text: `👑 ${info.name} dùng ${skill.name}: hồi ${healed} máu cho ${t.name}.`, element: info.element })
+    }
+    if (events.length === 0) {
+      events.push({ kind: 'info', actorUid: myActive.uid, targetUid: myActive.uid, amount: 0, text: `👑 ${info.name} dùng ${skill.name} nhưng đội đã đầy máu.`, element: info.element })
+    }
+    return { units: next, events }
+  }
+  // Lửa/Sét: sát thương lên tem địch đang đánh (qua Thủ/khiên như chiêu thường).
+  const pseudo = { ...myActive, element: info.element, name: info.name }
+  const { units: after, dealt } = dealDamage(next, foe.uid, info.atk, skill.mult, pseudo)
+  next = after
+  events.push({ kind: 'skill', actorUid: myActive.uid, targetUid: foe.uid, amount: dealt, text: `👑 ${info.name} dùng ${skill.name}: gây ${dealt} sát thương lên ${foe.name}!`, element: info.element })
+  const foeNow = next.find((u) => u.uid === foe.uid)
+  if (foeNow && foeNow.hp <= 0) {
+    events.push({ kind: 'ko', actorUid: myActive.uid, targetUid: foe.uid, amount: 0, text: `${foe.name} đã gục!`, element: info.element })
+  } else if (foeNow && info.element === 'fire') {
+    next = next.map((u) => u.uid === foe.uid ? { ...u, burn: 2 } : u)
+    events.push({ kind: 'burn', actorUid: myActive.uid, targetUid: foe.uid, amount: 0, text: `${foe.name} bị đốt 2 lượt!`, element: info.element })
+  } else if (foeNow && info.element === 'lightning') {
+    next = next.map((u) => u.uid === foe.uid ? { ...u, stun: true } : u)
+    events.push({ kind: 'stun', actorUid: myActive.uid, targetUid: foe.uid, amount: 0, text: `${foe.name} bị choáng 1 lượt!`, element: info.element })
+  }
+  return { units: next, events }
+}
+
+/**
+ * AI có nên dùng kỹ năng thủ lĩnh ngay đầu lượt này không (luật xác định,
+ * dùng chung client + replay máy chủ + chế độ tự động):
+ * Nước: tem đang đánh còn <55% máu. Lửa: địch <50% máu hoặc mình <35%.
+ * Sét: địch <55% máu hoặc địch đầy năng lượng sắp tung chiêu (choáng chặn).
+ */
+export function aiShouldUseLeaderSkill(units: BattleUnit[], side: BattleUnit['side'], element: Element): boolean {
+  const mine = activeUnit(units, side)
+  const foe = activeUnit(units, side === 'player' ? 'enemy' : 'player')
+  if (!mine || !foe) return false
+  if (element === 'water') return mine.hp < mine.maxHp * 0.55
+  if (element === 'fire') return foe.hp < foe.maxHp * 0.5 || mine.hp < mine.maxHp * 0.35
+  return foe.hp < foe.maxHp * 0.55 || foe.energy >= foe.maxEnergy
 }

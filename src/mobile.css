@@ -334,12 +334,27 @@
     flex: 0 0 auto;
     white-space: nowrap;
   }
+  /* v40: nut toc do 1x/2x gon nhu nut tu dong, khong chiem cho cua 3 nut chinh. */
+  .nft-root .battle-control--speed {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding-left: .45rem;
+    padding-right: .45rem;
+  }
   .nft-root .battle-control--attack {
     flex: .92 1 auto;
     white-space: nowrap;
   }
   .nft-root .battle-control--skill { flex: 1.35 1 auto; }
   .nft-root .battle-skill-label { white-space: nowrap; }
+  /* v41: nut ky nang thu linh chi icon vuong mien tren mobile, khong chen
+     4 nut chinh (ten chieu dai nen an nhan chu). */
+  .nft-root .battle-control--leader {
+    flex: 0 0 auto;
+    padding-left: .5rem;
+    padding-right: .5rem;
+  }
+  .nft-root .battle-leader-label { display: none; }
   .nft-root .battle-control-bonus {
     padding: .05rem .28rem;
     font-size: .58rem;

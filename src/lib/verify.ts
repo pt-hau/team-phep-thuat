@@ -15,6 +15,9 @@ import type { TeamSlot } from '../game/types'
 export type VerifiedAction =
   | { kind: 'act'; actorUid: string; targetUid: string | null; useSkill: boolean }
   | { kind: 'swap'; targetUid: string }
+  /** Kỹ năng thủ lĩnh (v41): dùng 1 lần/trận, không tốn lượt. `side` theo góc
+   *  nhìn replay: async người tấn công = 'player'; live p1 = 'player', p2 = 'enemy'. */
+  | { kind: 'leader'; side: 'player' | 'enemy' }
 
 export interface VerifyInput {
   kind: 'async' | 'live'

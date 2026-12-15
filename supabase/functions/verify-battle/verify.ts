@@ -15,9 +15,9 @@
  * Nước của đội thủ (async) do máy chủ tự tính bằng aiChoose, không tin log.
  */
 import { collKey } from './types.ts'
-import { buildVerifiedUnits, replayBattle } from './replay.ts'
+import { buildVerifiedUnits, leaderInfoOf, replayBattle } from './replay.ts'
 import type { TeamSnapshotInput, VerifiedAction } from './replay.ts'
-import type { GameState, TeamSlot } from './types.ts'
+import type { EquipItem, GameState, TeamSlot } from './types.ts'
 
 export interface VerifyInput {
   kind: 'async' | 'live'
@@ -46,6 +46,9 @@ export interface DefenderProfile {
   evolved: Record<string, boolean>
   leader: TeamSlot | null
   customStamps: TeamSnapshotInput['customStamps']
+  /** Trang bị đội thủ (v41) — CHỈ lấy từ cột profiles.equipment, cùng nguồn
+   *  client nhìn thấy khi thách đấu; không lấy từ save_data để 2 bên không lệch. */
+  equipment?: TeamSnapshotInput['equipment']
 }
 
 export interface LiveMatchRowInput {
@@ -106,16 +109,45 @@ function snapshotMatchesSave(snap: TeamSnapshotInput, save: GameState): string |
   for (const c of snap.customStamps) {
     if (!ownedCustom.has(c.key)) return `Tem tự tạo ${c.key} không có trong dữ liệu đã lưu.`
   }
+  // Trang bị (v41): mỗi món trong snapshot phải là món đang gắn thật trong
+  // save (đúng id/bậc/cấp/ô) — chống bịa trang bị sử thi +5.
+  const saveItems = new Map((save.equipment ?? []).map((i) => [i.id, i]))
+  for (const [key, pair] of Object.entries(snap.equipment ?? {})) {
+    for (const slot of ['weapon', 'armor'] as const) {
+      const item: EquipItem | undefined = pair?.[slot]
+      if (!item) continue
+      if (item.slot !== slot) return 'Trang bị sai ô (vũ khí/giáp).'
+      if ((save.equipped ?? {})[key]?.[slot] !== item.id) return 'Trang bị không khớp dữ liệu đã lưu.'
+      const real = saveItems.get(item.id)
+      if (!real || real.rarity !== item.rarity || real.level !== item.level) {
+        return 'Trang bị không khớp dữ liệu đã lưu.'
+      }
+    }
+  }
   return null
 }
 
 function toSnapshot(state: GameState): TeamSnapshotInput {
+  // Trang bị đang gắn cho tem trong đội + thủ lĩnh (v41), lấy từ save thật.
+  const equipment: NonNullable<TeamSnapshotInput['equipment']> = {}
+  const keys = new Set([...state.team.filter(Boolean).map((s) => s!.key), ...(state.leader ? [state.leader.key] : [])])
+  for (const key of keys) {
+    const pair = (state.equipped ?? {})[key]
+    if (!pair) continue
+    const out: { weapon?: EquipItem; armor?: EquipItem } = {}
+    for (const slot of ['weapon', 'armor'] as const) {
+      const item = (state.equipment ?? []).find((i) => i.id === pair[slot] && i.slot === slot)
+      if (item) out[slot] = item
+    }
+    if (out.weapon || out.armor) equipment[key] = out
+  }
   return {
     team: state.team,
     enhance: state.enhance,
     evolved: state.evolved,
     leader: state.leader,
     customStamps: state.customStamps,
+    equipment,
   }
 }
 
@@ -126,6 +158,7 @@ function defenderToSnapshot(d: DefenderProfile): TeamSnapshotInput {
     evolved: d.evolved,
     leader: d.leader,
     customStamps: d.customStamps,
+    equipment: d.equipment,
   }
 }
 
@@ -155,9 +188,13 @@ export async function verifyBattle(input: VerifyInput, deps: VerifyDeps): Promis
       return { ok: false, error: 'Đối thủ chưa xếp đủ đội thủ.' }
     }
     const mySnap = toSnapshot(save)
+    const defSnap = defenderToSnapshot(defender)
     const attackerUnits = buildVerifiedUnits(mySnap, 'player', 'a', save.defenseTeam.filter(Boolean).length >= 5)
-    const defenderUnits = buildVerifiedUnits(defenderToSnapshot(defender), 'enemy', 'd')
-    const replay = replayBattle(attackerUnits, defenderUnits, input.actions, { aiSide: 'enemy' })
+    const defenderUnits = buildVerifiedUnits(defSnap, 'enemy', 'd')
+    const replay = replayBattle(attackerUnits, defenderUnits, input.actions, {
+      aiSide: 'enemy',
+      leaderSkill: { player: leaderInfoOf(mySnap), enemy: leaderInfoOf(defSnap) },
+    })
     if (replay.error) return { ok: false, error: replay.error }
     const attackerWon = replay.winner === 'player'
     const claimedWon = input.winnerId === deps.callerId
@@ -209,7 +246,10 @@ export async function verifyBattle(input: VerifyInput, deps: VerifyDeps): Promis
       if (input.forfeit === 'opponent' && ageSeconds < FORFEIT_MIN_AGE_SECONDS) {
         return { ok: false, error: 'Trận chưa đủ 60 giây để tính thắng bỏ cuộc.' }
       }
-      const replay = replayBattle(p1Units, p2Units, input.actions, { aiSide: null })
+      const replay = replayBattle(p1Units, p2Units, input.actions, {
+        aiSide: null,
+        leaderSkill: { player: leaderInfoOf(match.player1Snapshot), enemy: leaderInfoOf(match.player2Snapshot) },
+      })
       if (replay.winner) return { ok: false, error: 'Trận đã có người thắng trước khi bỏ cuộc.' }
       if (replay.error && !replay.error.startsWith('Thiếu nước đi')) {
         return { ok: false, error: replay.error }
@@ -221,7 +261,10 @@ export async function verifyBattle(input: VerifyInput, deps: VerifyDeps): Promis
     if ((await deps.countLiveMatchesLast10Min(deps.callerId)) >= LIVE_10MIN_CAP) {
       return { ok: false, error: 'Bạn đã đánh quá 5 trận trực tiếp trong 10 phút qua.' }
     }
-    const replay = replayBattle(p1Units, p2Units, input.actions, { aiSide: null })
+    const replay = replayBattle(p1Units, p2Units, input.actions, {
+      aiSide: null,
+      leaderSkill: { player: leaderInfoOf(match.player1Snapshot), enemy: leaderInfoOf(match.player2Snapshot) },
+    })
     if (replay.error) return { ok: false, error: replay.error }
     const p1Won = replay.winner === 'player'
     const claimedP1Won = input.winnerId === match.player1Id
