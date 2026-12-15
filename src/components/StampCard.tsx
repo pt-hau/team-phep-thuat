@@ -1,6 +1,8 @@
 import { ELEMENT_ICON, ELEMENT_LABEL, RANK_LABEL, enhanceMult, gradeMult, gradeStars } from '../data/stamps'
 import type { Grade, StampDef } from '../game/types'
 import { CardArtSwap, getCardFaces, glossClassName, resolveCardFx, type CardFx } from './cardFx'
+import { SkillIcon } from './SkillIcon'
+import { skillIconSrc } from '../data/skillAssets'
 
 /**
  * Thẻ tem gọn kiểu NFT (v22); hiệu ứng thẻ v24 theo registry cardFx:
@@ -48,6 +50,9 @@ export function StampCard({ def, grade, count, selected, onClick, testId, compac
           {/* v70: hệ trên thẻ chỉ hiện ICON (bỏ chữ Nước/Lửa/Sét), title giữ tên hệ. */}
           <span title={ELEMENT_LABEL[def.element]} className="absolute left-1 top-1 z-10 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-black/45 text-[10px]">{ELEMENT_ICON[def.element]}</span>
           <span className="absolute right-1 top-1 z-10 text-[9px] font-black text-yellow-200" style={{ textShadow: '0 1px 3px rgba(0,0,0,.6)' }}>{gradeStars(grade)}</span>
+          <span title={def.skillName} className="absolute bottom-1 left-1 z-10 flex h-[22px] w-[22px] items-center justify-center rounded-md bg-black/45">
+            <SkillIcon src={skillIconSrc(def.key, def.element, def.skillEffect)} size={20} fallback={ELEMENT_ICON[def.element]} />
+          </span>
           {count !== undefined ? (
             <span className="absolute bottom-1 right-1 rounded-full bg-black/65 px-1.5 py-0.5 text-[10px] font-bold">x{count}</span>
           ) : null}

@@ -612,3 +612,24 @@
   .nft-root .moba-fx *::before,
   .nft-root .moba-fx *::after { animation-duration: calc(.18s * var(--fx-time)) !important; animation-delay: 0s !important; }
 }
+
+/* v75 — spritesheet VFX phủ tại mục tiêu (CodeManu/ansimuz, xem CREDITS.md).
+   Dải ngang chạy bằng steps() qua background-position; --fx-time đã gồm
+   hệ số x2 nên tốc độ trận nhanh thì spritesheet cũng nhanh gấp đôi.
+   Thiếu file: nền trống, lớp MOBA bên dưới vẫn là hiệu ứng chính. */
+.nft-root .sprite-vfx {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  background-repeat: no-repeat;
+  background-size: calc(var(--frames) * 100%) 100%;
+  background-position: 0% 50%;
+  image-rendering: pixelated;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: sprite-vfx-play calc(1.08s * var(--fx-time)) steps(calc(var(--frames) - 1)) calc(.14s * var(--fx-time)) both;
+}
+@keyframes sprite-vfx-play {
+  from { background-position-x: 0%; opacity: 1; }
+  to { background-position-x: 100%; opacity: 1; }
+}

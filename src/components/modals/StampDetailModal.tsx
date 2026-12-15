@@ -3,6 +3,8 @@ import type { EquipItem, EquippedPair, Grade, StampDef } from '../../game/types'
 import type { CSSProperties } from 'react'
 import { X } from 'lucide-react'
 import { CardArtSwap, getCardFaces, resolveCardFx } from '../cardFx'
+import { SkillIcon } from '../SkillIcon'
+import { skillIconSrc } from '../../data/skillAssets'
 
 /** Modal chi tiết tem (v20): bấm vào thẻ bất kỳ để mở — đầy đủ chỉ số, kỹ năng, lớp. */
 export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isLeader, equipPair, equipment, onClose }: {
@@ -73,8 +75,13 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
           ))}
         </div>
         <div className="mt-3 rounded-xl bg-amber-400/10 px-3 py-2 ring-1 ring-amber-300/30">
-          <p className="text-sm font-black text-amber-200">⚡ {skillName} · {effectLabel} x{skillMult}</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-white/80">{skillDesc}</p>
+          <div className="flex items-center gap-2.5">
+            <SkillIcon testId="detail-skill-icon" src={skillIconSrc(def.key, def.element, def.skillEffect)} size={40} fallback="⚡" />
+            <div className="min-w-0">
+              <p className="text-sm font-black text-amber-200">{skillName} · {effectLabel} x{skillMult}</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-white/80">{skillDesc}</p>
+            </div>
+          </div>
         </div>
         {equipItems.some((e) => e.item) ? (
           <div data-testid="detail-equip" className="mt-3 rounded-xl bg-white/5 px-3 py-2 ring-1 ring-white/15">

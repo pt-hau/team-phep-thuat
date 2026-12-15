@@ -14,7 +14,9 @@ import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import type { BattleUnit } from '../../game/types'
 import { activeUnit } from '../../game/types'
-import { ArrowLeftRight, Bot, Crown, FastForward, Trophy, Zap, Swords } from 'lucide-react'
+import { ArrowLeftRight, Bot, FastForward, Trophy, Swords } from 'lucide-react'
+import { SkillIcon } from '../SkillIcon'
+import { ALL_VFX_SRCS, leaderSkillIconSrc, skillIconSrc } from '../../data/skillAssets'
 
 export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleSpeed, quoteFxOn, onToggleQuoteFx, onAct, onSwap, onLeaderSkill, onExit, onRematch, onDetail }: {
   battle: BattleState; currentActor: BattleUnit | null; fx: { uid: string; text: string; id: number } | null; skillFx: SkillFx;
@@ -42,6 +44,9 @@ export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleS
   onLeaderRef.current = onLeaderSkill
   const autoGuardRef = useRef({ auto, isPlayerTurn, winner: battle.winner, skillFx })
   autoGuardRef.current = { auto, isPlayerTurn, winner: battle.winner, skillFx }
+  // v75: nạp trước spritesheet VFX để khung đầu tung chiêu không bị trống;
+  // thiếu file thì lỗi tải lặng, hiệu ứng MOBA CSS vẫn chạy.
+  useEffect(() => { ALL_VFX_SRCS.forEach((src) => { const img = new Image(); img.src = src }) }, [])
   const leaderInfo = battle.leaderSkill.player
   const leaderUsed = battle.leaderSkillUsed.player
   useEffect(() => {
@@ -153,20 +158,20 @@ export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleS
             <motion.button whileTap={{ scale: 0.96 }} data-testid="toggle-quote-fx-battle" aria-pressed={quoteFxOn} title={`Hiệu ứng câu nói: ${quoteFxOn ? 'Bật' : 'Tắt'} — bấm để ${quoteFxOn ? 'tắt' : 'bật'}`} onClick={onToggleQuoteFx} className={`battle-control battle-control--quote relative flex items-center justify-center rounded-xl px-2.5 py-2 text-[13px] font-black shadow-lg transition ${quoteFxOn ? 'bg-gradient-to-b from-emerald-300 to-emerald-500 text-slate-900 ring-2 ring-emerald-200' : 'bg-gradient-to-b from-slate-600 to-slate-800 text-white/70 ring-1 ring-white/20'}`}><span aria-hidden className={`text-base leading-none ${quoteFxOn ? '' : 'opacity-50 grayscale'}`}>💬</span>{!quoteFxOn ? <span aria-hidden className="battle-quote-slash" /> : null}</motion.button>
             <motion.button whileTap={{ scale: 0.96 }} data-testid="auto-battle" disabled={!!battle.winner} onClick={() => setAuto((v) => !v)} className={`battle-control battle-control--auto flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-black shadow-lg transition ${auto ? 'bg-gradient-to-b from-emerald-300 to-emerald-500 text-slate-900 ring-2 ring-emerald-200' : 'bg-gradient-to-b from-slate-600 to-slate-800 text-white/70 ring-1 ring-white/20'}`}><Bot className="h-3.5 w-3.5" /><span className="battle-control-label">{auto ? 'Đang tự động' : 'Tự động'}</span></motion.button>
             <motion.button whileTap={{ scale: 0.96 }} data-testid="attack" disabled={auto || !isPlayerTurn || !!battle.winner || !!skillFx} onClick={() => onAct(false)} className="battle-control battle-control--attack flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-rose-500 to-rose-700 px-3 py-2 text-[13px] font-black text-white shadow-lg ring-1 ring-rose-300/60 transition hover:brightness-110 disabled:opacity-50"><Swords className="h-3.5 w-3.5" /><span className="battle-control-label">Đánh thường</span><span className="battle-control-bonus rounded-full bg-black/30 px-1.5 py-0.5 text-[11px] font-black">+1⚡</span></motion.button>
-            <motion.button whileTap={{ scale: 0.96 }} data-testid="use-skill" disabled={auto || !isPlayerTurn || !!battle.winner || !!skillFx || player.energy < player.maxEnergy} onClick={() => onAct(true)} className={`battle-control battle-control--skill flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-black shadow-lg transition ${skillReady ? 'skill-ready bg-gradient-to-b from-amber-300 to-yellow-500 text-slate-900 ring-2 ring-amber-200' : 'bg-gradient-to-b from-slate-600 to-slate-800 text-white/60 ring-1 ring-white/20'}`}><Zap className="h-3.5 w-3.5" /><span className="battle-skill-label">{player.skillName} · {skillReady ? player.maxEnergy : `${player.energy}/${player.maxEnergy}`}⚡</span>{skillReady ? <span className="battle-skill-ready"> · SẴN SÀNG!</span> : null}</motion.button>
+            <motion.button whileTap={{ scale: 0.96 }} data-testid="use-skill" disabled={auto || !isPlayerTurn || !!battle.winner || !!skillFx || player.energy < player.maxEnergy} onClick={() => onAct(true)} className={`battle-control battle-control--skill flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-black shadow-lg transition ${skillReady ? 'skill-ready bg-gradient-to-b from-amber-300 to-yellow-500 text-slate-900 ring-2 ring-amber-200' : 'bg-gradient-to-b from-slate-600 to-slate-800 text-white/60 ring-1 ring-white/20'}`}><SkillIcon testId="skill-button-icon" src={skillIconSrc(player.key, player.element, player.skillEffect)} fallback="⚡" size={22} /><span className="battle-skill-label">{player.skillName} · {skillReady ? player.maxEnergy : `${player.energy}/${player.maxEnergy}`}⚡</span>{skillReady ? <span className="battle-skill-ready"> · SẴN SÀNG!</span> : null}</motion.button>
             {leaderInfo ? (
               <motion.button whileTap={{ scale: 0.96 }} data-testid="leader-skill"
                 title={leaderUsed ? 'Kỹ năng thủ lĩnh đã dùng trong trận này' : `Kỹ năng thủ lĩnh ${leaderInfo.name}: ${LEADER_SKILLS[leaderInfo.element].desc} Dùng 1 lần/trận, không tốn lượt.`}
                 disabled={auto || !isPlayerTurn || !!battle.winner || !!skillFx || leaderUsed} onClick={onLeaderSkill}
                 className={`battle-control battle-control--leader flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-black shadow-lg transition ${!leaderUsed && isPlayerTurn ? 'bg-gradient-to-b from-violet-400 to-purple-600 text-white ring-2 ring-violet-300/70 hover:brightness-110' : 'bg-gradient-to-b from-slate-600 to-slate-800 text-white/50 ring-1 ring-white/20'} disabled:opacity-60`}>
-                <Crown className="h-3.5 w-3.5" /><span className="battle-control-label battle-leader-label">{leaderUsed ? 'Đã dùng' : LEADER_SKILLS[leaderInfo.element].name}</span>
+                <SkillIcon testId="leader-button-icon" src={leaderSkillIconSrc(leaderInfo.element)} fallback="👑" size={22} /><span className="battle-control-label battle-leader-label">{leaderUsed ? 'Đã dùng' : LEADER_SKILLS[leaderInfo.element].name}</span>
               </motion.button>
             ) : null}
           </div>
           <div className="battle-skill-icons flex gap-1.5">
             {battle.units.filter((u) => u.side === 'player').map((u) => (
               <span key={u.uid} title={`${u.name}: ${u.skillName}`} className={`flex h-9 w-9 items-center justify-center rounded-lg text-base ring-1 ${u.uid === player.uid ? 'bg-amber-400 text-slate-900 ring-amber-200' : u.hp <= 0 ? 'bg-slate-800 text-white/30 ring-white/10 grayscale' : 'bg-white/10 text-white ring-white/20'}`}>
-                {u.skillEffect === 'heal' ? '💚' : u.skillEffect === 'shield' ? '🛡️' : u.skillEffect === 'stun' ? '💫' : u.skillEffect === 'burn' ? '🔥' : u.skillEffect === 'drain' ? '🩸' : ELEMENT_ICON[u.element]}
+                <SkillIcon src={skillIconSrc(u.key, u.element, u.skillEffect)} size={26} fallback={u.skillEffect === 'heal' ? '💚' : u.skillEffect === 'shield' ? '🛡️' : u.skillEffect === 'stun' ? '💫' : u.skillEffect === 'burn' ? '🔥' : u.skillEffect === 'drain' ? '🩸' : ELEMENT_ICON[u.element]} />
               </span>
             ))}
           </div>
