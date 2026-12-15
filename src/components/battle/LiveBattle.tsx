@@ -1,11 +1,12 @@
 import { BattleView } from './BattleView'
-import type { BattleState } from './types'
+import { SKILL_FX_TOTAL_MS, SKILL_IMPACT_MS } from './types'
+import type { BattleState, SkillFx } from './types'
 import { applyAction, applyLeaderSkill, applySwapUnits, battleWinner, leaderSkillInfo, startTurn } from '../../game/engine'
 import { playAttack, playHit, playLose, playSkill, playWin } from '../../game/sound'
-import type { BattleUnit, Element, SkillEffect } from '../../game/types'
+import type { BattleUnit } from '../../game/types'
 import { activeUnit } from '../../game/types'
 import type { GameApi } from '../../game/useGame'
-import { LEADER_SKILLS, equipBonusFromPair, stampMapWith } from '../../data/stamps'
+import { LEADER_SKILLS, equipBonusFromPair, randomQuoteFromPool, stampMapWith } from '../../data/stamps'
 import type { TeamSnapshot } from '../../lib/live'
 import { DISCONNECT_GRACE_SECONDS, LIVE_WIN_HONOUR, TURN_SECONDS, buildLiveUnits, openLiveChannel, recordLiveResult, sendLiveAction } from '../../lib/live'
 import type { LiveActionMsg, LiveMatchRow, LiveTag } from '../../lib/live'
@@ -45,7 +46,7 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
   const battleRef = useRef(battle)
   useEffect(() => { battleRef.current = battle }, [battle])
   const [fx, setFx] = useState<{ uid: string; text: string; id: number } | null>(null)
-  const [skillFx, setSkillFx] = useState<{ actorUid: string; targetUid: string | null; skillName: string; element: Element; effect: SkillEffect; id: number } | null>(null)
+  const [skillFx, setSkillFx] = useState<SkillFx>(null)
   const [turnStarted, setTurnStarted] = useState('')
   const [secondsLeft, setSecondsLeft] = useState(TURN_SECONDS)
   const [opponentOnline, setOpponentOnline] = useState(true)
@@ -72,15 +73,19 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
     return aliveSorted.find((u) => !u.acted) ?? null
   }, [battle, aliveSorted])
 
-  function showFx(uid: string, text: string) {
-    setFx({ uid, text, id: Date.now() })
+  function showFx(uid: string, text: string, delayMs = 0) {
     if (fxTimer.current) clearTimeout(fxTimer.current)
-    fxTimer.current = setTimeout(() => setFx(null), 900 / speed)
+    const show = () => {
+      setFx({ uid, text, id: Date.now() })
+      fxTimer.current = setTimeout(() => setFx(null), (delayMs > 0 ? 650 : 900) / speed)
+    }
+    if (delayMs > 0) fxTimer.current = setTimeout(show, delayMs / speed)
+    else show()
   }
   function showSkillFx(actor: BattleUnit, targetUid: string | null) {
-    setSkillFx({ actorUid: actor.uid, targetUid, skillName: actor.skillName, element: actor.element, effect: actor.skillEffect, id: Date.now() })
+    setSkillFx({ actorUid: actor.uid, targetUid, skillName: actor.skillName, quote: randomQuoteFromPool(actor.quotes), actorName: actor.name.replace(/ ✦$/, ''), element: actor.element, effect: actor.skillEffect, id: Date.now() })
     if (skillTimer.current) clearTimeout(skillTimer.current)
-    skillTimer.current = setTimeout(() => setSkillFx(null), 1200 / speed)
+    skillTimer.current = setTimeout(() => setSkillFx(null), SKILL_FX_TOTAL_MS / speed)
   }
 
   /** Áp một nước đi vào trạng thái trận (dùng cho cả nước của mình và của đối thủ). */
@@ -94,8 +99,11 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
     if (useSkill && actor) showSkillFx(actor, actor.skillEffect === 'heal' || actor.skillEffect === 'shield' ? actorUid : targetUid)
     const dmgEvent = res.events.find((e) => e.kind === 'skill' || e.kind === 'attack' || e.kind === 'heal')
     if (dmgEvent) {
-      showFx(dmgEvent.targetUid ?? actorUid, dmgEvent.kind === 'heal' ? `+${dmgEvent.amount}` : `-${dmgEvent.amount}`)
-      if (dmgEvent.kind !== 'heal') playHit()
+      showFx(dmgEvent.targetUid ?? actorUid, dmgEvent.kind === 'heal' ? `+${dmgEvent.amount}` : `-${dmgEvent.amount}`, useSkill ? SKILL_IMPACT_MS : 0)
+      if (dmgEvent.kind !== 'heal') {
+        if (useSkill) window.setTimeout(playHit, SKILL_IMPACT_MS / speed)
+        else playHit()
+      }
     }
     const winner = battleWinner(res.units)
     const enterLogs = (['player', 'enemy'] as const).flatMap((side) => {
@@ -158,11 +166,11 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
       winner: winner ?? b.winner,
       leaderSkillUsed: { ...b.leaderSkillUsed, [side]: true },
     })
-    setSkillFx({ actorUid: actor.uid, targetUid: info.element === 'water' ? actor.uid : activeUnit(b.units, side === 'player' ? 'enemy' : 'player')?.uid ?? null, skillName: `👑 ${LEADER_SKILLS[info.element].name}`, element: info.element, effect: info.element === 'water' ? 'heal' : info.element === 'fire' ? 'burn' : 'stun', id: Date.now() })
+    setSkillFx({ actorUid: actor.uid, targetUid: info.element === 'water' ? actor.uid : activeUnit(b.units, side === 'player' ? 'enemy' : 'player')?.uid ?? null, skillName: LEADER_SKILLS[info.element].name, quote: randomQuoteFromPool(info.quotes), actorName: info.name, element: info.element, effect: info.element === 'water' ? 'heal' : info.element === 'fire' ? 'burn' : 'stun', leader: true, id: Date.now() })
     if (skillTimer.current) clearTimeout(skillTimer.current)
-    skillTimer.current = setTimeout(() => setSkillFx(null), 1200 / speed)
+    skillTimer.current = setTimeout(() => setSkillFx(null), SKILL_FX_TOTAL_MS / speed)
     const dmg = res.events.find((e) => e.kind === 'skill' || e.kind === 'heal')
-    if (dmg) showFx(dmg.targetUid ?? actor.uid, dmg.kind === 'heal' ? `+${dmg.amount}` : `-${dmg.amount}`)
+    if (dmg) showFx(dmg.targetUid ?? actor.uid, dmg.kind === 'heal' ? `+${dmg.amount}` : `-${dmg.amount}`, SKILL_IMPACT_MS)
   }
 
   function myLeaderSkill() {

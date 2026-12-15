@@ -1,4 +1,4 @@
-import { CUSTOM_BUDGET, LEADER_SKILLS, STAMP_MAP, classStatMult, elementMult, enhanceMult, gradeMult } from '../data/stamps'
+import { CUSTOM_BUDGET, LEADER_SKILLS, STAMP_MAP, classStatMult, elementMult, enhanceMult, gradeMult, quoteForStamp, quotePoolForStamp } from '../data/stamps'
 import { activeUnit } from './types'
 import type { BattleEvent, BattleUnit, Element, EquipBonus, EquipItem, EquippedPair, GameState, Grade, StampDef, TeamSlot } from './types'
 import { collKey } from './types'
@@ -291,6 +291,9 @@ export interface MakeUnitOpts {
   leaderElement?: string | null
   isLeader?: boolean
   boss?: boolean
+  /** Hệ số HP/Công địch đầu game (v44), nhân vào chỉ số cuối của unit địch. */
+  hpMult?: number
+  atkMult?: number
   /** Bonus trang bị đang gắn cho tem này (v41), cộng % vào chỉ số cuối. */
   equip?: EquipBonus
 }
@@ -317,17 +320,17 @@ export function makeUnit(side: BattleUnit['side'], slot: TeamSlot, idx: number, 
   const skillMult = evolvedSkillEffect === 'heal' && def.role === 'healer' ? baseMult * 1.25 : baseMult
   // Trang bị v41: cộng % sau mọi hệ số khác (trần +12% Công/HP, +9,6% Thủ).
   const eq = opts.equip ?? { atkPct: 0, hpPct: 0, defPct: 0 }
-  const maxHp = Math.round(def.hp * m * c.hp * e * ev * leaderHp * boss * (1 + eq.hpPct))
+  const maxHp = Math.round(def.hp * m * c.hp * e * ev * leaderHp * boss * (1 + eq.hpPct) * (opts.hpMult ?? 1))
   return {
     uid: opts.uid ?? `${side}-${idx}-${nid()}`,
     side, key: slot.key, grade: slot.grade,
     name: opts.evolved ? `${def.name} ✦` : def.name, element: def.element, role: def.role, emoji: def.emoji, gradient: def.gradient, art: def.art,
-    rarity: def.rarity, skillName: evolvedSkillName, skillDesc: evolvedSkillDesc, skillEffect: evolvedSkillEffect, skillMult,
+    rarity: def.rarity, skillName: evolvedSkillName, quote: quoteForStamp(def), quotes: quotePoolForStamp(def), skillDesc: evolvedSkillDesc, skillEffect: evolvedSkillEffect, skillMult,
     evolvedEmoji: opts.evolved ? def.evolvedEmoji : undefined,
     enhanceLevel: opts.enhanceLevel ?? 0, evolved: !!opts.evolved, isLeader: !!opts.isLeader, isBoss: !!opts.boss,
     equipBonus: eq,
     maxHp, hp: maxHp,
-    atk: Math.round(def.atk * m * c.atk * e * ev * leaderAtk * boss * (1 + eq.atkPct)),
+    atk: Math.round(def.atk * m * c.atk * e * ev * leaderAtk * boss * (1 + eq.atkPct) * (opts.atkMult ?? 1)),
     def: Math.round(def.def * m * c.def * e * ev * boss * (1 + eq.defPct)), spd: def.spd,
     energy: 1, maxEnergy: def.energyCost ?? 3, shield: 0, stun: false, burn: 0, acted: false,
   }
@@ -491,7 +494,7 @@ export function applySwapUnits(units: BattleUnit[], side: BattleUnit['side'], ta
  * Hiệu ứng theo hệ thủ lĩnh (LEADER_SKILLS ở data/stamps.ts), sức mạnh tính
  * theo Công của thủ lĩnh lúc vào trận. Dùng chung cho trận màn/đấu trường/
  * live và replay phía máy chủ — log nước đi ghi { kind: 'leader', side }. */
-export interface LeaderSkillInfo { element: Element; atk: number; name: string }
+export interface LeaderSkillInfo { element: Element; atk: number; name: string; quote: string; quotes: string[] }
 
 /**
  * Thông tin kỹ năng thủ lĩnh của 1 đội: lấy thủ lĩnh đã đặt, chưa đặt thì lấy
@@ -516,7 +519,7 @@ export function leaderSkillInfo(
     isLeader: !!leader,
     equip: equipOf(slot.key),
   }, defs)
-  return { element: def.element, atk: unit.atk, name: def.name }
+  return { element: def.element, atk: unit.atk, name: def.name, quote: unit.quote, quotes: unit.quotes }
 }
 
 /** Áp kỹ năng thủ lĩnh của 1 bên. Không tốn lượt, không đổi năng lượng. */

@@ -21,6 +21,9 @@ export interface StampDef {
   def: number
   spd: number
   skillName: string
+  /** Câu nói độc quyền hiện trên banner khi tung chiêu (v43). Tem tự tạo
+   *  thiếu trường này thì dùng câu mặc định theo hệ. */
+  quote?: string
   skillDesc: string
   skillEffect: SkillEffect
   /** Hệ số sát thương / hồi máu của kỹ năng so với ATK. */
@@ -177,6 +180,11 @@ export interface BattleUnit {
   art?: string
   rarity: Rarity
   skillName: string
+  /** Câu nói đầu kho của tem (v43), dùng làm câu cố định dự phòng. */
+  quote: string
+  /** Kho câu của nhân vật (v45): mỗi lần tung chiêu bốc ngẫu nhiên 1 câu để
+   *  hiện banner. Chỉ hiển thị phía client, không vào log nước đi/verify. */
+  quotes: string[]
   skillDesc: string
   skillEffect: SkillEffect
   skillMult: number

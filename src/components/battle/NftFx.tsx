@@ -1,8 +1,10 @@
-import { motion } from 'framer-motion'
+import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { ELEMENT_COLOR, ELEMENT_ICON, ELEMENT_LABEL } from '../../data/stamps'
+import { SKILL_BANNER_MS } from './types'
 import type { SkillFx } from './types'
 import type { BattleUnit } from '../../game/types'
+import { MobaSkillFx } from './MobaSkillFx'
 
 /**
  * Hiệu ứng chiến đấu kiểu anime / ma pháp (v23, port nguyên từ mẫu
@@ -63,42 +65,65 @@ export function SlashFx({ kind, color, delayed }: { kind: 'hit' | 'heal'; color:
   )
 }
 
-/** Toàn bộ hiệu ứng chiêu cuối: chớp sáng, đường tốc độ, tia năng lượng, vòng phép nổ ở mục tiêu, dải cut-in chạy ngang. */
-export function SkillFxLayer({ fx, target, actor, icon }: { fx: NonNullable<SkillFx>; target: BattleUnit | null | undefined; actor: BattleUnit | undefined; icon: string }) {
+/**
+ * Toàn bộ hiệu ứng tung chiêu theo trình tự v43:
+ * 1) Banner thanh xéo hiện CÂU NÓI độc quyền của nhân vật (chữ lớn),
+ *    tên tem + tên chiêu là text nhỏ bên dưới — 750ms ở 1x.
+ * 2) Banner xong mới chạy hiệu ứng thiên tai MOBA (MobaSkillFx, v42).
+ * x2 tốc độ chia đôi cả hai giai đoạn.
+ */
+export function SkillFxLayer({ fx, target, actor, icon, speed }: {
+  fx: NonNullable<SkillFx>
+  target: BattleUnit | null | undefined
+  actor: BattleUnit | undefined
+  icon: string
+  speed: 1 | 2
+}) {
+  const [phase, setPhase] = useState<'banner' | 'effect'>('banner')
+  useEffect(() => {
+    setPhase('banner')
+    const t = window.setTimeout(() => setPhase('effect'), SKILL_BANNER_MS / speed)
+    return () => window.clearTimeout(t)
+  }, [fx.id, speed])
+
+  if (phase === 'effect') {
+    return (
+      <div data-testid="skill-fx-sequence" data-phase="effect" data-quote={fx.quote} data-actor={fx.actorName} data-skill={fx.skillName}>
+        <MobaSkillFx fx={fx} target={target} actor={actor} speed={speed} />
+      </div>
+    )
+  }
+
   const color = ELEMENT_COLOR[fx.element]
-  const tx = target?.side === 'enemy' ? 78 : 22
-  const ty = target?.side === 'enemy' ? 30 : 68
-  const ax = actor?.side === 'enemy' ? 78 : 22
-  const ay = actor?.side === 'enemy' ? 30 : 68
-  const offensive = !!actor && !!target && actor.side !== target.side
-  const name = fx.skillName.toUpperCase()
   return (
-    <>
-      <div className="nft-flash" aria-hidden />
-      <div className="nft-speed nft-speed--skill" aria-hidden style={{ '--x': `${tx}%`, '--y': `${ty}%`, '--c': color } as CSSProperties} />
-      {offensive ? (
-        <svg className="nft-beam" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-          <path pathLength={1} className="halo" stroke={color} d={`M${ax} ${ay} L${tx} ${ty}`} />
-          <path pathLength={1} className="core" d={`M${ax} ${ay} L${tx} ${ty}`} />
-        </svg>
-      ) : null}
-      <div className="nft-bigsigil" style={{ left: `${tx}%`, top: `${ty}%` }} aria-hidden><Sigil color={color} hot size={230} /></div>
-      <motion.span initial={{ scale: 0.3, opacity: 0.9 }} animate={{ scale: 2.6, opacity: 0 }} transition={{ duration: 0.8, ease: 'easeOut' }}
-        className="pointer-events-none absolute z-20 h-24 w-24 rounded-full border-4" style={{ left: `${tx}%`, top: `${ty}%`, borderColor: color, translate: '-50% -50%' }} />
-      <div data-testid="skill-overlay" className="nft-cutin" style={{ '--c': color } as CSSProperties}>
-        <div className="nft-cutin-dim" />
-        <span className="nft-cutin-ghost" aria-hidden>{name}</span>
-        <div className="nft-cutin-band">
-          <div className="nft-cutin-inner">
-            <span className="nft-cutin-icon">{icon}</span>
-            <div>
-              <p className="nft-cutin-tag">{ELEMENT_ICON[fx.element]} {ELEMENT_LABEL[fx.element]}</p>
-              <p className="nft-cutin-name">{name}</p>
-              <p className="nft-cutin-sub">{target ? (fx.effect === 'heal' || fx.effect === 'shield' ? `${target.name} tự dùng lên bản thân!` : `${target.name} trúng chiêu!`) : ''}</p>
-            </div>
+    <div
+      data-testid="skill-overlay"
+      data-phase="banner"
+      data-quote={fx.quote}
+      data-actor={fx.actorName}
+      data-skill={fx.skillName}
+      className="nft-cutin"
+      style={{ '--c': color, '--fx-time': 1 / speed } as CSSProperties}
+    >
+      <div className="nft-cutin-dim" />
+      <span className="nft-cutin-ghost" aria-hidden>{fx.actorName.toUpperCase()}</span>
+      <div className="nft-cutin-band">
+        <div className="nft-cutin-inner">
+          <span className="nft-cutin-icon">{icon}</span>
+          <div className="nft-cutin-text">
+            <p className="nft-cutin-tag">{fx.leader ? '👑 Thủ lĩnh · ' : ''}{ELEMENT_ICON[fx.element]} {ELEMENT_LABEL[fx.element]}</p>
+            <p className="nft-cutin-quote">“{fx.quote}”</p>
+            <p className="nft-cutin-sub">{fx.actorName} · {fx.skillName}</p>
+            {target ? (
+              <p className="nft-cutin-target">
+                {fx.effect === 'heal' || fx.effect === 'shield'
+                  ? (fx.leader ? 'Hồi sức cho cả đội!' : `${target.name} tự dùng lên bản thân!`)
+                  : `${target.name} trúng chiêu!`}
+              </p>
+            ) : null}
           </div>
         </div>
       </div>
-    </>
+    </div>
   )
 }

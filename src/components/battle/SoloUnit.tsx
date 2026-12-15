@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react'
 import type { BattleUnit } from '../../game/types'
 import { Sigil, SlashFx } from './NftFx'
 import { resolveBattleFx, sigilSpec } from '../battleFx'
+import { SKILL_BANNER_MS, SKILL_IMPACT_MS } from './types'
 
 /**
  * Một bên trong trận: nhân vật ở giữa, thanh máu đỏ sát card, vòng năng
@@ -32,7 +33,7 @@ export function SoloUnit({ unit, fx, variant, isCurrent, skillActive = false, at
   const energyFrac = unit.maxEnergy > 0 ? unit.energy / unit.maxEnergy : 0
   return (
     <motion.div className={`battle-unit battle-unit--${variant} w-full`} data-testid={`battle-${unit.side}-${unit.key}`}
-      animate={isFx ? { x: [0, -7, 7, -4, 0] } : skillActive || attacking ? { x: [0, isPlayer ? 42 : -42, 0] } : { x: 0 }} transition={{ duration: (skillActive ? 0.7 : 0.4) / speed }}>
+      animate={isFx ? { x: [0, -7, 7, -4, 0] } : skillActive || attacking ? { x: [0, isPlayer ? 42 : -42, 0] } : { x: 0 }} transition={{ duration: (skillActive ? 0.55 : 0.4) / speed, delay: skillActive ? SKILL_BANNER_MS / 1000 / speed : 0 }}>
       <p className="battle-unit-chip mx-auto mt-1 flex min-h-[18px] w-fit items-center justify-center gap-1.5 rounded-full bg-black/30 px-2 text-[11px] font-bold text-white drop-shadow">
         {unit.shield > 0 ? <span>🛡️ {unit.shield}</span> : null}
         {unit.stun ? <span>💫 choáng</span> : null}
@@ -41,7 +42,7 @@ export function SoloUnit({ unit, fx, variant, isCurrent, skillActive = false, at
       </p>
       {/* Thanh máu ĐỎ, rộng bằng đúng card nhân vật (w-24 sm:w-28, khớp chân dung bên dưới). */}
       <div data-testid={`hp-bar-${unit.side}`} className="bfx-hp relative mx-auto mt-1 w-28 sm:w-32">
-        <motion.div data-testid={`hp-fill-${unit.side}`} className="bfx-hp-fill" animate={{ width: `${pct}%` }} transition={{ type: 'spring', stiffness: 110 * speed * speed, damping: 22 * speed }} />
+        <motion.div data-testid={`hp-fill-${unit.side}`} className="bfx-hp-fill" animate={{ width: `${pct}%` }} transition={{ type: 'spring', stiffness: 110 * speed * speed, damping: 22 * speed, delay: skillOn ? SKILL_IMPACT_MS / 1000 / speed : 0 }} />
         <span className="absolute inset-0 flex items-center justify-center text-[10px] font-black text-white" style={{ textShadow: '0 1px 2px rgba(0,0,0,.9)' }}>❤️ {unit.hp}/{unit.maxHp}</span>
       </div>
       <div className="battle-unit-stage relative mt-1">

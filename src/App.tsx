@@ -1,13 +1,14 @@
 import FallingParticles from './components/FallingParticles'
-import type { BattleState } from './components/battle/types'
+import { SKILL_FX_TOTAL_MS, SKILL_IMPACT_MS } from './components/battle/types'
+import type { BattleState, SkillFx } from './components/battle/types'
 import { LoginGate } from './components/layout/LoginGate'
 import { AppHeader } from './components/layout/Header'
 import { LobbyPage } from './components/lobby/LobbyPage'
 import { Page, PAGE_BG, SNOW_IMAGES, GUEST_KEY } from './components/shared'
-import { HONOUR_TO_UNLOCK_STAGE8, LEADER_SKILLS, STAMP_MAP, STAGES, allStampsWith, chapterOf, equipBonusFor, equipBonusFromPair, loginRewardState, rivalsForDay, stampMapWith } from './data/stamps'
+import { HONOUR_TO_UNLOCK_STAGE8, LEADER_SKILLS, STAMP_MAP, STAGES, allStampsWith, chapterOf, equipBonusFor, equipBonusFromPair, loginRewardState, randomQuoteFromPool, rivalsForDay, stampMapWith } from './data/stamps'
 import { aiChoose, aiShouldUseLeaderSkill, applyAction, applyLeaderSkill, applySwapUnits, battleWinner, leaderSkillInfo, makeUnit, startTurn, todayKey, SAVE_KEY } from './game/engine'
 import { playAttack, playClick, playHit, playLose, playSkill, playWin, setSoundMuted } from './game/sound'
-import type { BattleUnit, Element, Grade, SkillEffect, StampDef } from './game/types'
+import type { BattleUnit, Grade, StampDef } from './game/types'
 import { activeUnit, collKey } from './game/types'
 import { useGame } from './game/useGame'
 import { acceptDirectMatch, cancelDirectMatch, getDirectMatch, openInviteChannel, sendInvite } from './lib/friends'
@@ -69,7 +70,9 @@ export default function App() {
   const [packResult, setPackResult] = useState<string[] | null>(null)
   const [battle, setBattle] = useState<BattleState | null>(null)
   const [fx, setFx] = useState<{ uid: string; text: string; id: number } | null>(null)
-  const [skillFx, setSkillFx] = useState<{ actorUid: string; targetUid: string | null; skillName: string; element: Element; effect: SkillEffect; id: number } | null>(null)
+  const [skillFx, setSkillFx] = useState<SkillFx>(null)
+  const skillFxRef = useRef<SkillFx>(null)
+  useEffect(() => { skillFxRef.current = skillFx }, [skillFx])
   const [turnStarted, setTurnStarted] = useState<string>('')
   const resultApplied = useRef(false)
   const fxTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -425,7 +428,8 @@ export default function App() {
   useEffect(() => {
     if (!battle || battle.winner || currentActor) return
     if (!battle.units.some((u) => u.hp > 0)) return
-    const t = setTimeout(() => {
+    let t: ReturnType<typeof setTimeout>
+    const nextRound = () => {
       setBattle((b) => {
         if (!b) return b
         const actives = new Set([activeUnit(b.units, 'player')?.uid, activeUnit(b.units, 'enemy')?.uid].filter(Boolean))
@@ -435,6 +439,12 @@ export default function App() {
         return { ...b, units, round: b.round + 1, log: [...b.log, `— Vòng ${b.round + 1} —`] }
       })
       setTurnStarted('')
+    }
+    // v43: chiêu vừa tung thì chờ banner + hiệu ứng chạy xong (~1,8s ở 1x)
+    // mới sang vòng, tránh vòng mới cắt ngang hiệu ứng.
+    t = setTimeout(() => {
+      if (skillFxRef.current) t = setTimeout(nextRound, 1300 / state.battleSpeed)
+      else nextRound()
     }, 500 / state.battleSpeed)
     return () => clearTimeout(t)
   }, [battle, currentActor, state.battleSpeed])
@@ -482,7 +492,8 @@ export default function App() {
 
   useEffect(() => {
     if (!battle || !currentActor || currentActor.side !== 'enemy' || battle.winner) return
-    const t = setTimeout(() => {
+    let t: ReturnType<typeof setTimeout>
+    const act = () => {
       // v41: AI địch dùng kỹ năng thủ lĩnh trước khi đánh nếu hợp lý
       // (không tốn lượt — dùng xong effect chạy lại rồi mới đánh thường/chiêu).
       const info = battle.leaderSkill.enemy
@@ -492,22 +503,32 @@ export default function App() {
       }
       const choice = aiChoose(battle.units, currentActor.uid)
       doAction(currentActor.uid, choice.targetUid, choice.useSkill)
+    }
+    // v43: nếu chuỗi banner -> hiệu ứng đang chạy thì chờ nó xong
+    // (tổng ~1,8s ở 1x tính từ lúc tung chiêu) mới tới lượt địch.
+    t = setTimeout(() => {
+      if (skillFxRef.current) t = setTimeout(act, 900 / state.battleSpeed)
+      else act()
     }, 900 / state.battleSpeed)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [battle, currentActor, state.battleSpeed])
 
-  function showFx(uid: string, text: string) {
-    setFx({ uid, text, id: Date.now() })
+  function showFx(uid: string, text: string, delayMs = 0) {
     if (fxTimer.current) clearTimeout(fxTimer.current)
-    fxTimer.current = setTimeout(() => setFx(null), 900 / stateRef.current.battleSpeed)
+    const show = () => {
+      setFx({ uid, text, id: Date.now() })
+      fxTimer.current = setTimeout(() => setFx(null), (delayMs > 0 ? 650 : 900) / stateRef.current.battleSpeed)
+    }
+    if (delayMs > 0) fxTimer.current = setTimeout(show, delayMs / stateRef.current.battleSpeed)
+    else show()
   }
 
   const skillTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   function showSkillFx(actor: BattleUnit, targetUid: string | null) {
-    setSkillFx({ actorUid: actor.uid, targetUid, skillName: actor.skillName, element: actor.element, effect: actor.skillEffect, id: Date.now() })
+    setSkillFx({ actorUid: actor.uid, targetUid, skillName: actor.skillName, quote: randomQuoteFromPool(actor.quotes), actorName: actor.name.replace(/ ✦$/, ''), element: actor.element, effect: actor.skillEffect, id: Date.now() })
     if (skillTimer.current) clearTimeout(skillTimer.current)
-    skillTimer.current = setTimeout(() => setSkillFx(null), 1200 / stateRef.current.battleSpeed)
+    skillTimer.current = setTimeout(() => setSkillFx(null), SKILL_FX_TOTAL_MS / stateRef.current.battleSpeed)
   }
 
   function doAction(actorUid: string, targetUid: string | null, useSkill: boolean) {
@@ -520,8 +541,13 @@ export default function App() {
     const dmgEvent = res.events.find((e) => e.kind === 'skill' || e.kind === 'attack' || e.kind === 'heal')
     if (dmgEvent) {
       const txt = dmgEvent.kind === 'heal' ? `+${dmgEvent.amount}` : `-${dmgEvent.amount}`
-      showFx(dmgEvent.targetUid ?? actorUid, txt)
-      if (dmgEvent.kind !== 'heal') playHit()
+      // v43: số sát thương của chiêu hiện khi hiệu ứng chạm mục tiêu,
+      // sau khi banner câu nói chạy xong.
+      showFx(dmgEvent.targetUid ?? actorUid, txt, useSkill ? SKILL_IMPACT_MS : 0)
+      if (dmgEvent.kind !== 'heal') {
+        if (useSkill) window.setTimeout(playHit, SKILL_IMPACT_MS / stateRef.current.battleSpeed)
+        else playHit()
+      }
     }
     if (actor?.side === 'player') actionLogRef.current.push({ kind: 'act', actorUid, targetUid, useSkill })
     const winner = battleWinner(res.units)
@@ -554,18 +580,21 @@ export default function App() {
       setSkillFx({
         actorUid: actor.uid,
         targetUid: info.element === 'water' ? actor.uid : foe?.uid ?? null,
-        skillName: `👑 ${LEADER_SKILLS[info.element].name}`,
+        skillName: LEADER_SKILLS[info.element].name,
+        quote: randomQuoteFromPool(info.quotes),
+        actorName: info.name,
         element: info.element,
         effect: info.element === 'water' ? 'heal' : info.element === 'fire' ? 'burn' : 'stun',
+        leader: true,
         id: Date.now(),
       })
       if (skillTimer.current) clearTimeout(skillTimer.current)
-      skillTimer.current = setTimeout(() => setSkillFx(null), 1200 / stateRef.current.battleSpeed)
+      skillTimer.current = setTimeout(() => setSkillFx(null), SKILL_FX_TOTAL_MS / stateRef.current.battleSpeed)
     }
     const dmgEvent = res.events.find((e) => e.kind === 'skill' || e.kind === 'heal')
     if (dmgEvent) {
-      showFx(dmgEvent.targetUid ?? actor?.uid ?? '', dmgEvent.kind === 'heal' ? `+${dmgEvent.amount}` : `-${dmgEvent.amount}`)
-      if (dmgEvent.kind !== 'heal') playHit()
+      showFx(dmgEvent.targetUid ?? actor?.uid ?? '', dmgEvent.kind === 'heal' ? `+${dmgEvent.amount}` : `-${dmgEvent.amount}`, SKILL_IMPACT_MS)
+      if (dmgEvent.kind !== 'heal') window.setTimeout(playHit, SKILL_IMPACT_MS / stateRef.current.battleSpeed)
     }
     if (side === 'player') actionLogRef.current.push({ kind: 'leader', side: 'player' })
     const winner = battleWinner(res.units)
@@ -599,7 +628,7 @@ export default function App() {
         isLeader: !!state.leader && state.leader.key === s.key && state.leader.grade === s.grade,
         equip: equipOf(s.key),
       }, defsMap)),
-      ...stage.team.map((s, i) => makeUnit('enemy', s, i, { boss: !!stage.boss, enhanceLevel: stage.enhance ?? 0, evolved: !!stage.evolved })),
+      ...stage.team.map((s, i) => makeUnit('enemy', s, i, { boss: !!stage.boss, enhanceLevel: stage.enhance ?? 0, evolved: !!stage.evolved, hpMult: stage.enemyHpMult ?? 1, atkMult: stage.enemyAtkMult ?? 1 })),
     ]
     // Chỉ tem đầu mỗi bên được đánh ở vòng 1, các tem còn lại chờ trên ghế dự bị.
     const firstUids = new Set([activeUnit(rawUnits, 'player')?.uid, activeUnit(rawUnits, 'enemy')?.uid].filter(Boolean))
@@ -608,7 +637,7 @@ export default function App() {
     actionLogRef.current = []
     const foe0 = units.find((u) => u.side === 'enemy')
     setBattle({ stageId, units, round: 1, log: [`Trận 5 đấu 5 bắt đầu! ${stage.name}.`, 'Mỗi bên 5 tem, đánh tuần tự — hết máu thì tem tiếp theo ra trận.', 'Tem tốc độ cao đánh trước.'], winner: null,
-      leaderSkill: { player: myLeaderInfo(), enemy: foe0 ? { element: foe0.element, atk: foe0.atk, name: foe0.name } : null },
+      leaderSkill: { player: myLeaderInfo(), enemy: foe0 ? { element: foe0.element, atk: foe0.atk, name: foe0.name.replace(/ ✦$/, ''), quote: foe0.quote, quotes: foe0.quotes } : null },
       leaderSkillUsed: { player: false, enemy: false } })
     setTurnStarted('')
     setPage('map')
@@ -641,7 +670,7 @@ export default function App() {
     actionLogRef.current = []
     const foe0 = units.find((u) => u.side === 'enemy')
     setBattle({ stageId: 0, units, round: 1, log: [`Đấu trường! Bạn thách đấu ${rival.name} (${rival.title}).`, 'Thắng để nhận danh vọng, đủ 100 danh vọng mở Tử Thần Trận.'], winner: null, arena: { rivalIdx, rivalName: rival.name, honour: rival.honour, coins: rival.coins },
-      leaderSkill: { player: myLeaderInfo(), enemy: foe0 ? { element: foe0.element, atk: foe0.atk, name: foe0.name } : null },
+      leaderSkill: { player: myLeaderInfo(), enemy: foe0 ? { element: foe0.element, atk: foe0.atk, name: foe0.name.replace(/ ✦$/, ''), quote: foe0.quote, quotes: foe0.quotes } : null },
       leaderSkillUsed: { player: false, enemy: false } })
     setTurnStarted('')
     setPage('arena')

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ONLINE_WIN_HONOUR } from '../lib/online'
-import { ACHIEVEMENTS, BUILDING_MAP, CUSTOM_BUDGET, CUSTOM_MAX, CUSTOM_SPD_MIN, ENHANCE_MAX, EQUIP_ENHANCE_MAX, EQUIP_INVENTORY_MAX, EQUIP_RARITY_LABEL, EQUIP_SLOT_LABEL, EVOLVE_MAT_CHAOS, EVOLVE_MAT_SAME, EVOLVE_MIN_ENHANCE, HONOUR_MILESTONES, LOGIN_REWARDS, MATERIAL_STAMPS, MAX_STAGE_ID, PACK_COST, PITY_THRESHOLD, RANK_LABEL, SACRIFICE_COINS, SHOP_ITEM_MAP, STAMP_MAP, STAGES, WEEKLY_MISSIONS, bossEquipWeights, buildingPending, buildingRate, buildingUpgradeCost, customPoints, customSkillCap, customSkillDesc, enhanceCost, equipEnhanceCost, equipName, equipSellCoins, evolveCost, loginRewardState, materialFor, matKey, rollEquip, rollNewbieGift, rollPackItem, rollRareStamp, shopBoughtToday, stampMapWith, sweepCoins, sweepsLeftToday } from '../data/stamps'
+import { ACHIEVEMENTS, BUILDING_MAP, CUSTOM_BUDGET, CUSTOM_MAX, CUSTOM_SPD_MIN, ENHANCE_MAX, EQUIP_ENHANCE_MAX, EQUIP_INVENTORY_MAX, EQUIP_RARITY_LABEL, EQUIP_SLOT_LABEL, EVOLVE_MAT_CHAOS, EVOLVE_MAT_SAME, EVOLVE_MIN_ENHANCE, HONOUR_MILESTONES, LOGIN_REWARDS, MATERIAL_STAMPS, MAX_STAGE_ID, PACK_COST, PITY_THRESHOLD, RANK_LABEL, SACRIFICE_COINS, SHOP_ITEM_MAP, STAMP_MAP, STAGES, WEEKLY_MISSIONS, bossEquipWeights, buildingPending, buildingRate, buildingUpgradeCost, customPoints, customSkillCap, customSkillDesc, DEFAULT_ELEMENT_QUOTES, enhanceCost, equipEnhanceCost, equipName, equipSellCoins, evolveCost, loginRewardState, materialFor, matKey, rollEquip, rollNewbieGift, rollPackItem, rollRareStamp, shopBoughtToday, stampMapWith, sweepCoins, sweepsLeftToday } from '../data/stamps'
 import { achievementDone, createGame, loadGame, normalizeSave, saveGame, todayKey, weekKey } from './engine'
 import type { BuildingKey, Element, EquipItem, EquipRarity, EquipSlot, GameState, Grade, Rarity, Role, SkillEffect, StampDef, TeamSlot } from './types'
 import { collKey } from './types'
@@ -587,7 +587,7 @@ export function useGame() {
         emoji: input.emoji, gradient: input.gradient, art: input.art,
         // Chỉ số lưu = chỉ số sau nội tại lớp (ngân sách điểm tính trên số này).
         hp: Math.round(input.hp), atk: Math.round(input.atk), def: Math.round(input.def), spd: Math.round(input.spd),
-        skillName, skillDesc: customSkillDesc(input.skillEffect, input.skillMult),
+        skillName, quote: DEFAULT_ELEMENT_QUOTES[input.element], skillDesc: customSkillDesc(input.skillEffect, input.skillMult),
         skillEffect: input.skillEffect, skillMult: input.skillMult, energyCost: input.energyCost,
         evolvedSkillName: `${skillName} ✦`, evolvedSkillDesc: customSkillDesc(input.skillEffect, evolvedMult, true),
         evolvedSkillEffect: input.skillEffect, evolvedSkillMult: evolvedMult,

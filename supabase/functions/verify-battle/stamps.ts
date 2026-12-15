@@ -1,7 +1,12 @@
 import type { Grade, Rarity, Role, SkillEffect, StampDef, Element, EquipBonus, EquipItem, EquipRarity, EquipSlot, EquippedPair } from './types.ts'
 
 /**
- * 28 tem MẪU tự tạo, không dùng art/tên của game gốc.
+ * 29 tem chiến đấu tự tạo, không dùng art/tên của game gốc.
+ * `quote` là câu nói độc quyền hiện chữ lớn trên banner khi tung chiêu (v43):
+ * bậc thấp hài hài, càng VIP càng ngầu, tối đa khoảng 10 chữ để vừa banner.
+ * Câu cửa miệng thật của user (14/12/2026): Triết — "im đi", "tào lao";
+ * Khoa — "tui sao cũng được"; các tem của 2 người này biến tấu theo bậc
+ * nhưng giữ câu cửa miệng. Nhân vật khác user sẽ cập nhật dần.
  * Muốn thay tem: sửa bảng này, hoặc thêm tem mới theo đúng mẫu dưới.
  * `emoji` + `gradient` là art tạm. 6 tem có ảnh mẫu trong
  * `public/placeholders/` qua trường `art` — ảnh mẫu chỉ để xem bố cục,
@@ -12,38 +17,113 @@ import type { Grade, Rarity, Role, SkillEffect, StampDef, Element, EquipBonus, E
  * thường trúng (+1) và hạ địch bằng đòn thường (+2), tung chiêu xong về 0.
  */
 export const STAMPS: StampDef[] = [
-  { key: 'thuy-binh', name: 'Thủy Binh', element: 'water', role: 'tanker', rarity: 'white', emoji: '🛡️', gradient: 'from-sky-400 to-blue-700', art: 'placeholders/kikyo.png', hp: 340, atk: 38, def: 30, spd: 8, skillName: 'Sóng Chắn', skillDesc: 'Tạo khiên bằng 85% ATK cho bản thân.', skillEffect: 'shield', energyCost: 2, skillMult: 0.85, evolvedSkillName: 'Thành Thủy', evolvedSkillDesc: 'Tạo khiên lớn bằng 1.3x ATK.', evolvedSkillEffect: 'shield', evolvedSkillMult: 1.3, evolvedEmoji: '🏰' },
-  { key: 'hoa-tieu-quy', name: 'Hỏa Tiểu Quỷ', element: 'fire', role: 'demon', rarity: 'white', emoji: '😈', gradient: 'from-orange-400 to-red-600', art: 'placeholders/kikyo.png', hp: 220, atk: 47, def: 14, spd: 12, skillName: 'Lửa Quỷ', skillDesc: 'Gây 1.8x sát thương và đốt 2 lượt.', skillEffect: 'burn', energyCost: 2, skillMult: 1.8, evolvedSkillName: 'Ngục Lửa', evolvedSkillDesc: 'Gây 2.4x sát thương, đốt 3 lượt.', evolvedSkillEffect: 'burn', evolvedSkillMult: 2.4, evolvedEmoji: '👺' },
-  { key: 'loi-tinh-linh', name: 'Lôi Tinh Linh', element: 'lightning', role: 'healer', rarity: 'white', emoji: '🧚', gradient: 'from-yellow-300 to-amber-500', art: 'placeholders/loi-tinh-linh.png', hp: 240, atk: 38, def: 16, spd: 13, skillName: 'Tia Hồi Phục', skillDesc: 'Hồi máu bản thân bằng 2.0x ATK.', skillEffect: 'heal', energyCost: 2, skillMult: 2.0, evolvedSkillName: 'Thần Quang Hồi Phục', evolvedSkillDesc: 'Hồi máu bản thân bằng 2.8x ATK.', evolvedSkillEffect: 'heal', evolvedSkillMult: 2.8, evolvedEmoji: '🧝' },
-  { key: 'thuy-phap-su', name: 'Uyên Mít Ướt', element: 'water', role: 'human', rarity: 'green', emoji: '🧙', gradient: 'from-cyan-400 to-blue-600', art: 'placeholders/uyen-r.jpg', hp: 260, atk: 58, def: 18, spd: 11, skillName: 'Vòi Rồng Nước', skillDesc: 'Gây 2.0x sát thương hệ Nước.', skillEffect: 'damage', energyCost: 3, skillMult: 2.0, evolvedSkillName: 'Hải Thần Nộ', evolvedSkillDesc: 'Gây 2.6x sát thương hệ Nước, bỏ qua 50% thủ.', evolvedSkillEffect: 'damage', evolvedSkillMult: 2.6, evolvedEmoji: '🌊' },
-  { key: 'hoa-ky-si', name: 'Hỏa Kỵ Sĩ', element: 'fire', role: 'tanker', rarity: 'green', emoji: '🔥', gradient: 'from-red-400 to-orange-700', art: 'placeholders/hoa-ky-si.png', hp: 360, atk: 44, def: 32, spd: 9, skillName: 'Khiên Lửa', skillDesc: 'Tạo khiên bằng 1.0x ATK.', skillEffect: 'shield', energyCost: 3, skillMult: 1.0, evolvedSkillName: 'Hỏa Diệm Khiên', evolvedSkillDesc: 'Tạo khiên bằng 1.6x ATK cho bản thân.', evolvedSkillEffect: 'shield', evolvedSkillMult: 1.6, evolvedEmoji: '🐎' },
-  { key: 'loi-lang', name: 'Lôi Lang', element: 'lightning', role: 'demon', rarity: 'green', emoji: '🐺', gradient: 'from-amber-300 to-yellow-600', art: 'placeholders/loi-lang.png', hp: 250, atk: 58, def: 16, spd: 15, skillName: 'Vuốt Sét', skillDesc: 'Gây 2.1x sát thương, có thể làm choáng.', skillEffect: 'stun', energyCost: 3, skillMult: 2.1, evolvedSkillName: 'Lôi Lang Thần', evolvedSkillDesc: 'Gây 2.7x sát thương, choáng 1 lượt.', evolvedSkillEffect: 'stun', evolvedSkillMult: 2.7, evolvedEmoji: '🌪️' },
-  { key: 'bang-ve', name: 'Băng Vệ', element: 'water', role: 'god', rarity: 'blue', emoji: '❄️', gradient: 'from-sky-200 to-cyan-600', art: 'placeholders/bang-ve.png', hp: 420, atk: 48, def: 40, spd: 8, skillName: 'Băng Giáp', skillDesc: 'Tạo khiên lớn bằng 1.35x ATK.', skillEffect: 'shield', energyCost: 3, skillMult: 1.35, evolvedSkillName: 'Băng Phong Giáp', evolvedSkillDesc: 'Tạo khiên lớn bằng 2.0x ATK.', evolvedSkillEffect: 'shield', evolvedSkillMult: 2.0, evolvedEmoji: '🧊' },
-  { key: 'hoa-long', name: 'Phương Hiệp Nữ', element: 'fire', role: 'demon', rarity: 'blue', emoji: '🐉', gradient: 'from-orange-500 to-red-700', art: 'placeholders/phuong-sr.jpg', hp: 300, atk: 74, def: 20, spd: 12, skillName: 'Hơi Thở Rồng', skillDesc: 'Gây 2.3x sát thương và đốt 2 lượt.', skillEffect: 'burn', energyCost: 4, skillMult: 2.3, evolvedSkillName: 'Long Vương Diệm', evolvedSkillDesc: 'Gây 2.9x sát thương và đốt 3 lượt.', evolvedSkillEffect: 'burn', evolvedSkillMult: 2.9, evolvedEmoji: '🐲' },
-  { key: 'loi-than', name: 'Khoa Pháp Sư', element: 'lightning', role: 'god', rarity: 'blue', emoji: '⚡', gradient: 'from-yellow-300 to-violet-600', art: 'placeholders/khoa-sr.jpg', hp: 280, atk: 70, def: 20, spd: 14, skillName: 'Sấm Thiên', skillDesc: 'Gây 2.2x sát thương và làm choáng 1 lượt.', skillEffect: 'stun', energyCost: 4, skillMult: 2.2, evolvedSkillName: 'Lôi Kiếp', evolvedSkillDesc: 'Gây 2.8x sát thương và choáng 1 lượt.', evolvedSkillEffect: 'stun', evolvedSkillMult: 2.8, evolvedEmoji: '🔱' },
-  { key: 'quy-vuc-sau', name: 'Lũy Chiến Thần', element: 'water', role: 'demon', rarity: 'purple', emoji: '👹', gradient: 'from-violet-500 to-slate-800', art: 'placeholders/luy-ssr.jpg', hp: 330, atk: 80, def: 22, spd: 11, skillName: 'Hút Hồn', skillDesc: 'Gây 2.0x sát thương và hồi máu bằng 50% sát thương gây ra.', skillEffect: 'drain', energyCost: 4, skillMult: 2.0, evolvedSkillName: 'Vực Sâu Thôn Phệ', evolvedSkillDesc: 'Gây 2.6x sát thương, hồi 70% sát thương gây ra.', evolvedSkillEffect: 'drain', evolvedSkillMult: 2.6, evolvedEmoji: '👿' },
-  { key: 'phuong-hoang', name: 'Phương Giấu Mặt', element: 'fire', role: 'healer', rarity: 'purple', emoji: '🦅', gradient: 'from-rose-400 to-orange-600', art: 'placeholders/phuong-ssr-giau-mat.jpg', hp: 330, atk: 68, def: 24, spd: 13, skillName: 'Lửa Tái Sinh', skillDesc: 'Hồi máu bản thân bằng 1.9x ATK.', skillEffect: 'heal', energyCost: 4, skillMult: 1.9, evolvedSkillName: 'Phượng Hoàng Bất Tử', evolvedSkillDesc: 'Hồi máu bản thân bằng 2.6x ATK.', evolvedSkillEffect: 'heal', evolvedSkillMult: 2.6, evolvedEmoji: '🕊️' },
-  { key: 'nham-thach-binh', name: 'Nham Thạch Binh', element: 'fire', role: 'tanker', rarity: 'white', emoji: '🪨', gradient: 'from-stone-400 to-red-700', art: 'placeholders/kikyo.png', hp: 330, atk: 36, def: 32, spd: 7, skillName: 'Vỏ Nham Thạch', skillDesc: 'Tạo khiên bằng 90% ATK cho bản thân.', skillEffect: 'shield', energyCost: 2, skillMult: 0.9, evolvedSkillName: 'Núi Lửa Sống', evolvedSkillDesc: 'Tạo khiên lớn bằng 1.4x ATK.', evolvedSkillEffect: 'shield', evolvedSkillMult: 1.4, evolvedEmoji: '🌋' },
-  { key: 'sua-dien', name: 'Sứa Điện', element: 'lightning', role: 'healer', rarity: 'white', emoji: '🪼', gradient: 'from-cyan-300 to-violet-500', art: 'placeholders/kikyo.png', hp: 230, atk: 40, def: 15, spd: 14, skillName: 'Điện Sinh Học', skillDesc: 'Hồi máu bản thân bằng 2.1x ATK.', skillEffect: 'heal', energyCost: 2, skillMult: 2.1, evolvedSkillName: 'Lưới Điện Sinh Học', evolvedSkillDesc: 'Hồi máu bản thân bằng 2.9x ATK.', evolvedSkillEffect: 'heal', evolvedSkillMult: 2.9, evolvedEmoji: '💠' },
-  { key: 'kiem-si-bang', name: 'Hòa Chém Gió', element: 'water', role: 'human', rarity: 'green', emoji: '🗡️', gradient: 'from-sky-200 to-blue-600', art: 'placeholders/hoa-r.jpg', hp: 270, atk: 56, def: 20, spd: 12, skillName: 'Chém Băng', skillDesc: 'Gây 2.0x sát thương hệ Nước.', skillEffect: 'damage', energyCost: 3, skillMult: 2.0, evolvedSkillName: 'Băng Kiếm Vô Song', evolvedSkillDesc: 'Gây 2.6x sát thương hệ Nước.', evolvedSkillEffect: 'damage', evolvedSkillMult: 2.6, evolvedEmoji: '❄️' },
-  { key: 'hoa-ho-ly', name: 'Huy Ham Ăn', element: 'fire', role: 'demon', rarity: 'green', emoji: '🦊', gradient: 'from-amber-400 to-rose-600', art: 'placeholders/huy-r.jpg', hp: 240, atk: 62, def: 15, spd: 15, skillName: 'Lửa Hồ Ly', skillDesc: 'Gây 1.9x sát thương và đốt 2 lượt.', skillEffect: 'burn', energyCost: 3, skillMult: 1.9, evolvedSkillName: 'Cửu Vĩ Hỏa', evolvedSkillDesc: 'Gây 2.5x sát thương và đốt 3 lượt.', evolvedSkillEffect: 'burn', evolvedSkillMult: 2.5, evolvedEmoji: '🧨' },
-  { key: 'thuy-long', name: 'Trang Nữ Hiệp', element: 'water', role: 'god', rarity: 'blue', emoji: '🐋', gradient: 'from-cyan-400 to-blue-800', art: 'placeholders/trang-sr.jpg', hp: 400, atk: 52, def: 38, spd: 9, skillName: 'Sóng Thần', skillDesc: 'Gây 2.2x sát thương hệ Nước.', skillEffect: 'damage', energyCost: 3, skillMult: 2.2, evolvedSkillName: 'Hải Long Thần', evolvedSkillDesc: 'Gây 2.8x sát thương hệ Nước.', evolvedSkillEffect: 'damage', evolvedSkillMult: 2.8, evolvedEmoji: '🐳' },
-  { key: 'loi-bao', name: 'Huy Kiếm Khách', element: 'lightning', role: 'demon', rarity: 'blue', emoji: '🐆', gradient: 'from-yellow-300 to-orange-600', art: 'placeholders/huy-sr.jpg', hp: 270, atk: 72, def: 18, spd: 16, skillName: 'Mỏ Sét', skillDesc: 'Gây 2.2x sát thương và làm choáng 1 lượt.', skillEffect: 'stun', energyCost: 4, skillMult: 2.2, evolvedSkillName: 'Ưng Thần Sét', evolvedSkillDesc: 'Gây 2.8x sát thương và choáng 1 lượt.', evolvedSkillEffect: 'stun', evolvedSkillMult: 2.8, evolvedEmoji: '🌩️' },
-  { key: 'triet-huy-song-kiem', name: 'Triết Huy Song Kiếm', element: 'fire', role: 'demon', rarity: 'orange', emoji: '⚔️', gradient: 'from-red-500 to-orange-600', art: 'placeholders/triet-huy-ur.jpg', hp: 395, atk: 95, def: 28, spd: 15, skillName: 'Song Kiếm Diệt Thế', skillDesc: 'Gây 2.8x sát thương hệ Lửa.', skillEffect: 'damage', energyCost: 5, skillMult: 2.8, evolvedSkillName: 'Song Kiếm Thần Uy', evolvedSkillDesc: 'Gây 3.4x sát thương hệ Lửa.', evolvedSkillEffect: 'damage', evolvedSkillMult: 3.4, evolvedEmoji: '🗡️' },
-  { key: 'bang-ma', name: 'Khoa Bá Vương', element: 'water', role: 'god', rarity: 'purple', emoji: '👻', gradient: 'from-slate-200 to-cyan-700', art: 'placeholders/khoa.jpg', hp: 380, atk: 70, def: 36, spd: 10, skillName: 'Bão Tuyết', skillDesc: 'Gây 2.55x sát thương và làm choáng 1 lượt.', skillEffect: 'stun', energyCost: 5, skillMult: 2.55, evolvedSkillName: 'Long Băng Vực', evolvedSkillDesc: 'Gây 3.15x sát thương và choáng 1 lượt.', evolvedSkillEffect: 'stun', evolvedSkillMult: 3.15, evolvedEmoji: '🧊' },
-  { key: 'thuy-than', name: 'Phương Thiên Nữ', element: 'water', role: 'god', rarity: 'orange', emoji: '🧜', gradient: 'from-cyan-300 to-indigo-700', art: 'placeholders/phuong-ur.jpg', hp: 410, atk: 95, def: 30, spd: 14, skillName: 'Đại Hồng Thủy', skillDesc: 'Gây 2.85x sát thương hệ Nước.', skillEffect: 'damage', energyCost: 5, skillMult: 2.85, evolvedSkillName: 'Thủy Thần Nộ', evolvedSkillDesc: 'Gây 3.45x sát thương hệ Nước.', evolvedSkillEffect: 'damage', evolvedSkillMult: 3.45, evolvedEmoji: '🌊' },
-  { key: 'cua-da', name: 'Phương Ngố', element: 'water', role: 'tanker', rarity: 'white', emoji: '🦀', gradient: 'from-sky-300 to-slate-600', art: 'placeholders/phuong.jpg', hp: 350, atk: 36, def: 32, spd: 7, skillName: 'Vỏ Cứng', skillDesc: 'Tạo khiên bằng 90% ATK.', skillEffect: 'shield', energyCost: 2, skillMult: 0.9, evolvedSkillName: 'Vỏ Kim Cương', evolvedSkillDesc: 'Tạo khiên lớn bằng 1.4x ATK.', evolvedSkillEffect: 'shield', evolvedSkillMult: 1.4, evolvedEmoji: '🛡️' },
-  { key: 'ong-vang', name: 'Huy Gà Mờ', element: 'lightning', role: 'demon', rarity: 'white', emoji: '🐝', gradient: 'from-yellow-300 to-amber-600', art: 'placeholders/huy.jpg', hp: 220, atk: 50, def: 12, spd: 16, skillName: 'Chích Độc', skillDesc: 'Gây 1.9x sát thương hệ Sét.', skillEffect: 'damage', energyCost: 2, skillMult: 1.9, evolvedSkillName: 'Ong Chúa Vàng', evolvedSkillDesc: 'Gây 2.5x sát thương hệ Sét.', evolvedSkillEffect: 'damage', evolvedSkillMult: 2.5, evolvedEmoji: '👑' },
-  { key: 'ran-luc', name: 'Phương Ngủ Gật', element: 'water', role: 'demon', rarity: 'green', emoji: '🐍', gradient: 'from-emerald-400 to-green-700', art: 'placeholders/phuong-r.jpg', hp: 250, atk: 60, def: 16, spd: 13, skillName: 'Nọc Độc', skillDesc: 'Gây 1.9x sát thương và đốt 2 lượt.', skillEffect: 'burn', energyCost: 3, skillMult: 1.9, evolvedSkillName: 'Xà Vương Lục', evolvedSkillDesc: 'Gây 2.5x sát thương, đốt 3 lượt.', evolvedSkillEffect: 'burn', evolvedSkillMult: 2.5, evolvedEmoji: '🐉' },
-  { key: 'gau-bang', name: 'Triết Lơ Mơ', element: 'water', role: 'tanker', rarity: 'green', emoji: '🐻‍❄️', gradient: 'from-sky-200 to-cyan-700', art: 'placeholders/triet-r.jpg', hp: 390, atk: 42, def: 34, spd: 7, skillName: 'Vòng Băng', skillDesc: 'Tạo khiên bằng 1.05x ATK.', skillEffect: 'shield', energyCost: 3, skillMult: 1.05, evolvedSkillName: 'Gấu Bắc Cực', evolvedSkillDesc: 'Tạo khiên lớn bằng 1.7x ATK.', evolvedSkillEffect: 'shield', evolvedSkillMult: 1.7, evolvedEmoji: '❄️' },
-  { key: 'hac-trang', name: 'Mi Tiên Tử', element: 'water', role: 'healer', rarity: 'blue', emoji: '🦢', gradient: 'from-slate-100 to-sky-400', art: 'placeholders/mi-sr.jpg', hp: 290, atk: 52, def: 20, spd: 14, skillName: 'Lông Vũ Hồi', skillDesc: 'Hồi máu bản thân bằng 2.2x ATK.', skillEffect: 'heal', energyCost: 3, skillMult: 2.2, evolvedSkillName: 'Hạc Tiên', evolvedSkillDesc: 'Hồi máu bản thân bằng 2.9x ATK.', evolvedSkillEffect: 'heal', evolvedSkillMult: 2.9, evolvedEmoji: '🕊️' },
-  { key: 'bo-cap-lua', name: 'Bọ Cạp Lửa', element: 'fire', role: 'demon', rarity: 'blue', emoji: '🦂', gradient: 'from-red-500 to-orange-700', art: 'placeholders/kikyo.png', hp: 290, atk: 72, def: 18, spd: 13, skillName: 'Kẹp Lửa', skillDesc: 'Gây 2.2x sát thương, choáng 1 lượt.', skillEffect: 'stun', energyCost: 4, skillMult: 2.2, evolvedSkillName: 'Cạp Quỷ Lửa', evolvedSkillDesc: 'Gây 2.8x sát thương, choáng 1 lượt.', evolvedSkillEffect: 'stun', evolvedSkillMult: 2.8, evolvedEmoji: '🔥' },
-  { key: 'ky-lan-bong-toi', name: 'Trang Nữ Hoàng', element: 'lightning', role: 'god', rarity: 'purple', emoji: '🦄', gradient: 'from-violet-500 to-slate-800', art: 'placeholders/trang-ssr.jpg', hp: 360, atk: 84, def: 26, spd: 14, skillName: 'Sừng Tối', skillDesc: 'Gây 2.4x sát thương hệ Sét.', skillEffect: 'damage', energyCost: 4, skillMult: 2.4, evolvedSkillName: 'Kỳ Lân Diệt Thế', evolvedSkillDesc: 'Gây 3.0x sát thương hệ Sét.', evolvedSkillEffect: 'damage', evolvedSkillMult: 3.0, evolvedEmoji: '🌑' },
-  { key: 'than-ho-loi', name: 'Triết Ma Đế', element: 'lightning', role: 'god', rarity: 'orange', emoji: '🐯', gradient: 'from-amber-300 to-orange-600', art: 'placeholders/triet-ur.jpg', hp: 410, atk: 94, def: 30, spd: 15, skillName: 'Gầm Sấm', skillDesc: 'Gây 2.7x sát thương, choáng 1 lượt.', skillEffect: 'stun', energyCost: 5, skillMult: 2.7, evolvedSkillName: 'Hổ Thần Sấm', evolvedSkillDesc: 'Gây 3.3x sát thương, choáng 1 lượt.', evolvedSkillEffect: 'stun', evolvedSkillMult: 3.3, evolvedEmoji: '⚡' },
-  { key: 'de-vuong-sam', name: 'Đế Vương Sấm Sét', element: 'lightning', role: 'god', rarity: 'orange', emoji: '👑', gradient: 'from-amber-300 to-orange-600', art: 'placeholders/de-vuong-sam-set.png', hp: 380, atk: 96, def: 28, spd: 16, skillName: 'Thiên Lôi Diệt Thế', skillDesc: 'Gây 2.6x sát thương và làm choáng 1 lượt.', skillEffect: 'stun', energyCost: 5, skillMult: 2.6, evolvedSkillName: 'Đế Lôi Diệt Thế', evolvedSkillDesc: 'Gây 3.2x sát thương và choáng 1 lượt.', evolvedSkillEffect: 'stun', evolvedSkillMult: 3.2, evolvedEmoji: '🌩️' },
+  { key: 'thuy-binh', name: 'Thủy Binh', quote: 'Đứng sau khiên của ta!', element: 'water', role: 'tanker', rarity: 'white', emoji: '🛡️', gradient: 'from-sky-400 to-blue-700', art: 'placeholders/kikyo.png', hp: 340, atk: 38, def: 30, spd: 8, skillName: 'Sóng Chắn', skillDesc: 'Tạo khiên bằng 85% ATK cho bản thân.', skillEffect: 'shield', energyCost: 2, skillMult: 0.85, evolvedSkillName: 'Thành Thủy', evolvedSkillDesc: 'Tạo khiên lớn bằng 1.3x ATK.', evolvedSkillEffect: 'shield', evolvedSkillMult: 1.3, evolvedEmoji: '🏰' },
+  { key: 'hoa-tieu-quy', name: 'Hỏa Tiểu Quỷ', quote: 'He he, cháy lên nào!', element: 'fire', role: 'demon', rarity: 'white', emoji: '😈', gradient: 'from-orange-400 to-red-600', art: 'placeholders/kikyo.png', hp: 220, atk: 47, def: 14, spd: 12, skillName: 'Lửa Quỷ', skillDesc: 'Gây 1.8x sát thương và đốt 2 lượt.', skillEffect: 'burn', energyCost: 2, skillMult: 1.8, evolvedSkillName: 'Ngục Lửa', evolvedSkillDesc: 'Gây 2.4x sát thương, đốt 3 lượt.', evolvedSkillEffect: 'burn', evolvedSkillMult: 2.4, evolvedEmoji: '👺' },
+  { key: 'loi-tinh-linh', name: 'Lôi Tinh Linh', quote: 'Đừng sợ, mình hồi máu nè!', element: 'lightning', role: 'healer', rarity: 'white', emoji: '🧚', gradient: 'from-yellow-300 to-amber-500', art: 'placeholders/loi-tinh-linh.png', hp: 240, atk: 38, def: 16, spd: 13, skillName: 'Tia Hồi Phục', skillDesc: 'Hồi máu bản thân bằng 2.0x ATK.', skillEffect: 'heal', energyCost: 2, skillMult: 2.0, evolvedSkillName: 'Thần Quang Hồi Phục', evolvedSkillDesc: 'Hồi máu bản thân bằng 2.8x ATK.', evolvedSkillEffect: 'heal', evolvedSkillMult: 2.8, evolvedEmoji: '🧝' },
+  { key: 'thuy-phap-su', name: 'Uyên Mít Ướt', quote: 'Cho em xin cục nước đá!', element: 'water', role: 'human', rarity: 'green', emoji: '🧙', gradient: 'from-cyan-400 to-blue-600', art: 'placeholders/uyen-r.jpg', hp: 260, atk: 58, def: 18, spd: 11, skillName: 'Vòi Rồng Nước', skillDesc: 'Gây 2.0x sát thương hệ Nước.', skillEffect: 'damage', energyCost: 3, skillMult: 2.0, evolvedSkillName: 'Hải Thần Nộ', evolvedSkillDesc: 'Gây 2.6x sát thương hệ Nước, bỏ qua 50% thủ.', evolvedSkillEffect: 'damage', evolvedSkillMult: 2.6, evolvedEmoji: '🌊' },
+  { key: 'hoa-ky-si', name: 'Hỏa Kỵ Sĩ', quote: 'Ngựa chưa tới, lửa tới trước!', element: 'fire', role: 'tanker', rarity: 'green', emoji: '🔥', gradient: 'from-red-400 to-orange-700', art: 'placeholders/hoa-ky-si.png', hp: 360, atk: 44, def: 32, spd: 9, skillName: 'Khiên Lửa', skillDesc: 'Tạo khiên bằng 1.0x ATK.', skillEffect: 'shield', energyCost: 3, skillMult: 1.0, evolvedSkillName: 'Hỏa Diệm Khiên', evolvedSkillDesc: 'Tạo khiên bằng 1.6x ATK cho bản thân.', evolvedSkillEffect: 'shield', evolvedSkillMult: 1.6, evolvedEmoji: '🐎' },
+  { key: 'loi-lang', name: 'Lôi Lang', quote: 'Nghe tiếng sói sấm chưa?', element: 'lightning', role: 'demon', rarity: 'green', emoji: '🐺', gradient: 'from-amber-300 to-yellow-600', art: 'placeholders/loi-lang.png', hp: 250, atk: 58, def: 16, spd: 15, skillName: 'Vuốt Sét', skillDesc: 'Gây 2.1x sát thương, có thể làm choáng.', skillEffect: 'stun', energyCost: 3, skillMult: 2.1, evolvedSkillName: 'Lôi Lang Thần', evolvedSkillDesc: 'Gây 2.7x sát thương, choáng 1 lượt.', evolvedSkillEffect: 'stun', evolvedSkillMult: 2.7, evolvedEmoji: '🌪️' },
+  { key: 'bang-ve', name: 'Băng Vệ', quote: 'Băng thành không thể phá!', element: 'water', role: 'god', rarity: 'blue', emoji: '❄️', gradient: 'from-sky-200 to-cyan-600', art: 'placeholders/bang-ve.png', hp: 420, atk: 48, def: 40, spd: 8, skillName: 'Băng Giáp', skillDesc: 'Tạo khiên lớn bằng 1.35x ATK.', skillEffect: 'shield', energyCost: 3, skillMult: 1.35, evolvedSkillName: 'Băng Phong Giáp', evolvedSkillDesc: 'Tạo khiên lớn bằng 2.0x ATK.', evolvedSkillEffect: 'shield', evolvedSkillMult: 2.0, evolvedEmoji: '🧊' },
+  { key: 'hoa-long', name: 'Phương Hiệp Nữ', quote: 'Em nghỉ là mình nên làm đơn giản thoi', element: 'fire', role: 'demon', rarity: 'blue', emoji: '🐉', gradient: 'from-orange-500 to-red-700', art: 'placeholders/phuong-sr.jpg', hp: 300, atk: 74, def: 20, spd: 12, skillName: 'Hơi Thở Rồng', skillDesc: 'Gây 2.3x sát thương và đốt 2 lượt.', skillEffect: 'burn', energyCost: 4, skillMult: 2.3, evolvedSkillName: 'Long Vương Diệm', evolvedSkillDesc: 'Gây 2.9x sát thương và đốt 3 lượt.', evolvedSkillEffect: 'burn', evolvedSkillMult: 2.9, evolvedEmoji: '🐲' },
+  { key: 'loi-than', name: 'Khoa Pháp Sư', quote: 'Tui sao cũng được!', element: 'lightning', role: 'god', rarity: 'blue', emoji: '⚡', gradient: 'from-yellow-300 to-violet-600', art: 'placeholders/khoa-sr.jpg', hp: 280, atk: 70, def: 20, spd: 14, skillName: 'Sấm Thiên', skillDesc: 'Gây 2.2x sát thương và làm choáng 1 lượt.', skillEffect: 'stun', energyCost: 4, skillMult: 2.2, evolvedSkillName: 'Lôi Kiếp', evolvedSkillDesc: 'Gây 2.8x sát thương và choáng 1 lượt.', evolvedSkillEffect: 'stun', evolvedSkillMult: 2.8, evolvedEmoji: '🔱' },
+  { key: 'quy-vuc-sau', name: 'Lũy Chiến Thần', quote: 'Nay mọi người muốn uống gì?', element: 'water', role: 'demon', rarity: 'purple', emoji: '👹', gradient: 'from-violet-500 to-slate-800', art: 'placeholders/luy-ssr.jpg', hp: 330, atk: 80, def: 22, spd: 11, skillName: 'Hút Hồn', skillDesc: 'Gây 2.0x sát thương và hồi máu bằng 50% sát thương gây ra.', skillEffect: 'drain', energyCost: 4, skillMult: 2.0, evolvedSkillName: 'Vực Sâu Thôn Phệ', evolvedSkillDesc: 'Gây 2.6x sát thương, hồi 70% sát thương gây ra.', evolvedSkillEffect: 'drain', evolvedSkillMult: 2.6, evolvedEmoji: '👿' },
+  { key: 'phuong-hoang', name: 'Phương Giấu Mặt', quote: 'Ban đầu em có thiết kế như vầy đâu', element: 'fire', role: 'healer', rarity: 'purple', emoji: '🦅', gradient: 'from-rose-400 to-orange-600', art: 'placeholders/phuong-ssr-giau-mat.jpg', hp: 330, atk: 68, def: 24, spd: 13, skillName: 'Lửa Tái Sinh', skillDesc: 'Hồi máu bản thân bằng 1.9x ATK.', skillEffect: 'heal', energyCost: 4, skillMult: 1.9, evolvedSkillName: 'Phượng Hoàng Bất Tử', evolvedSkillDesc: 'Hồi máu bản thân bằng 2.6x ATK.', evolvedSkillEffect: 'heal', evolvedSkillMult: 2.6, evolvedEmoji: '🕊️' },
+  { key: 'nham-thach-binh', name: 'Nham Thạch Binh', quote: 'Đá này hơi cứng đó nha!', element: 'fire', role: 'tanker', rarity: 'white', emoji: '🪨', gradient: 'from-stone-400 to-red-700', art: 'placeholders/kikyo.png', hp: 330, atk: 36, def: 32, spd: 7, skillName: 'Vỏ Nham Thạch', skillDesc: 'Tạo khiên bằng 90% ATK cho bản thân.', skillEffect: 'shield', energyCost: 2, skillMult: 0.9, evolvedSkillName: 'Núi Lửa Sống', evolvedSkillDesc: 'Tạo khiên lớn bằng 1.4x ATK.', evolvedSkillEffect: 'shield', evolvedSkillMult: 1.4, evolvedEmoji: '🌋' },
+  { key: 'sua-dien', name: 'Sứa Điện', quote: 'Chạm vào là tê tê đó!', element: 'lightning', role: 'healer', rarity: 'white', emoji: '🪼', gradient: 'from-cyan-300 to-violet-500', art: 'placeholders/kikyo.png', hp: 230, atk: 40, def: 15, spd: 14, skillName: 'Điện Sinh Học', skillDesc: 'Hồi máu bản thân bằng 2.1x ATK.', skillEffect: 'heal', energyCost: 2, skillMult: 2.1, evolvedSkillName: 'Lưới Điện Sinh Học', evolvedSkillDesc: 'Hồi máu bản thân bằng 2.9x ATK.', evolvedSkillEffect: 'heal', evolvedSkillMult: 2.9, evolvedEmoji: '💠' },
+  { key: 'kiem-si-bang', name: 'Hòa Chém Gió', quote: 'Nhưng mà hồi nảy nó lỗi á!', element: 'water', role: 'human', rarity: 'green', emoji: '🗡️', gradient: 'from-sky-200 to-blue-600', art: 'placeholders/hoa-r.jpg', hp: 270, atk: 56, def: 20, spd: 12, skillName: 'Chém Băng', skillDesc: 'Gây 2.0x sát thương hệ Nước.', skillEffect: 'damage', energyCost: 3, skillMult: 2.0, evolvedSkillName: 'Băng Kiếm Vô Song', evolvedSkillDesc: 'Gây 2.6x sát thương hệ Nước.', evolvedSkillEffect: 'damage', evolvedSkillMult: 2.6, evolvedEmoji: '❄️' },
+  { key: 'hoa-ho-ly', name: 'Huy Ham Ăn', quote: 'Hết tháng này em báo cáo!', element: 'fire', role: 'demon', rarity: 'green', emoji: '🦊', gradient: 'from-amber-400 to-rose-600', art: 'placeholders/huy-r.jpg', hp: 240, atk: 62, def: 15, spd: 15, skillName: 'Lửa Hồ Ly', skillDesc: 'Gây 1.9x sát thương và đốt 2 lượt.', skillEffect: 'burn', energyCost: 3, skillMult: 1.9, evolvedSkillName: 'Cửu Vĩ Hỏa', evolvedSkillDesc: 'Gây 2.5x sát thương và đốt 3 lượt.', evolvedSkillEffect: 'burn', evolvedSkillMult: 2.5, evolvedEmoji: '🧨' },
+  { key: 'thuy-long', name: 'Trang Nữ Hiệp', quote: 'Thả tim ngón giữa!', element: 'water', role: 'god', rarity: 'blue', emoji: '🐋', gradient: 'from-cyan-400 to-blue-800', art: 'placeholders/trang-sr.jpg', hp: 400, atk: 52, def: 38, spd: 9, skillName: 'Sóng Thần', skillDesc: 'Gây 2.2x sát thương hệ Nước.', skillEffect: 'damage', energyCost: 3, skillMult: 2.2, evolvedSkillName: 'Hải Long Thần', evolvedSkillDesc: 'Gây 2.8x sát thương hệ Nước.', evolvedSkillEffect: 'damage', evolvedSkillMult: 2.8, evolvedEmoji: '🐳' },
+  { key: 'loi-bao', name: 'Huy Kiếm Khách', quote: 'Anh Hậu ơi, xcsdf sdfsf werww', element: 'lightning', role: 'demon', rarity: 'blue', emoji: '🐆', gradient: 'from-yellow-300 to-orange-600', art: 'placeholders/huy-pham-sr.jpg', hp: 270, atk: 72, def: 18, spd: 16, skillName: 'Mỏ Sét', skillDesc: 'Gây 2.2x sát thương và làm choáng 1 lượt.', skillEffect: 'stun', energyCost: 4, skillMult: 2.2, evolvedSkillName: 'Ưng Thần Sét', evolvedSkillDesc: 'Gây 2.8x sát thương và choáng 1 lượt.', evolvedSkillEffect: 'stun', evolvedSkillMult: 2.8, evolvedEmoji: '🌩️' },
+  { key: 'triet-huy-song-kiem', name: 'Triết Huy Song Kiếm', quote: 'Tối ngày AI AI!', element: 'fire', role: 'demon', rarity: 'orange', emoji: '⚔️', gradient: 'from-red-500 to-orange-600', art: 'placeholders/triet-huy-ur.jpg', hp: 395, atk: 95, def: 28, spd: 15, skillName: 'Song Kiếm Diệt Thế', skillDesc: 'Gây 2.8x sát thương hệ Lửa.', skillEffect: 'damage', energyCost: 5, skillMult: 2.8, evolvedSkillName: 'Song Kiếm Thần Uy', evolvedSkillDesc: 'Gây 3.4x sát thương hệ Lửa.', evolvedSkillEffect: 'damage', evolvedSkillMult: 3.4, evolvedEmoji: '🗡️' },
+  { key: 'bang-ma', name: 'Khoa Bá Vương', quote: 'Tui sao cũng được!', element: 'water', role: 'god', rarity: 'purple', emoji: '👻', gradient: 'from-slate-200 to-cyan-700', art: 'placeholders/khoa.jpg', hp: 380, atk: 70, def: 36, spd: 10, skillName: 'Bão Tuyết', skillDesc: 'Gây 2.55x sát thương và làm choáng 1 lượt.', skillEffect: 'stun', energyCost: 5, skillMult: 2.55, evolvedSkillName: 'Long Băng Vực', evolvedSkillDesc: 'Gây 3.15x sát thương và choáng 1 lượt.', evolvedSkillEffect: 'stun', evolvedSkillMult: 3.15, evolvedEmoji: '🧊' },
+  { key: 'thuy-than', name: 'Phương Thiên Nữ', quote: 'Anh Lũy, nay họp với bà Anna, anh nói gì với bả', element: 'water', role: 'god', rarity: 'orange', emoji: '🧜', gradient: 'from-cyan-300 to-indigo-700', art: 'placeholders/phuong-ur.jpg', hp: 410, atk: 95, def: 30, spd: 14, skillName: 'Đại Hồng Thủy', skillDesc: 'Gây 2.85x sát thương hệ Nước.', skillEffect: 'damage', energyCost: 5, skillMult: 2.85, evolvedSkillName: 'Thủy Thần Nộ', evolvedSkillDesc: 'Gây 3.45x sát thương hệ Nước.', evolvedSkillEffect: 'damage', evolvedSkillMult: 3.45, evolvedEmoji: '🌊' },
+  { key: 'cua-da', name: 'Phương Ngố', quote: 'Ựmmm......ừm.........', element: 'water', role: 'tanker', rarity: 'white', emoji: '🦀', gradient: 'from-sky-300 to-slate-600', art: 'placeholders/phuong.jpg', hp: 350, atk: 36, def: 32, spd: 7, skillName: 'Vỏ Cứng', skillDesc: 'Tạo khiên bằng 90% ATK.', skillEffect: 'shield', energyCost: 2, skillMult: 0.9, evolvedSkillName: 'Vỏ Kim Cương', evolvedSkillDesc: 'Tạo khiên lớn bằng 1.4x ATK.', evolvedSkillEffect: 'shield', evolvedSkillMult: 1.4, evolvedEmoji: '🛡️' },
+  { key: 'ong-vang', name: 'Huy Gà Mờ', quote: 'Hết tháng này em báo cáo!', element: 'lightning', role: 'demon', rarity: 'white', emoji: '🐝', gradient: 'from-yellow-300 to-amber-600', art: 'placeholders/huy.jpg', hp: 220, atk: 50, def: 12, spd: 16, skillName: 'Chích Độc', skillDesc: 'Gây 1.9x sát thương hệ Sét.', skillEffect: 'damage', energyCost: 2, skillMult: 1.9, evolvedSkillName: 'Ong Chúa Vàng', evolvedSkillDesc: 'Gây 2.5x sát thương hệ Sét.', evolvedSkillEffect: 'damage', evolvedSkillMult: 2.5, evolvedEmoji: '👑' },
+  { key: 'ran-luc', name: 'Phương Ngủ Gật', quote: 'Đi lazer hong?', element: 'water', role: 'demon', rarity: 'green', emoji: '🐍', gradient: 'from-emerald-400 to-green-700', art: 'placeholders/phuong-r.jpg', hp: 250, atk: 60, def: 16, spd: 13, skillName: 'Nọc Độc', skillDesc: 'Gây 1.9x sát thương và đốt 2 lượt.', skillEffect: 'burn', energyCost: 3, skillMult: 1.9, evolvedSkillName: 'Xà Vương Lục', evolvedSkillDesc: 'Gây 2.5x sát thương, đốt 3 lượt.', evolvedSkillEffect: 'burn', evolvedSkillMult: 2.5, evolvedEmoji: '🐉' },
+  { key: 'gau-bang', name: 'Triết Lơ Mơ', quote: 'Tào lao, im đi!', element: 'water', role: 'tanker', rarity: 'green', emoji: '🐻‍❄️', gradient: 'from-sky-200 to-cyan-700', art: 'placeholders/triet-r.jpg', hp: 390, atk: 42, def: 34, spd: 7, skillName: 'Vòng Băng', skillDesc: 'Tạo khiên bằng 1.05x ATK.', skillEffect: 'shield', energyCost: 3, skillMult: 1.05, evolvedSkillName: 'Gấu Bắc Cực', evolvedSkillDesc: 'Tạo khiên lớn bằng 1.7x ATK.', evolvedSkillEffect: 'shield', evolvedSkillMult: 1.7, evolvedEmoji: '❄️' },
+  { key: 'hac-trang', name: 'Mi Tiên Tử', quote: 'Ê nha bà!', element: 'water', role: 'healer', rarity: 'blue', emoji: '🦢', gradient: 'from-slate-100 to-sky-400', art: 'placeholders/mi-sr.jpg', hp: 290, atk: 52, def: 20, spd: 14, skillName: 'Lông Vũ Hồi', skillDesc: 'Hồi máu bản thân bằng 2.2x ATK.', skillEffect: 'heal', energyCost: 3, skillMult: 2.2, evolvedSkillName: 'Hạc Tiên', evolvedSkillDesc: 'Hồi máu bản thân bằng 2.9x ATK.', evolvedSkillEffect: 'heal', evolvedSkillMult: 2.9, evolvedEmoji: '🕊️' },
+  { key: 'bo-cap-lua', name: 'Bọ Cạp Lửa', quote: 'Kẹp một cái, cháy cả đời!', element: 'fire', role: 'demon', rarity: 'blue', emoji: '🦂', gradient: 'from-red-500 to-orange-700', art: 'placeholders/kikyo.png', hp: 290, atk: 72, def: 18, spd: 13, skillName: 'Kẹp Lửa', skillDesc: 'Gây 2.2x sát thương, choáng 1 lượt.', skillEffect: 'stun', energyCost: 4, skillMult: 2.2, evolvedSkillName: 'Cạp Quỷ Lửa', evolvedSkillDesc: 'Gây 2.8x sát thương, choáng 1 lượt.', evolvedSkillEffect: 'stun', evolvedSkillMult: 2.8, evolvedEmoji: '🔥' },
+  { key: 'ky-lan-bong-toi', name: 'Trang Nữ Hoàng', quote: 'Thả tim ngón giữa!', element: 'lightning', role: 'god', rarity: 'purple', emoji: '🦄', gradient: 'from-violet-500 to-slate-800', art: 'placeholders/trang-ssr.jpg', hp: 360, atk: 84, def: 26, spd: 14, skillName: 'Sừng Tối', skillDesc: 'Gây 2.4x sát thương hệ Sét.', skillEffect: 'damage', energyCost: 4, skillMult: 2.4, evolvedSkillName: 'Kỳ Lân Diệt Thế', evolvedSkillDesc: 'Gây 3.0x sát thương hệ Sét.', evolvedSkillEffect: 'damage', evolvedSkillMult: 3.0, evolvedEmoji: '🌑' },
+  { key: 'than-ho-loi', name: 'Triết Ma Đế', quote: 'Tào lao, im đi!', element: 'lightning', role: 'god', rarity: 'orange', emoji: '🐯', gradient: 'from-amber-300 to-orange-600', art: 'placeholders/triet-ur.jpg', hp: 410, atk: 94, def: 30, spd: 15, skillName: 'Gầm Sấm', skillDesc: 'Gây 2.7x sát thương, choáng 1 lượt.', skillEffect: 'stun', energyCost: 5, skillMult: 2.7, evolvedSkillName: 'Hổ Thần Sấm', evolvedSkillDesc: 'Gây 3.3x sát thương, choáng 1 lượt.', evolvedSkillEffect: 'stun', evolvedSkillMult: 3.3, evolvedEmoji: '⚡' },
+  { key: 'de-vuong-sam', name: 'Đế Vương Sấm Sét', quote: 'Thiên lôi giáng, vạn vật thần phục!', element: 'lightning', role: 'god', rarity: 'orange', emoji: '👑', gradient: 'from-amber-300 to-orange-600', art: 'placeholders/de-vuong-sam-set.png', hp: 380, atk: 96, def: 28, spd: 16, skillName: 'Thiên Lôi Diệt Thế', skillDesc: 'Gây 2.6x sát thương và làm choáng 1 lượt.', skillEffect: 'stun', energyCost: 5, skillMult: 2.6, evolvedSkillName: 'Đế Lôi Diệt Thế', evolvedSkillDesc: 'Gây 3.2x sát thương và choáng 1 lượt.', evolvedSkillEffect: 'stun', evolvedSkillMult: 3.2, evolvedEmoji: '🌩️' },
 ]
 
 export const STAMP_MAP: Record<string, StampDef> = Object.fromEntries(STAMPS.map((s) => [s.key, s]))
+
+/* ---------- Kho câu nói theo nhân vật (v45) ----------
+ * Thêm câu mới cho 1 người: chỉ cần thêm 1 dòng vào mảng của người đó trong
+ * PERSON_QUOTES. Mọi tem của người đó tự dùng chung kho; mỗi lần tung chiêu
+ * (kể cả kỹ năng thủ lĩnh và chiêu địch) bốc ngẫu nhiên 1 câu trong kho.
+ * Huy Kiếm Khách là Huy Phạm (người riêng), Triết Huy Song Kiếm là nhân vật
+ * riêng — 2 kho này không gộp với kho Huy/Triết. */
+export const PERSON_QUOTES = {
+  phuong: [
+    'Ựmmm......ừm.........',
+    'Đi lazer hong?',
+    'Em nghỉ là mình nên làm đơn giản thoi',
+    'Ban đầu em có thiết kế như vầy đâu',
+    'Anh Lũy, nay họp với bà Anna, anh nói gì với bả',
+  ],
+  triet: ['Tào lao, im đi!'],
+  khoa: ['Tui sao cũng được!'],
+  luy: ['Nay mọi người muốn uống gì?'],
+  huy: ['Hết tháng này em báo cáo!'],
+  'huy-pham': ['Anh Hậu ơi, xcsdf sdfsf werww'],
+  hoa: ['Nhưng mà hồi nảy nó lỗi á!'],
+  mi: ['Ê nha bà!'],
+  trang: ['Thả tim ngón giữa!'],
+  uyen: ['Cho em xin cục nước đá!'],
+  'triet-huy': ['Tối ngày AI AI!'],
+} as const
+export type PersonKey = keyof typeof PERSON_QUOTES
+/** Tem nào thuộc nhân vật nào (tem không có trong bảng này dùng câu `quote` riêng của tem). */
+export const STAMP_PERSON: Record<string, PersonKey> = {
+  'hoa-long': 'phuong', 'phuong-hoang': 'phuong', 'thuy-than': 'phuong', 'cua-da': 'phuong', 'ran-luc': 'phuong',
+  'gau-bang': 'triet', 'than-ho-loi': 'triet',
+  'loi-than': 'khoa', 'bang-ma': 'khoa',
+  'quy-vuc-sau': 'luy',
+  'hoa-ho-ly': 'huy', 'ong-vang': 'huy',
+  'loi-bao': 'huy-pham',
+  'kiem-si-bang': 'hoa',
+  'hac-trang': 'mi',
+  'thuy-long': 'trang', 'ky-lan-bong-toi': 'trang',
+  'thuy-phap-su': 'uyen',
+  'triet-huy-song-kiem': 'triet-huy',
+}
+
+/** Kho câu mặc định cho tem tự tạo, theo hệ (v45: 3 câu mỗi hệ). */
+export const DEFAULT_ELEMENT_QUOTE_POOLS: Record<Element, string[]> = {
+  water: ['Sóng nước, cuốn phăng tất cả!', 'Thủy triều đã tới, đừng đứng đó nữa!', 'Nước lặng thì sâu, sóng này thì đau!'],
+  fire: ['Ngọn lửa này không thể tắt!', 'Cháy lên đi, đừng có nguội giữa chừng!', 'Lửa đã nhóm, giờ tới lượt ngươi!'],
+  lightning: ['Sấm sét, xé toạc bầu trời!', 'Nghe tiếng sấm chưa? Tới rồi đó!', 'Một tia sét thôi, đủ sáng cả sân!'],
+}
+/** Câu nói mặc định cho tem tự tạo / tem cũ chưa có `quote`, theo hệ (v43). */
+export const DEFAULT_ELEMENT_QUOTES: Record<Element, string> = {
+  water: DEFAULT_ELEMENT_QUOTE_POOLS.water[0],
+  fire: DEFAULT_ELEMENT_QUOTE_POOLS.fire[0],
+  lightning: DEFAULT_ELEMENT_QUOTE_POOLS.lightning[0],
+}
+
+/** Kho câu của 1 tem: theo nhân vật nếu có, tem tự tạo theo hệ,
+ *  tem còn lại dùng câu `quote` riêng của tem. */
+export function quotePoolForStamp(def: Pick<StampDef, 'key' | 'element' | 'quote' | 'isCustom'>): string[] {
+  const person = STAMP_PERSON[def.key]
+  if (person) return [...PERSON_QUOTES[person]]
+  if (def.isCustom) return [...DEFAULT_ELEMENT_QUOTE_POOLS[def.element]]
+  return [def.quote?.trim() || DEFAULT_ELEMENT_QUOTES[def.element]]
+}
+/** Bốc ngẫu nhiên 1 câu trong kho (chỉ để hiển thị banner, không vào log/verify). */
+export function randomQuoteFromPool(pool: readonly string[]): string {
+  return pool[Math.floor(Math.random() * pool.length)] ?? ''
+}
+export function randomQuoteForStamp(def: Pick<StampDef, 'key' | 'element' | 'quote' | 'isCustom'>): string {
+  return randomQuoteFromPool(quotePoolForStamp(def))
+}
+
+/** Câu nói đầu kho của 1 tem (dùng khi cần 1 câu cố định, không bốc ngẫu nhiên). */
+export function quoteForStamp(def: Pick<StampDef, 'key' | 'element' | 'quote' | 'isCustom'>): string {
+  return quotePoolForStamp(def)[0]
+}
 
 /* ---------- Tem Nguyên liệu (chỉ để hiến, không ra trận) ---------- */
 export type MaterialElement = 'water' | 'fire' | 'lightning' | 'chaos'
@@ -154,6 +234,10 @@ export interface StageDef {
   id: number; name: string; team: EnemyTeamDef[]; rewardCoins: number; rewardGems: number
   materialReward?: Partial<Record<'water' | 'fire' | 'lightning' | 'chaos', number>>
   boss?: boolean
+  /** Hệ số HP/Công của địch đầu game (v44): giảm dần theo màn để người mới
+   *  thắng nhanh hơn, từ màn 20 trở đi = 1 (giữ nguyên đường cong v38). */
+  enemyHpMult?: number
+  enemyAtkMult?: number
   /** Cường hóa của đội địch (v38: địch cuối game có cường hóa theo chương). */
   enhance?: number
   /** Đội địch đã tiến hóa (v38: boss từ màn 50). */
@@ -355,12 +439,31 @@ const GENERATED_TEAMS: Record<number, EnemyTeamDef[]> = {
   70: [{ key: 'bang-ve', grade: 3 }, { key: 'phuong-hoang', grade: 2 }, { key: 'thuy-long', grade: 2 }, { key: 'bo-cap-lua', grade: 2 }, { key: 'ky-lan-bong-toi', grade: 2 }],
 }
 // GENERATED_TEAMS_END
+/** Hệ số giảm sức mạnh địch đầu game (v44), đo bằng engine thật với đội khởi đầu:
+ *  HP giảm mạnh hơn Công để rút ngắn trận; boss 8/14/19 giảm ít hơn màn thường
+ *  quanh nó để vẫn còn thử thách; nối dần về 1,0 ở màn 20 (không hụt/bậc ngược).
+ *  Màn 9 là sự kiện hằng ngày, giảm ngang màn 10. */
+const EARLY_ENEMY_MULT: Record<number, { hp: number; atk: number }> = {
+  1: { hp: 0.46, atk: 0.65 }, 2: { hp: 0.48, atk: 0.66 }, 3: { hp: 0.50, atk: 0.68 },
+  4: { hp: 0.52, atk: 0.70 }, 5: { hp: 0.54, atk: 0.72 }, 6: { hp: 0.57, atk: 0.74 },
+  7: { hp: 0.60, atk: 0.76 }, 8: { hp: 0.68, atk: 0.81 }, 9: { hp: 0.64, atk: 0.79 },
+  10: { hp: 0.64, atk: 0.79 }, 11: { hp: 0.67, atk: 0.81 }, 12: { hp: 0.70, atk: 0.83 },
+  13: { hp: 0.73, atk: 0.85 }, 14: { hp: 0.80, atk: 0.90 }, 15: { hp: 0.76, atk: 0.87 },
+  16: { hp: 0.80, atk: 0.90 }, 17: { hp: 0.84, atk: 0.92 }, 18: { hp: 0.88, atk: 0.94 },
+  19: { hp: 0.92, atk: 0.97 },
+}
+export function stageEnemyMult(id: number): { hp: number; atk: number } {
+  return EARLY_ENEMY_MULT[id] ?? { hp: 1, atk: 1 }
+}
 function applyStageBalance(stage: StageDef): StageDef {
   const boss = stage.event ? true : BOSS_STAGES.has(stage.id)
+  const mult = stageEnemyMult(stage.id)
   return {
     ...stage,
     team: GENERATED_TEAMS[stage.id] ?? stage.team,
     boss,
+    enemyHpMult: mult.hp,
+    enemyAtkMult: mult.atk,
     enhance: stage.event ? 0 : stageEnhance(stage.id),
     evolved: boss && stage.id >= 50,
     rewardCoins: stageRewardCoins(stage.id, boss, stage.event),
