@@ -136,10 +136,13 @@ export interface GameState {
    *  để người chơi hiện tại cũng thấy quà 1 lần. */
   newbieGiftClaimed: boolean
   /** Đã nhận giftcode đủ bộ tem chưa (v57): mã nhập trong modal tài khoản,
-   *  nhận đủ 24 tem chiến đấu ×3 bản bậc 1 + 4 tem Nguyên liệu ×5. Cờ trong
+   *  nhận đủ 19 tem chiến đấu ×3 bản bậc 1 + 4 tem Nguyên liệu ×5. Cờ trong
    *  save (đồng bộ đám mây theo save) nên mỗi save chỉ nhận 1 lần. Save cũ
    *  thiếu trường này mặc định CHƯA nhận. */
   giftcodeFullClaimed: boolean
+  /** Đã nhận giftcode may mắn chưa (v71): mã TemMayMan2026 tặng ngẫu nhiên
+   *  1 tem N + 1 R + 1 SR + 1 SSR, mỗi save 1 lần. Save cũ mặc định chưa nhận. */
+  giftcodeLuckyClaimed: boolean
   /** Cửa hàng ngọc (v40): ngày (YYYY-MM-DD) của lượt mua đang tính giới hạn/ngày
    *  và số lần đã mua từng món trong ngày đó (id món -> số lần). Sang ngày mới
    *  tự reset khi mua/xem. */
@@ -163,6 +166,9 @@ export interface GameState {
   wins: number
   losses: number
   toast: string
+  /** Số thứ tự toast (v63): tăng mỗi lần phát thông báo mới để UI tự ẩn
+   *  sau 3,5s và hiện lại kể cả khi nội dung trùng toast trước. */
+  toastSeq?: number
 }
 
 /** Nhân vật đang đánh của một bên: tem còn sống đầu tiên trong danh sách. */

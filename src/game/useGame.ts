@@ -6,7 +6,21 @@ import type { BuildingKey, Element, EquipItem, EquipRarity, EquipSlot, GameState
 import { collKey } from './types'
 
 export function useGame() {
-  const [state, setState] = useState<GameState>(() => loadGame() ?? createGame())
+  const [state, setStateRaw] = useState<GameState>(() => loadGame() ?? createGame())
+  /** v63: bọc setState để tự tăng toastSeq khi nội dung toast đổi — UI
+   *  dựa vào đó hiện toast rồi tự ẩn sau 3,5s. Chỗ nào phát toast trùng
+   *  nguyên văn lần trước (mở gói, mua hàng...) tự cộng toastSeq sẵn,
+   *  wrapper thấy đã tăng thì không cộng thêm. */
+  const setState = useCallback((updater: GameState | ((prev: GameState) => GameState)) => {
+    setStateRaw((prev) => {
+      const next = typeof updater === 'function' ? (updater as (p: GameState) => GameState)(prev) : updater
+      if (!next || next === prev) return prev
+      if (next.toast !== prev.toast && (next.toastSeq ?? 0) === (prev.toastSeq ?? 0)) {
+        return { ...next, toastSeq: (prev.toastSeq ?? 0) + 1 }
+      }
+      return next
+    })
+  }, [])
   useEffect(() => { saveGame(state) }, [state])
   /** Bản sao state mới nhất cho các action cần đọc cờ đồng bộ (quà tân thủ). */
   const stateRef = useRef(state)
@@ -32,7 +46,7 @@ export function useGame() {
     setState((prev) => {
       const next = fn(prev)
       if (!next) return prev
-      return toast ? { ...next, toast } : next
+      return toast ? { ...next, toast, toastSeq: (prev.toastSeq ?? 0) + 1 } : next
     })
   }, [])
 
@@ -52,8 +66,10 @@ export function useGame() {
     setState((prev) => ({
       ...norm,
       toast: toast ?? (prev.toast.startsWith('Đã tải dữ liệu từ đám mây')
-        ? 'Chào pháp sư! Đội 5 tem đánh tuần tự, ghép 3 tem bậc 1 để lên bậc 2.'
+        ? 'Chào pháp sư! 👋'
         : prev.toast),
+      // Đồng bộ mây im lặng không phát lại toast cũ; chỉ báo khi có toast mới.
+      toastSeq: toast ? (prev.toastSeq ?? 0) + 1 : (prev.toastSeq ?? 0),
     }))
   }, [])
 
@@ -219,7 +235,7 @@ export function useGame() {
     const prev = stateRef.current
     if (prev.coins < PACK_COST) return []
     const { next, keys, gotRare } = rollPacksInto(prev, 1)
-    setState({ ...next, coins: next.coins - PACK_COST, toast: gotRare ? 'Đã mở 3 tem mới! (Có tem hiếm!)' : 'Đã mở 3 tem mới!' })
+    setState({ ...next, coins: next.coins - PACK_COST, toastSeq: (next.toastSeq ?? 0) + 1, toast: gotRare ? 'Đã mở 3 tem mới! (Có tem hiếm!)' : 'Đã mở 3 tem mới!' })
     return keys
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -320,14 +336,14 @@ export function useGame() {
           chaos: p.materials.chaos + (stage.materialReward?.chaos ?? 0),
         }
         const collection = { ...p.collection }
-        collection[collKey('de-vuong-sam', 1)] = (collection[collKey('de-vuong-sam', 1)] ?? 0) + 1
+        collection[collKey('than-ho-loi', 1)] = (collection[collKey('than-ho-loi', 1)] ?? 0) + 1
         for (const mk of ['ngoc-nuoc', 'ngoc-lua', 'ngoc-set', 'ngoc-hon-mang']) {
           collection[matKey(mk)] = (collection[matKey(mk)] ?? 0) + 1
         }
         return bumpWeekly({
           ...p, coins: p.coins + stage.rewardCoins, gems: p.gems + stage.rewardGems, materials,
           wins: p.wins + 1, collection, eventClearedDate: todayKey(),
-          toast: `Thắng Chinh Phạt Siêu Siêu Hiếm! +${stage.rewardCoins} xu, +${stage.rewardGems} ngọc, 1 tem Đế Vương Sấm Sét + 4 tem Nguyên liệu.`,
+          toast: `Thắng Chinh Phạt Siêu Siêu Hiếm! +${stage.rewardCoins} xu, +${stage.rewardGems} ngọc, 1 tem Triết Trùm Server + 4 tem Nguyên liệu.`,
         }, 'w-win-battles')
       }
       // v38: cày lại màn đã qua chỉ nhận 30% xu, không ngọc/đá (thưởng đầy đủ
@@ -671,31 +687,58 @@ export function useGame() {
     return def
   }, [])
 
-  /** Giftcode đủ bộ tem (v57): nhập mã trong modal tài khoản, nhận đủ 24 tem
-   *  chiến đấu ×3 bản bậc 1 (đủ ghép lên bậc 2) + 4 tem Nguyên liệu ×5.
-   *  Không phân biệt hoa thường, bỏ khoảng trắng thừa. Mỗi save nhận 1 lần
-   *  (cờ giftcodeFullClaimed trong save, đồng bộ đám mây theo save).
-   *  Trả về 'ok' | 'wrong' (mã sai) | 'claimed' (đã nhận rồi) để UI báo. */
-  const redeemGiftcode = useCallback((code: string): 'ok' | 'wrong' | 'claimed' => {
-    if (code.trim().toLowerCase() !== 'haufulltem2026') return 'wrong'
-    if (stateRef.current.giftcodeFullClaimed) return 'claimed'
-    setState((prev) => {
-      if (prev.giftcodeFullClaimed) return prev
-      const collection = { ...prev.collection }
-      for (const def of STAMPS) {
-        const k = collKey(def.key, 1)
-        collection[k] = (collection[k] ?? 0) + 3
-      }
-      for (const mat of MATERIAL_STAMPS) {
-        const k = matKey(mat.key)
-        collection[k] = (collection[k] ?? 0) + 5
-      }
-      return {
-        ...prev, giftcodeFullClaimed: true, collection,
-        toast: `Đã nhận giftcode: đủ ${STAMPS.length} tem chiến đấu ×3 bản + ${MATERIAL_STAMPS.length} tem Nguyên liệu ×5!`,
-      }
-    })
-    return 'ok'
+  /** Giftcode (v57 + v71): nhập mã trong modal tài khoản, không phân biệt
+   *  hoa thường, bỏ khoảng trắng thừa. Mỗi mã mỗi save nhận 1 lần (cờ riêng
+   *  trong save, đồng bộ đám mây theo save):
+   *  - HauFullTem2026: đủ 19 tem chiến đấu ×3 bản bậc 1 + 4 tem Nguyên liệu ×5.
+   *  - TemMayMan2026 (v71): ngẫu nhiên đều trong bậc 1 tem N + 1 R + 1 SR
+   *    + 1 SSR, mỗi tem 1 bản bậc 1.
+   *  Trả { status, message } để UI hiện đúng phần thưởng đã nhận. */
+  const redeemGiftcode = useCallback((code: string): { status: 'ok' | 'wrong' | 'claimed'; message: string } => {
+    const normalized = code.trim().toLowerCase()
+    if (normalized === 'haufulltem2026') {
+      if (stateRef.current.giftcodeFullClaimed) return { status: 'claimed', message: 'Mã này đã nhận rồi — mỗi save chỉ nhận 1 lần thôi.' }
+      setState((prev) => {
+        if (prev.giftcodeFullClaimed) return prev
+        const collection = { ...prev.collection }
+        for (const def of STAMPS) {
+          const k = collKey(def.key, 1)
+          collection[k] = (collection[k] ?? 0) + 3
+        }
+        for (const mat of MATERIAL_STAMPS) {
+          const k = matKey(mat.key)
+          collection[k] = (collection[k] ?? 0) + 5
+        }
+        return {
+          ...prev, giftcodeFullClaimed: true, collection,
+          toast: `Đã nhận giftcode: đủ ${STAMPS.length} tem chiến đấu ×3 bản + ${MATERIAL_STAMPS.length} tem Nguyên liệu ×5!`,
+        }
+      })
+      return { status: 'ok', message: `🎉 Đã nhận đủ bộ tem: ${STAMPS.length} tem chiến đấu ×3 bản bậc 1 + ${MATERIAL_STAMPS.length} tem Nguyên liệu ×5. Vào Bộ tem xem nhé!` }
+    }
+    if (normalized === 'temmayman2026') {
+      if (stateRef.current.giftcodeLuckyClaimed) return { status: 'claimed', message: 'Mã này đã nhận rồi — mỗi save chỉ nhận 1 lần thôi.' }
+      // Bốc ngẫu nhiên đều trong từng bậc: N (white), R (green), SR (blue), SSR (purple).
+      const rewards = (['white', 'green', 'blue', 'purple'] as Rarity[]).map((rarity) => {
+        const pool = STAMPS.filter((s) => s.rarity === rarity)
+        return pool[Math.floor(Math.random() * pool.length)]
+      })
+      const list = rewards.map((def) => `${def.name} (${RANK_LABEL[def.rarity]})`).join(', ')
+      setState((prev) => {
+        if (prev.giftcodeLuckyClaimed) return prev
+        const collection = { ...prev.collection }
+        for (const def of rewards) {
+          const k = collKey(def.key, 1)
+          collection[k] = (collection[k] ?? 0) + 1
+        }
+        return {
+          ...prev, giftcodeLuckyClaimed: true, collection,
+          toast: `Đã nhận giftcode may mắn: ${list}!`,
+        }
+      })
+      return { status: 'ok', message: `🎉 Đã nhận 4 thẻ may mắn: ${list}. Vào Bộ tem xem nhé!` }
+    }
+    return { status: 'wrong', message: 'Mã không đúng, kiểm tra lại nhé.' }
   }, [])
 
   /* ---------- Kinh tế v40: cửa hàng ngọc / điểm danh / quét nhanh / tốc độ ---------- */
@@ -739,7 +782,7 @@ export function useGame() {
     } else {
       return null
     }
-    setState(next)
+    setState({ ...next, toastSeq: (next.toastSeq ?? 0) + 1 })
     return keys
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -782,7 +825,7 @@ export function useGame() {
       next = { ...next, collection: { ...next.collection, [k]: (next.collection[k] ?? 0) + 1 } }
     }
     next = { ...next, toast: `Điểm danh ngày ${dayIndex + 1}: nhận ${reward.label}!` }
-    setState(next)
+    setState({ ...next, toastSeq: (next.toastSeq ?? 0) + 1 })
     return { dayIndex, packKeys, stamp }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -806,6 +849,7 @@ export function useGame() {
       sweepDate: today,
       sweepUsed: (prev.sweepDate === today ? prev.sweepUsed : 0) + n,
       toast: `Quét nhanh màn ${stageId} x${n}: +${coins} xu.`,
+      toastSeq: (prev.toastSeq ?? 0) + 1,
     })
     return coins
   }, [])

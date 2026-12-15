@@ -144,14 +144,20 @@ export async function getDirectMatch(matchId: string): Promise<{ match: LiveMatc
   return { match: parseMatchRow(data) }
 }
 
-/** Presence bạn bè: kênh chung, mỗi người track 1 lần; trả về tập id đang online. */
-export function openFriendsPresence(userId: string, displayName: string, onOnline: (ids: Set<string>) => void) {
+/**
+ * Presence toàn game (v73): kênh chung 'friends-online', mỗi người đăng nhập
+ * track 1 lần theo user id; trả về tập id đang online. Khách (userId null)
+ * chỉ lắng nghe để xem chấm xanh của người khác, không tự phát presence.
+ * Rời game/tắt tab thì kênh đóng, chấm tự mất ở máy người khác.
+ */
+export function openFriendsPresence(userId: string | null, displayName: string, onOnline: (ids: Set<string>) => void) {
   if (!supabase) return () => {}
   const sb = supabase
-  const channel = sb.channel('friends-online', { config: { presence: { key: userId } } })
+  const key = userId ?? `guest-${Math.random().toString(36).slice(2)}`
+  const channel = sb.channel('friends-online', { config: { presence: { key } } })
   const emit = () => {
     const state = channel.presenceState() as Record<string, unknown[]>
-    onOnline(new Set(Object.keys(state)))
+    onOnline(new Set(Object.keys(state).filter((id) => !id.startsWith('guest-'))))
   }
   channel
     .on('presence', { event: 'sync' }, emit)
@@ -159,7 +165,7 @@ export function openFriendsPresence(userId: string, displayName: string, onOnlin
     .on('presence', { event: 'leave' }, emit)
     .subscribe(async (status) => {
       if (status === 'SUBSCRIBED') {
-        await channel.track({ display_name: displayName })
+        if (userId) await channel.track({ display_name: displayName })
         emit()
       }
     })

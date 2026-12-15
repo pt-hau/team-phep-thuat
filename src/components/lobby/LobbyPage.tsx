@@ -48,7 +48,7 @@ export function LobbyPage({ state, onGo, onReset, loggedIn, loginClaimable, onOp
 
       {/* Cột chính: tiêu đề + 3 card lớn — cuộn riêng trong cột (v55),
           menu trái đứng yên. */}
-      <div data-testid="lobby-content" className="lobby-content scroll-thin flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto pr-1">
+      <div data-testid="lobby-content" className="lobby-content scroll-thin flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-1.5 py-1">
         <div className="flex shrink-0 items-center gap-2">
           <h2 className="wizard-title nft-glitch min-w-0 flex-1 truncate text-lg font-black text-amber-200 sm:text-2xl">Sảnh Chờ Phù Thủy</h2>
           {loggedIn ? (

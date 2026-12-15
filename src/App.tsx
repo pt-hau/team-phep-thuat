@@ -11,7 +11,7 @@ import { isMusicEnabled, isQuoteFxEnabled, isVoiceEnabled, playAttack, playClick
 import type { BattleUnit, Grade, StampDef } from './game/types'
 import { activeUnit, collKey } from './game/types'
 import { useGame } from './game/useGame'
-import { acceptDirectMatch, cancelDirectMatch, getDirectMatch, openInviteChannel, sendInvite } from './lib/friends'
+import { acceptDirectMatch, cancelDirectMatch, getDirectMatch, openFriendsPresence, openInviteChannel, sendInvite } from './lib/friends'
 import type { InviteMsg } from './lib/friends'
 import { buildTeamSnapshot, findLiveMatch, leaveLiveQueue } from './lib/live'
 import type { LiveMatchRow, LiveTag } from './lib/live'
@@ -49,6 +49,16 @@ export default function App() {
   const g = useGame()
   const { state } = g
   const [page, setPage] = useState<Page>('lobby')
+  // v63: toast tự ẩn — hiện 3,5s rồi mờ dần + thu gọn, không nằm mãi dưới
+  // header che nội dung. Toast mới (toastSeq tăng, kể cả trùng nội dung)
+  // hiện lại và reset đồng hồ.
+  const [toastPhase, setToastPhase] = useState<'show' | 'fade' | 'hide'>('show')
+  useEffect(() => {
+    setToastPhase('show')
+    const t1 = setTimeout(() => setToastPhase('fade'), 3500)
+    const t2 = setTimeout(() => setToastPhase('hide'), 3850)
+    return () => { clearTimeout(t1); clearTimeout(t2) }
+  }, [state.toastSeq, state.toast])
   const [upgradeSub, setUpgradeSub] = useState<'merge' | 'enhance' | 'equip'>('enhance')
   /** Modal chi tiết tem (v20): bấm vào thẻ bất kỳ để mở, bấm nền/x để đóng. */
   const [detailStamp, setDetailStamp] = useState<{ def: StampDef; grade: Grade } | null>(null)
@@ -56,7 +66,7 @@ export default function App() {
   const [showProfile, setShowProfile] = useState(false)
   const [showAccount, setShowAccount] = useState(false)
   // v49: công tắc giọng đọc câu nói + nhạc nền (lưu localStorage theo máy).
-  // v50: công tắc hiệu ứng câu nói (banner 3s + giọng đọc khi tung chiêu).
+  // v50: công tắc hiệu ứng câu nói (banner 1,5s + giọng đọc khi tung chiêu).
   const [voiceOn, setVoiceOn] = useState(isVoiceEnabled)
   const [musicOn, setMusicOn] = useState(isMusicEnabled)
   const [quoteFxOn, setQuoteFxOn] = useState(isQuoteFxEnabled)
@@ -100,6 +110,8 @@ export default function App() {
   const [opponents, setOpponents] = useState<OpponentProfile[]>([])
   const [leaderboard, setLeaderboard] = useState<LeaderboardRow[]>([])
   const [recentBattles, setRecentBattles] = useState<BattleRow[]>([])
+  // v73: tập user id đang online (presence toàn game) cho chấm xanh cạnh avatar.
+  const [onlineIds, setOnlineIds] = useState<Set<string>>(new Set())
   const lastUploadedRef = useRef('')
   const lastOnlineOppRef = useRef<OpponentProfile | null>(null)
   const stateRef = useRef(state)
@@ -386,6 +398,13 @@ export default function App() {
    * Khách không thấy nút lẫn modal. */
   const [loginOpen, setLoginOpen] = useState(false)
   const loginAutoOpenedRef = useRef(false)
+  // v73: presence toàn game — đăng nhập thì tự phát, khách chỉ lắng nghe
+  // để xem chấm xanh của người khác. Rời game/tắt tab kênh đóng, chấm mất.
+  useEffect(() => {
+    if (!ONLINE_ENABLED || !entered) { setOnlineIds(new Set()); return }
+    return openFriendsPresence(onlineUser?.id ?? null, onlineName || onlineUser?.email || '', setOnlineIds)
+  }, [entered, onlineUser, onlineName])
+
   const loginClaimable = !!onlineUser && !loginRewardState(state.loginClaimedInCycle, state.loginLastClaimDate, todayKey()).claimedToday
   useEffect(() => {
     if (!entered || !onlineUser || !loginClaimable || loginAutoOpenedRef.current) return
@@ -793,9 +812,14 @@ export default function App() {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,#7c3aed55_0%,transparent_55%)]" style={{ zIndex: -15 }} />
       {!battle && !liveSession && PAGE_BG[page] ? <div className="scene-bg" style={{ backgroundImage: `url(${PAGE_BG[page]})`, zIndex: -15 }} /> : null}
 
-      <AppHeader state={state} onlineUser={onlineUser} onlineName={onlineName} onHome={() => { playClick(); setPage('lobby'); setBattle(null) }} onOpenPack={() => { const got = g.openPack(); setPackResult(got) }} onToggleMute={() => g.toggleMute()} onOpenAccount={() => { setSyncNote(''); setShowAccount(true) }} />
+      <AppHeader state={state} onlineUser={onlineUser} onlineName={onlineName} onHome={() => { playClick(); setPage('lobby'); setBattle(null) }} onToggleMute={() => g.toggleMute()} onOpenAccount={() => { setSyncNote(''); setShowAccount(true) }} />
 
-      {!battle && !liveSession ? <p className="pointer-events-none relative z-[54] mx-3 mt-2 rounded-full bg-slate-900/70 px-4 py-1.5 text-center text-sm text-white/90 ring-1 ring-amber-300/30">{state.toast}</p> : null}
+      {!battle && !liveSession && toastPhase !== 'hide' ? (
+        <p data-testid="toast" className="pointer-events-none relative z-[54] mx-3 overflow-hidden rounded-full bg-slate-900/70 px-4 text-center text-sm text-white/90 ring-1 ring-amber-300/30 transition-all duration-300"
+          style={toastPhase === 'fade'
+            ? { opacity: 0, maxHeight: 0, marginTop: 0, paddingTop: 0, paddingBottom: 0 }
+            : { opacity: 1, maxHeight: 80, marginTop: 8, paddingTop: 6, paddingBottom: 6 }}>{state.toast}</p>
+      ) : null}
 
       <Suspense fallback={<div className="p-4 text-center text-sm font-bold text-white/60">Đang tải trang…</div>}>
       <main ref={setMainRef} className={`app-main scroll-thin relative z-40 flex min-w-0 flex-1 flex-col overflow-x-hidden px-2 pt-2 ${battle || liveSession ? 'overflow-hidden pb-3' : 'overflow-y-auto pb-3'}`}>
@@ -813,20 +837,20 @@ export default function App() {
           <LobbyPage state={state} onGo={(p) => setPage(p)} onReset={() => g.resetGame()}
             loggedIn={!!onlineUser} loginClaimable={loginClaimable} onOpenLogin={() => setLoginOpen(true)} />
         ) : page === 'collection' ? (
-          <CollectionPage state={state} allStamps={allStamps} elementFilter={elementFilter} onFilterChange={setElementFilter} onDetail={(def, grade) => setDetailStamp({ def, grade })} />
+          <CollectionPage state={state} allStamps={allStamps} elementFilter={elementFilter} onFilterChange={setElementFilter} onDetail={(def, grade) => setDetailStamp({ def, grade })} onOpenPack={() => { const got = g.openPack(); if (got.length) setPackResult(got) }} />
         ) : page === 'team' ? (
           <TeamPage state={state} g={g} defsMap={defsMap} ownedGroups={ownedGroups} onDetail={(key, grade) => setDetailStamp({ def: defsMap[key], grade })} />
         ) : page === 'upgrade' ? (
           <UpgradePage state={state} g={g} defsMap={defsMap} ownedGroups={ownedGroups} upgradeSub={upgradeSub} onSubChange={setUpgradeSub} onDetail={(def, grade) => setDetailStamp({ def, grade })} />
         ) : page === 'friends' ? (
-          <FriendsSection state={state} onlineUser={onlineUser} onlineName={onlineName}
+          <FriendsSection state={state} onlineUser={onlineUser} onlineName={onlineName} onlineIds={onlineIds}
             inviteWaiting={inviteWaiting}
             onInviteSent={(matchId, friendName) => setInviteWaiting({ matchId, friendName })}
             onInviteCancel={async () => { if (inviteWaiting) await cancelDirectMatch(inviteWaiting.matchId); setInviteWaiting(null) }} />
         ) : page === 'camp' ? (
           <CampSection state={state} g={g} nowTick={nowTick} />
         ) : page === 'arena' ? (
-          <ArenaSection state={state} g={g} defsMap={defsMap} teamSlotsOwned={teamSlotsOwned} onStartArena={startArenaBattle} onDetail={(key, grade) => setDetailStamp({ def: defsMap[key], grade })} live={{ queueing: liveQueueing, teamReady: teamSlotsOwned.length === 5, onFindMatch: () => setLiveQueueing(true), onCancelQueue: cancelLiveQueue }} online={{ enabled: ONLINE_ENABLED, user: onlineUser, displayName: onlineName, opponents, leaderboard, recentBattles, onRefresh: () => onlineUser && refreshOnlineLists(onlineUser.id, state.honour), onStartOnline: startOnlineArenaBattle }} onOpenAccount={() => { setSyncNote(''); setShowAccount(true) }} />
+          <ArenaSection state={state} g={g} defsMap={defsMap} teamSlotsOwned={teamSlotsOwned} onStartArena={startArenaBattle} onDetail={(key, grade) => setDetailStamp({ def: defsMap[key], grade })} live={{ queueing: liveQueueing, teamReady: teamSlotsOwned.length === 5, onFindMatch: () => setLiveQueueing(true), onCancelQueue: cancelLiveQueue }} online={{ enabled: ONLINE_ENABLED, user: onlineUser, displayName: onlineName, opponents, leaderboard, recentBattles, onlineIds, onRefresh: () => onlineUser && refreshOnlineLists(onlineUser.id, state.honour), onStartOnline: startOnlineArenaBattle }} onOpenAccount={() => { setSyncNote(''); setShowAccount(true) }} />
         ) : page === 'maker' ? (
           <MakerSection state={state} g={g} onDetail={(def, grade) => setDetailStamp({ def, grade })} />
         ) : page === 'shop' ? (
@@ -858,12 +882,12 @@ export default function App() {
         onToggleVoice={() => { const next = !voiceOn; setVoiceOn(next); setVoiceEnabled(next) }}
         onToggleMusic={() => { const next = !musicOn; setMusicOn(next); setMusicEnabled(next) }}
         onToggleQuoteFx={toggleQuoteFx}
-        giftcodeClaimed={state.giftcodeFullClaimed} onRedeemGiftcode={g.redeemGiftcode}
+        giftcodeClaimed={state.giftcodeFullClaimed} giftcodeLuckyClaimed={state.giftcodeLuckyClaimed} onRedeemGiftcode={g.redeemGiftcode}
         onLoginDone={(u, n) => { handleOnlineLogin(u, n); setShowAccount(false) }}
         onLogout={() => { void exitToGate(); setShowAccount(false) }}
         onUpload={handleCloudUpload} onDownload={handleCloudDownload} onClose={() => { setSyncNote(''); setShowAccount(false) }} /> : null}
 
-{incomingInvite ? <InviteModal invite={incomingInvite} teamCount={state.team.filter(Boolean).length} onAccept={() => void acceptIncomingInvite()} onDecline={() => void declineIncomingInvite()} /> : null}
+{incomingInvite ? <InviteModal invite={incomingInvite} inviterOnline={onlineIds.has(incomingInvite.from_id)} teamCount={state.team.filter(Boolean).length} onAccept={() => void acceptIncomingInvite()} onDecline={() => void declineIncomingInvite()} /> : null}
 {giftOpen ? <NewbieGiftModal onClaim={() => g.claimNewbieGift()} onClose={() => setGiftOpen(false)} /> : null}
 {loginOpen && onlineUser ? <LoginRewardsModal state={state} onClaim={() => g.claimLoginReward()} onClose={() => setLoginOpen(false)} /> : null}
       </Suspense>

@@ -81,7 +81,6 @@ export const DEFAULT_BATTLE_FX: BattleFx = { sigil: 'rune', full: 'glow' }
  *  cho các tem VIP để user thấy mẫu. Tem không có trong map dùng mặc định.
  *  Muốn custom 1 tem: thêm 1 dòng ở đây, ví dụ 'hoa-long': { sigil: 'ember', full: 'flare' }. */
 export const VIP_BATTLE_FX: Record<string, Partial<BattleFx>> = {
-  'de-vuong-sam': { sigil: 'storm', full: 'stormburst' }, // UR · Sét: vòng sét nhanh + bão sét khi full
   'thuy-than': { sigil: 'frost', full: 'crown' }, // UR · Nước: vòng băng chậm + vương miện khi full
   'than-ho-loi': { sigil: 'storm', full: 'flare' }, // UR · Sét: vòng sét nhanh + flare vàng mạnh khi full
   'bang-ma': { sigil: 'frost', full: 'phoenix' }, // SSR · Băng: vòng băng chậm + lửa phượng khi full

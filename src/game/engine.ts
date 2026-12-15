@@ -53,10 +53,10 @@ export function createGame(): GameState {
   // Tem khởi đầu: đủ 3 tem trắng bậc 1 để ghép thử ngay, cộng vài tem xanh lá.
   add('cua-da', 1, 3)
   add('ong-vang', 1, 3)
-  add('loi-tinh-linh', 1, 3)
   add('thuy-phap-su', 1, 1)
-  add('hoa-ky-si', 1, 1)
-  add('loi-lang', 1, 1)
+  add('hoa-ho-ly', 1, 1)
+  add('gau-bang', 1, 1)
+  add('ran-luc', 1, 1)
   // Tem nguyên liệu khởi đầu để thử hiến ngay: 2 mỗi hệ + 1 Hỗn Mang.
   collection['mat|ngoc-nuoc'] = 2
   collection['mat|ngoc-lua'] = 2
@@ -73,6 +73,7 @@ export function createGame(): GameState {
     arenaCoinsClaimed: [],
     newbieGiftClaimed: false,
     giftcodeFullClaimed: false,
+    giftcodeLuckyClaimed: false,
     shopDate: null,
     shopBought: {},
     loginClaimedInCycle: 0,
@@ -100,18 +101,18 @@ export function createGame(): GameState {
     team: [
       { key: 'cua-da', grade: 1 },
       { key: 'ong-vang', grade: 1 },
-      { key: 'loi-tinh-linh', grade: 1 },
+      { key: 'hoa-ho-ly', grade: 1 },
       { key: 'thuy-phap-su', grade: 1 },
-      { key: 'hoa-ky-si', grade: 1 },
+      { key: 'gau-bang', grade: 1 },
     ],
     // v41: 3 đội lưu sẵn — đội khởi đầu là Đội 1, Đội 2/3 trống chờ xếp.
     teams: [
       [
         { key: 'cua-da', grade: 1 },
         { key: 'ong-vang', grade: 1 },
-        { key: 'loi-tinh-linh', grade: 1 },
+        { key: 'hoa-ho-ly', grade: 1 },
         { key: 'thuy-phap-su', grade: 1 },
-        { key: 'hoa-ky-si', grade: 1 },
+        { key: 'gau-bang', grade: 1 },
       ],
       [null, null, null, null, null],
       [null, null, null, null, null],
@@ -128,7 +129,8 @@ export function createGame(): GameState {
     clearedStage: 0,
     wins: 0,
     losses: 0,
-    toast: 'Chào pháp sư! Đội 5 tem đánh tuần tự, ghép 3 tem bậc 1 để lên bậc 2.',
+    toast: 'Chào pháp sư! 👋',
+    toastSeq: 0,
   }
 }
 
@@ -151,7 +153,7 @@ function migrateCustomStamps(customs: import('./types').StampDef[]): import('./t
 }
 
 /**
- * v52: roster rút còn 24 tem chiến đấu — gỡ khỏi save cũ mọi tem không còn
+ * v52 + v59: roster rút còn 19 tem người — gỡ khỏi save cũ mọi tem không còn
  * trong danh sách (bộ tem, 3 đội lưu sẵn, đội thủ, thủ lĩnh, trang bị đang
  * gắn, cường hóa/tiến hóa). Chỗ trống do gỡ tem trong đội/đội thủ được bù
  * bằng tem mạnh nhất còn sở hữu (ưu tiên tem chưa có trong đội đó); thủ lĩnh
@@ -232,8 +234,9 @@ function migrateV8(state: GameState): GameState {
     // v48: toast đám mây của bản cũ bị lưu vào save và hiện hoài mỗi lần mở
     // game — nạp save thì thay bằng lời chào, không đổi tiến trình/save format.
     toast: state.toast?.startsWith('Đã tải dữ liệu từ đám mây')
-      ? 'Chào pháp sư! Đội 5 tem đánh tuần tự, ghép 3 tem bậc 1 để lên bậc 2.'
+      ? 'Chào pháp sư! 👋'
       : state.toast,
+    toastSeq: state.toastSeq ?? 0,
     version: 8,
     customStamps: migrateCustomStamps(state.customStamps),
     unlockedStage: state.unlockedStage === 9 ? 10 : state.unlockedStage,
@@ -319,6 +322,8 @@ export function normalizeSave(raw: unknown): GameState | null {
         newbieGiftClaimed: old.newbieGiftClaimed ?? false,
         // v57: save cũ chưa có cờ giftcode đủ bộ tem → mặc định chưa nhận.
         giftcodeFullClaimed: old.giftcodeFullClaimed ?? false,
+        // v71: save cũ chưa có cờ giftcode may mắn → mặc định chưa nhận.
+        giftcodeLuckyClaimed: old.giftcodeLuckyClaimed ?? false,
         // v40: cửa hàng ngọc / điểm danh 7 ngày / quét nhanh / tốc độ trận —
         // save cũ thiếu trường thì bù mặc định (chưa mua, chưa điểm danh,
         // chưa quét, tốc độ 1x), không mất tiến trình.
@@ -334,7 +339,7 @@ export function normalizeSave(raw: unknown): GameState | null {
     }
     // Save v4 -> v6: giữ nguyên, thêm tem nguyên liệu khởi đầu + ngày sự kiện + mặc định v6.
     if (p.version === 4 && Array.isArray(p.team)) {
-      return migrateV8({ ...(p as unknown as GameState), version: 8, collection: { ...fresh.collection, ...p.collection }, eventClearedDate: null, camp: fresh.camp, honour: 0, honourRewards: [], defenseTeam: fresh.defenseTeam, dailyChestDate: null, pity: 0, packsOpened: 0, customStamps: [], muted: false, weeklyId: fresh.weeklyId, weeklyProgress: {}, weeklyClaimed: [], achievementClaimed: [], arenaCoinsDate: null, arenaCoinsClaimed: [], newbieGiftClaimed: false, giftcodeFullClaimed: false, shopDate: null, shopBought: {}, loginClaimedInCycle: 0, loginLastClaimDate: null, sweepDate: null, sweepUsed: 0, battleSpeed: 1, teams: [], teamNames: [], activeTeam: 0, equipment: [], equipped: {} })
+      return migrateV8({ ...(p as unknown as GameState), version: 8, collection: { ...fresh.collection, ...p.collection }, eventClearedDate: null, camp: fresh.camp, honour: 0, honourRewards: [], defenseTeam: fresh.defenseTeam, dailyChestDate: null, pity: 0, packsOpened: 0, customStamps: [], muted: false, weeklyId: fresh.weeklyId, weeklyProgress: {}, weeklyClaimed: [], achievementClaimed: [], arenaCoinsDate: null, arenaCoinsClaimed: [], newbieGiftClaimed: false, giftcodeFullClaimed: false, giftcodeLuckyClaimed: false, shopDate: null, shopBought: {}, loginClaimedInCycle: 0, loginLastClaimDate: null, sweepDate: null, sweepUsed: 0, battleSpeed: 1, teams: [], teamNames: [], activeTeam: 0, equipment: [], equipped: {} })
     }
     // Save v3 (đội 5 tem) -> v5: giữ nguyên, thêm mặc định cường hóa/tiến hóa/thủ lĩnh/đá + tem nguyên liệu.
     if (p.version === 3 && Array.isArray(p.team)) {

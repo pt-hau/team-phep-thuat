@@ -1,12 +1,13 @@
 import type { InviteMsg } from '../../lib/friends'
+import { PlayerAvatar } from '../PlayerAvatar'
 
-export function InviteModal({ invite, teamCount, onAccept, onDecline }: {
-  invite: InviteMsg; teamCount: number; onAccept: () => void; onDecline: () => void
+export function InviteModal({ invite, inviterOnline, teamCount, onAccept, onDecline }: {
+  invite: InviteMsg; inviterOnline?: boolean; teamCount: number; onAccept: () => void; onDecline: () => void
 }) {
   return (
       <div data-testid="incoming-invite" className="modal-shell absolute inset-0 z-[58] flex items-center justify-center bg-black/70 p-4">
         <div className="modal-card-scroll scroll-thin modal-pop nft-panel nft-panel-roomy w-full max-w-sm text-center">
-          <p className="text-5xl">⚔️</p>
+          <div className="flex justify-center"><PlayerAvatar name={invite.from_name} seed={invite.from_id} online={inviterOnline} size={56} /></div>
           <h2 className="wizard-title mt-2 text-xl font-black text-amber-200">Lời mời đấu trực tiếp</h2>
           <p className="mt-1 text-sm text-white/80"><b>{invite.from_name}</b> mời bạn đấu 1 trận 5v5 trực tiếp!</p>
           <p className="mt-1 text-xs text-white/60">Mỗi lượt 30 giây · thắng +10, thua +2 danh vọng.</p>

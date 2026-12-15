@@ -20,10 +20,10 @@
 .bfx-hp-fill { height: 100%; border-radius: 9999px; background: linear-gradient(180deg, #fb7185, #e11d48 55%, #9f1239); }
 
 /* ---------- VÒNG NĂNG LƯỢNG VÀNG QUANH CARD ----------
-   Vòng = padding 5px của wrapper, nền conic-gradient: phần vàng = góc
+   Vòng = padding 2px của wrapper (v70: mỏng lại từ 5px), nền conic-gradient: phần vàng = góc
    --bfx-a (tỉ lệ năng lượng), phần còn lại là rãnh mờ để vẫn thấy vòng
    khi chưa có năng lượng. Góc 0° = đỉnh thẻ, quét theo chiều kim đồng hồ. */
-.bfx-ring { padding: 5px; border-radius: 21px; background: conic-gradient(#fbbf24 0deg var(--bfx-a, 0deg), rgba(255, 255, 255, .12) var(--bfx-a, 0deg) 360deg); box-shadow: 0 0 0 1px rgba(0, 0, 0, .4); transition: --bfx-a .6s ease; }
+.bfx-ring { padding: 2px; border-radius: 12px; background: conic-gradient(#fbbf24 0deg var(--bfx-a, 0deg), rgba(255, 255, 255, .12) var(--bfx-a, 0deg) 360deg); box-shadow: 0 0 0 1px rgba(0, 0, 0, .4); transition: --bfx-a .6s ease; }
 .bfx-ring .nft-portrait { box-shadow: 0 0 0 2px rgba(5, 3, 12, .95), 0 0 18px rgba(0, 0, 0, .6) !important; }
 
 /* ---------- HIỆU ỨNG FULL NĂNG LƯỢNG (class bfx-full-* trên .bfx-ring) ---------- */

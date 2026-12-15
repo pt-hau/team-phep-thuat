@@ -59,7 +59,7 @@ export function MapPage({ state, teamSlotsOwned, mapChapter, onChapterChange, ev
           return (
             <div key={stage.id} className={`nft-inner min-w-0 ring-1 ${isEvent ? 'ring-amber-300/60' : 'ring-white/10'}`}>
               <p className="font-black">{stage.icon} {stage.name} {cleared ? '✅' : locked ? '🔒' : ''}</p>
-              {isEvent ? <p className="mt-1 text-xs font-bold text-amber-300">Sự kiện 1 lần/ngày · Thắng nhận 1 tem Đế Vương Sấm Sét + 4 tem Nguyên liệu{eventLocked ? ' · 🔒 Qua màn 7 để mở' : eventClearedToday ? ' · Đã nhận hôm nay, mai quay lại!' : ''}</p> : null}
+              {isEvent ? <p className="mt-1 text-xs font-bold text-amber-300">Sự kiện 1 lần/ngày · Thắng nhận 1 tem Triết Trùm Server + 4 tem Nguyên liệu{eventLocked ? ' · 🔒 Qua màn 7 để mở' : eventClearedToday ? ' · Đã nhận hôm nay, mai quay lại!' : ''}</p> : null}
               {honourLocked ? <p className="mt-1 text-xs font-bold text-amber-300">🔒 Cần {HONOUR_TO_UNLOCK_STAGE8} danh vọng đấu trường (đang có {state.honour})</p> : null}
               <div className="my-2 flex gap-1.5">
                 {stage.team.map((t, i) => {

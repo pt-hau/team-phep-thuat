@@ -565,10 +565,11 @@
 }
 
 /* Banner câu nói v43: giữ thanh xéo + màu hệ đã duyệt, chữ lớn là câu
-   nói độc quyền của nhân vật, tên tem + tên chiêu nhỏ bên dưới. Banner
-   chạy 3 giây ở 1x (v50) rồi mới tới hiệu ứng MOBA; x2 chia đôi qua
-   --fx-time. Animation phải dài đúng bằng giai đoạn banner, nếu ngắn
-   hơn thì thanh chữ trượt đi mất trước khi đọc kịp.
+   nói độc quyền của nhân vật, tên tem + tên chiêu nhỏ bên dưới. v70:
+   banner 1,5 giây ở 1x, giọng đọc bật thì 3 giây — thời lượng động qua
+   --banner-dur do NftFx đặt (đã chia theo tốc độ trận). Animation phải
+   dài đúng bằng giai đoạn banner, nếu ngắn hơn thì thanh chữ trượt đi
+   mất trước khi đọc kịp.
    Lớp tối nhẹ để vẫn thấy sân phía dưới. */
 .nft-root .nft-cutin-dim {
   background:
@@ -576,8 +577,8 @@
     linear-gradient(100deg, transparent, color-mix(in srgb, var(--c) 16%, transparent), transparent);
 }
 .nft-root .nft-cutin-dim,
-.nft-root .nft-cutin-ghost { animation-duration: calc(3s * var(--fx-time, 1)); }
-.nft-root .nft-cutin-band { animation-duration: calc(3s * var(--fx-time, 1)); }
+.nft-root .nft-cutin-ghost { animation-duration: var(--banner-dur, 1.5s); }
+.nft-root .nft-cutin-band { animation-duration: var(--banner-dur, 1.5s); }
 .nft-root .nft-cutin-text { min-width: 0; max-width: min(78vw, 760px); text-align: center; }
 .nft-root .nft-cutin-quote {
   font-family: var(--nft-font); font-style: italic; font-weight: 800;
@@ -610,4 +611,25 @@
   .nft-root .moba-fx *,
   .nft-root .moba-fx *::before,
   .nft-root .moba-fx *::after { animation-duration: calc(.18s * var(--fx-time)) !important; animation-delay: 0s !important; }
+}
+
+/* v75 — spritesheet VFX phủ tại mục tiêu (CodeManu/ansimuz, xem CREDITS.md).
+   Dải ngang chạy bằng steps() qua background-position; --fx-time đã gồm
+   hệ số x2 nên tốc độ trận nhanh thì spritesheet cũng nhanh gấp đôi.
+   Thiếu file: nền trống, lớp MOBA bên dưới vẫn là hiệu ứng chính. */
+.nft-root .sprite-vfx {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  background-repeat: no-repeat;
+  background-size: calc(var(--frames) * 100%) 100%;
+  background-position: 0% 50%;
+  image-rendering: pixelated;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: sprite-vfx-play calc(1.08s * var(--fx-time)) steps(calc(var(--frames) - 1)) calc(.14s * var(--fx-time)) both;
+}
+@keyframes sprite-vfx-play {
+  from { background-position-x: 0%; opacity: 1; }
+  to { background-position-x: 100%; opacity: 1; }
 }

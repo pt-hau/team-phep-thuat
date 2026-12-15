@@ -1,13 +1,16 @@
 import type { GameState } from '../../game/types'
-import { cancelDirectMatch, cancelFriendRequest, createDirectMatch, fetchFriendships, fetchProfilesByIds, openFriendsPresence, removeFriend, respondFriendRequest, searchPlayers, sendFriendRequest, sendInvite } from '../../lib/friends'
+import { cancelDirectMatch, cancelFriendRequest, createDirectMatch, fetchFriendships, fetchProfilesByIds, removeFriend, respondFriendRequest, searchPlayers, sendFriendRequest, sendInvite } from '../../lib/friends'
+import { PlayerAvatar } from '../PlayerAvatar'
 import type { FriendProfile, FriendshipRow } from '../../lib/friends'
 import { buildTeamSnapshot } from '../../lib/live'
 import type { OnlineUser } from '../../lib/online'
 import { useCallback, useEffect, useState } from 'react'
 
 /** Trang Bạn bè: tìm người chơi, gửi/nhận lời kết bạn, xem bạn online, mời đấu trực tiếp. */
-export function FriendsSection({ state, onlineUser, onlineName, inviteWaiting, onInviteSent, onInviteCancel }: {
+export function FriendsSection({ state, onlineUser, onlineName, onlineIds, inviteWaiting, onInviteSent, onInviteCancel }: {
   state: GameState; onlineUser: OnlineUser | null; onlineName: string
+  /** v73: tập id đang online từ presence toàn game ở App. */
+  onlineIds: Set<string>
   inviteWaiting: { matchId: string; friendName: string } | null
   onInviteSent: (matchId: string, friendName: string) => void
   onInviteCancel: () => void
@@ -17,7 +20,6 @@ export function FriendsSection({ state, onlineUser, onlineName, inviteWaiting, o
   const [searching, setSearching] = useState(false)
   const [rows, setRows] = useState<FriendshipRow[]>([])
   const [profiles, setProfiles] = useState<Record<string, FriendProfile>>({})
-  const [onlineIds, setOnlineIds] = useState<Set<string>>(new Set())
   const [busyId, setBusyId] = useState('')
   const [note, setNote] = useState('')
   const myId = onlineUser?.id ?? ''
@@ -32,10 +34,6 @@ export function FriendsSection({ state, onlineUser, onlineName, inviteWaiting, o
     setProfiles(Object.fromEntries(ps.map((p) => [p.id, p])))
   }, [onlineUser])
   useEffect(() => { void refresh() }, [refresh])
-  useEffect(() => {
-    if (!onlineUser) return
-    return openFriendsPresence(onlineUser.id, onlineName || onlineUser.email, setOnlineIds)
-  }, [onlineUser, onlineName])
 
   const friends = rows.filter((r) => r.status === 'accepted')
   const incoming = rows.filter((r) => r.status === 'pending' && r.addressee_id === myId)
@@ -125,7 +123,8 @@ export function FriendsSection({ state, onlineUser, onlineName, inviteWaiting, o
             const rel = relationOf(p.id)
             return (
               <div key={p.id} className="flex items-center justify-between gap-2 nft-inner">
-                <p className="min-w-0"><b className="truncate">{p.displayName}</b> <span className="text-xs text-white/60">· 🛡️ {p.honour} danh vọng</span></p>
+                <PlayerAvatar name={p.displayName} seed={p.id} online={onlineIds.has(p.id)} />
+                <p className="min-w-0 flex-1"><b className="truncate">{p.displayName}</b> <span className="text-xs text-white/60">· 🛡️ {p.honour} danh vọng</span></p>
                 {rel === 'friend' ? <span className="shrink-0 text-xs font-bold text-emerald-300">✅ Đã là bạn</span>
                   : rel === 'sent' ? <span className="shrink-0 text-xs font-bold text-amber-300">⏳ Đã gửi lời</span>
                   : rel === 'incoming' ? <span className="shrink-0 text-xs font-bold text-amber-300">⏳ Đang chờ bạn trả lời</span>
@@ -144,7 +143,8 @@ export function FriendsSection({ state, onlineUser, onlineName, inviteWaiting, o
               const id = friendIdOf(r)
               return (
                 <div key={r.id} className="flex items-center justify-between gap-2 nft-inner nft-panel-amber">
-                  <p className="min-w-0"><b className="truncate">{nameOf(id)}</b> <span className="text-xs text-white/60">muốn kết bạn với bạn</span></p>
+                  <PlayerAvatar name={nameOf(id)} seed={id} online={onlineIds.has(id)} />
+                  <p className="min-w-0 flex-1"><b className="truncate">{nameOf(id)}</b> <span className="text-xs text-white/60">muốn kết bạn với bạn</span></p>
                   <div className="flex shrink-0 gap-1.5">
                     <button data-testid={`friend-accept-${id}`} disabled={busyId === id} onClick={() => void answerRequest(id, true)} className="nft-btn btn-jade btn-sm disabled:opacity-40">Chấp nhận</button>
                     <button data-testid={`friend-decline-${id}`} disabled={busyId === id} onClick={() => void answerRequest(id, false)} className="nft-btn btn-ghost btn-sm disabled:opacity-40">Từ chối</button>
@@ -164,7 +164,8 @@ export function FriendsSection({ state, onlineUser, onlineName, inviteWaiting, o
               const id = friendIdOf(r)
               return (
                 <div key={r.id} className="flex items-center justify-between gap-2 nft-inner">
-                  <p className="min-w-0"><b className="truncate">{nameOf(id)}</b></p>
+                  <PlayerAvatar name={nameOf(id)} seed={id} online={onlineIds.has(id)} />
+                  <p className="min-w-0 flex-1"><b className="truncate">{nameOf(id)}</b></p>
                   <button data-testid={`friend-cancel-${id}`} disabled={busyId === id} onClick={async () => { setBusyId(id); await cancelFriendRequest(id, myId); await refresh(); setBusyId('') }} className="shrink-0 nft-btn btn-ghost btn-sm disabled:opacity-40">Hủy lời mời</button>
                 </div>
               )
@@ -182,7 +183,7 @@ export function FriendsSection({ state, onlineUser, onlineName, inviteWaiting, o
             return (
               <div key={r.id} className="nft-inner">
                 <div className="flex items-center gap-2">
-                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${online ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,.9)]' : 'bg-white/25'}`} title={online ? 'Đang online' : 'Đang offline'} />
+                  <PlayerAvatar name={nameOf(id)} seed={id} online={online} />
                   <p className="min-w-0 flex-1"><b className="truncate">{nameOf(id)}</b> <span className="text-xs text-white/60">· 🛡️ {honourOf(id)}</span></p>
                   <span className="shrink-0 text-xs font-bold text-white/60">{online ? 'Online' : 'Offline'}</span>
                 </div>
