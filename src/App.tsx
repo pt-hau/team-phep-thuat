@@ -11,7 +11,7 @@ import { isMusicEnabled, isQuoteFxEnabled, isVoiceEnabled, playAttack, playClick
 import type { BattleUnit, Grade, StampDef } from './game/types'
 import { activeUnit, collKey } from './game/types'
 import { useGame } from './game/useGame'
-import { acceptDirectMatch, cancelDirectMatch, getDirectMatch, openInviteChannel, sendInvite } from './lib/friends'
+import { acceptDirectMatch, cancelDirectMatch, getDirectMatch, openFriendsPresence, openInviteChannel, sendInvite } from './lib/friends'
 import type { InviteMsg } from './lib/friends'
 import { buildTeamSnapshot, findLiveMatch, leaveLiveQueue } from './lib/live'
 import type { LiveMatchRow, LiveTag } from './lib/live'
@@ -110,6 +110,8 @@ export default function App() {
   const [opponents, setOpponents] = useState<OpponentProfile[]>([])
   const [leaderboard, setLeaderboard] = useState<LeaderboardRow[]>([])
   const [recentBattles, setRecentBattles] = useState<BattleRow[]>([])
+  // v73: tập user id đang online (presence toàn game) cho chấm xanh cạnh avatar.
+  const [onlineIds, setOnlineIds] = useState<Set<string>>(new Set())
   const lastUploadedRef = useRef('')
   const lastOnlineOppRef = useRef<OpponentProfile | null>(null)
   const stateRef = useRef(state)
@@ -396,6 +398,13 @@ export default function App() {
    * Khách không thấy nút lẫn modal. */
   const [loginOpen, setLoginOpen] = useState(false)
   const loginAutoOpenedRef = useRef(false)
+  // v73: presence toàn game — đăng nhập thì tự phát, khách chỉ lắng nghe
+  // để xem chấm xanh của người khác. Rời game/tắt tab kênh đóng, chấm mất.
+  useEffect(() => {
+    if (!ONLINE_ENABLED || !entered) { setOnlineIds(new Set()); return }
+    return openFriendsPresence(onlineUser?.id ?? null, onlineName || onlineUser?.email || '', setOnlineIds)
+  }, [entered, onlineUser, onlineName])
+
   const loginClaimable = !!onlineUser && !loginRewardState(state.loginClaimedInCycle, state.loginLastClaimDate, todayKey()).claimedToday
   useEffect(() => {
     if (!entered || !onlineUser || !loginClaimable || loginAutoOpenedRef.current) return
@@ -834,14 +843,14 @@ export default function App() {
         ) : page === 'upgrade' ? (
           <UpgradePage state={state} g={g} defsMap={defsMap} ownedGroups={ownedGroups} upgradeSub={upgradeSub} onSubChange={setUpgradeSub} onDetail={(def, grade) => setDetailStamp({ def, grade })} />
         ) : page === 'friends' ? (
-          <FriendsSection state={state} onlineUser={onlineUser} onlineName={onlineName}
+          <FriendsSection state={state} onlineUser={onlineUser} onlineName={onlineName} onlineIds={onlineIds}
             inviteWaiting={inviteWaiting}
             onInviteSent={(matchId, friendName) => setInviteWaiting({ matchId, friendName })}
             onInviteCancel={async () => { if (inviteWaiting) await cancelDirectMatch(inviteWaiting.matchId); setInviteWaiting(null) }} />
         ) : page === 'camp' ? (
           <CampSection state={state} g={g} nowTick={nowTick} />
         ) : page === 'arena' ? (
-          <ArenaSection state={state} g={g} defsMap={defsMap} teamSlotsOwned={teamSlotsOwned} onStartArena={startArenaBattle} onDetail={(key, grade) => setDetailStamp({ def: defsMap[key], grade })} live={{ queueing: liveQueueing, teamReady: teamSlotsOwned.length === 5, onFindMatch: () => setLiveQueueing(true), onCancelQueue: cancelLiveQueue }} online={{ enabled: ONLINE_ENABLED, user: onlineUser, displayName: onlineName, opponents, leaderboard, recentBattles, onRefresh: () => onlineUser && refreshOnlineLists(onlineUser.id, state.honour), onStartOnline: startOnlineArenaBattle }} onOpenAccount={() => { setSyncNote(''); setShowAccount(true) }} />
+          <ArenaSection state={state} g={g} defsMap={defsMap} teamSlotsOwned={teamSlotsOwned} onStartArena={startArenaBattle} onDetail={(key, grade) => setDetailStamp({ def: defsMap[key], grade })} live={{ queueing: liveQueueing, teamReady: teamSlotsOwned.length === 5, onFindMatch: () => setLiveQueueing(true), onCancelQueue: cancelLiveQueue }} online={{ enabled: ONLINE_ENABLED, user: onlineUser, displayName: onlineName, opponents, leaderboard, recentBattles, onlineIds, onRefresh: () => onlineUser && refreshOnlineLists(onlineUser.id, state.honour), onStartOnline: startOnlineArenaBattle }} onOpenAccount={() => { setSyncNote(''); setShowAccount(true) }} />
         ) : page === 'maker' ? (
           <MakerSection state={state} g={g} onDetail={(def, grade) => setDetailStamp({ def, grade })} />
         ) : page === 'shop' ? (
@@ -878,7 +887,7 @@ export default function App() {
         onLogout={() => { void exitToGate(); setShowAccount(false) }}
         onUpload={handleCloudUpload} onDownload={handleCloudDownload} onClose={() => { setSyncNote(''); setShowAccount(false) }} /> : null}
 
-{incomingInvite ? <InviteModal invite={incomingInvite} teamCount={state.team.filter(Boolean).length} onAccept={() => void acceptIncomingInvite()} onDecline={() => void declineIncomingInvite()} /> : null}
+{incomingInvite ? <InviteModal invite={incomingInvite} inviterOnline={onlineIds.has(incomingInvite.from_id)} teamCount={state.team.filter(Boolean).length} onAccept={() => void acceptIncomingInvite()} onDecline={() => void declineIncomingInvite()} /> : null}
 {giftOpen ? <NewbieGiftModal onClaim={() => g.claimNewbieGift()} onClose={() => setGiftOpen(false)} /> : null}
 {loginOpen && onlineUser ? <LoginRewardsModal state={state} onClaim={() => g.claimLoginReward()} onClose={() => setLoginOpen(false)} /> : null}
       </Suspense>

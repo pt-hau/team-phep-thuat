@@ -1,4 +1,5 @@
 import { BattleView } from './BattleView'
+import { PlayerAvatar } from '../PlayerAvatar'
 import { skillFxTotalMs, skillImpactMs } from './types'
 import type { BattleState, SkillFx } from './types'
 import { applyAction, applyLeaderSkill, applySwapUnits, battleWinner, leaderSkillInfo, startTurn } from '../../game/engine'
@@ -331,7 +332,10 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
   return (
     <section className="live-battle-shell flex min-h-0 flex-1 flex-col">
       <div className="live-battle-topbar mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="live-battle-title font-black">⚡ Đấu trực tiếp · {opponentName}</h2>
+        <h2 className="live-battle-title flex items-center gap-2 font-black">
+          <PlayerAvatar name={opponentName} seed={opponentId} online={channelReady && opponentOnline} size={28} />
+          <span>⚡ Đấu trực tiếp · {opponentName}</span>
+        </h2>
         <span data-testid="live-connection" className="live-connection nft-chip">
           {channelReady ? (opponentOnline ? '🟢 Đối thủ đang kết nối' : graceLeft !== null ? `🟡 Đối thủ mất kết nối — thắng sau ${graceLeft}s` : '🟡 Đối thủ mất kết nối…') : '⏳ Đang vào phòng…'}
         </span>

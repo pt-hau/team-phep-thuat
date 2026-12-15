@@ -1,4 +1,5 @@
 import { StampCard } from '../StampCard'
+import { PlayerAvatar } from '../PlayerAvatar'
 import { NftSlot } from '../NftSlot'
 import { HONOUR_MILESTONES, HONOUR_TO_UNLOCK_STAGE8, STAMP_MAP, rivalsForDay, stampMapWith } from '../../data/stamps'
 import { todayKey } from '../../game/engine'
@@ -20,6 +21,8 @@ interface OnlineArenaProps {
   displayName: string
   opponents: OpponentProfile[]
   leaderboard: LeaderboardRow[]
+  /** v73: tập id đang online (presence toàn game) cho chấm xanh cạnh avatar. */
+  onlineIds: Set<string>
   recentBattles: BattleRow[]
   onRefresh: () => void
   onStartOnline: (opp: OpponentProfile) => void
@@ -135,8 +138,13 @@ export function ArenaSection({ state, g, defsMap, teamSlotsOwned, onStartArena, 
                   const oppDefs = stampMapWith(opp.customStamps)
                   return (
                     <div key={opp.id} className="nft-inner">
-                      <p className="font-black">{opp.displayName}</p>
-                      <p className="text-xs text-white/60">🛡️ {opp.honour} · {opp.arenaWins}T/{opp.arenaLosses}B</p>
+                      <div className="flex items-center gap-2">
+                        <PlayerAvatar name={opp.displayName} seed={opp.id} online={online.onlineIds.has(opp.id)} />
+                        <div className="min-w-0">
+                          <p className="truncate font-black">{opp.displayName}</p>
+                          <p className="text-xs text-white/60">🛡️ {opp.honour} · {opp.arenaWins}T/{opp.arenaLosses}B</p>
+                        </div>
+                      </div>
                       <div className="my-2 flex gap-1">
                         {opp.defenseTeam.filter(Boolean).map((t, j) => {
                           const d = oppDefs[t!.key]
@@ -219,9 +227,11 @@ export function ArenaSection({ state, g, defsMap, teamSlotsOwned, onStartArena, 
             <ArenaCard bg={bgGateImg} testId="leaderboard">
               <p className="mb-2 font-black">🏆 Bảng danh vọng</p>
               {online.leaderboard.length === 0 ? <p className="text-xs text-white/60">Chưa có dữ liệu.</p> : online.leaderboard.slice(0, 10).map((row, i) => (
-                <p key={row.id} className={`flex justify-between py-1 text-sm ${row.id === online.user?.id ? 'font-black text-amber-300' : ''}`}>
-                  <span>{i + 1}. {row.displayName}</span>
-                  <span>🛡️ {row.honour} · {row.arenaWins}T/{row.arenaLosses}B</span>
+                <p key={row.id} className={`flex items-center gap-2 py-1 text-sm ${row.id === online.user?.id ? 'font-black text-amber-300' : ''}`}>
+                  <span className="w-6 shrink-0 text-right">{i + 1}.</span>
+                  <PlayerAvatar name={row.displayName} seed={row.id} online={online.onlineIds.has(row.id)} size={26} />
+                  <span className="min-w-0 flex-1 truncate">{row.displayName}</span>
+                  <span className="shrink-0">🛡️ {row.honour} · {row.arenaWins}T/{row.arenaLosses}B</span>
                 </p>
               ))}
             </ArenaCard>
@@ -231,9 +241,11 @@ export function ArenaSection({ state, g, defsMap, teamSlotsOwned, onStartArena, 
                 const meAttacker = b.attackerId === online.user?.id
                 const iWon = b.winnerId === online.user?.id
                 const foe = meAttacker ? b.defenderName : b.attackerName
+                const foeId = meAttacker ? b.defenderId : b.attackerId
                 return (
-                  <p key={b.id} className="py-1 text-sm">
-                    {iWon ? '✅ Thắng' : '❌ Thua'} {meAttacker ? 'thách đấu' : 'bị thách đấu bởi'} <b>{foe}</b>
+                  <p key={b.id} className="flex items-center gap-2 py-1 text-sm">
+                    <PlayerAvatar name={foe} seed={foeId} online={online.onlineIds.has(foeId)} size={26} />
+                    <span>{iWon ? '✅ Thắng' : '❌ Thua'} {meAttacker ? 'thách đấu' : 'bị thách đấu bởi'} <b>{foe}</b></span>
                     <span className="text-xs text-white/50"> · {new Date(b.createdAt).toLocaleString('vi-VN')}</span>
                   </p>
                 )
