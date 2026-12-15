@@ -51,8 +51,8 @@ export function createGame(): GameState {
   const collection: GameState['collection'] = {}
   const add = (key: string, grade: Grade, n: number) => { collection[collKey(key, grade)] = (collection[collKey(key, grade)] ?? 0) + n }
   // Tem khởi đầu: đủ 3 tem trắng bậc 1 để ghép thử ngay, cộng vài tem xanh lá.
-  add('thuy-binh', 1, 3)
-  add('hoa-tieu-quy', 1, 3)
+  add('cua-da', 1, 3)
+  add('ong-vang', 1, 3)
   add('loi-tinh-linh', 1, 3)
   add('thuy-phap-su', 1, 1)
   add('hoa-ky-si', 1, 1)
@@ -97,8 +97,8 @@ export function createGame(): GameState {
     gems: 20,
     collection,
     team: [
-      { key: 'thuy-binh', grade: 1 },
-      { key: 'hoa-tieu-quy', grade: 1 },
+      { key: 'cua-da', grade: 1 },
+      { key: 'ong-vang', grade: 1 },
       { key: 'loi-tinh-linh', grade: 1 },
       { key: 'thuy-phap-su', grade: 1 },
       { key: 'hoa-ky-si', grade: 1 },
@@ -106,8 +106,8 @@ export function createGame(): GameState {
     // v41: 3 đội lưu sẵn — đội khởi đầu là Đội 1, Đội 2/3 trống chờ xếp.
     teams: [
       [
-        { key: 'thuy-binh', grade: 1 },
-        { key: 'hoa-tieu-quy', grade: 1 },
+        { key: 'cua-da', grade: 1 },
+        { key: 'ong-vang', grade: 1 },
         { key: 'loi-tinh-linh', grade: 1 },
         { key: 'thuy-phap-su', grade: 1 },
         { key: 'hoa-ky-si', grade: 1 },
@@ -149,11 +149,84 @@ function migrateCustomStamps(customs: import('./types').StampDef[]): import('./t
   })
 }
 
+/**
+ * v52: roster rút còn 24 tem chiến đấu — gỡ khỏi save cũ mọi tem không còn
+ * trong danh sách (bộ tem, 3 đội lưu sẵn, đội thủ, thủ lĩnh, trang bị đang
+ * gắn, cường hóa/tiến hóa). Chỗ trống do gỡ tem trong đội/đội thủ được bù
+ * bằng tem mạnh nhất còn sở hữu (ưu tiên tem chưa có trong đội đó); thủ lĩnh
+ * bị gỡ thì chuyển sang tem mạnh nhất. Ô trống sẵn từ trước giữ nguyên.
+ * Trang bị của tem bị gỡ trở về kho (vẫn nằm trong `equipment`).
+ * Không đụng xu/ngọc/tiến độ màn. Idempotent: save sạch chạy lại không đổi.
+ */
+function pruneUnknownStamps(state: GameState): GameState {
+  const customs = state.customStamps ?? []
+  const defs: Record<string, StampDef> = { ...STAMP_MAP, ...Object.fromEntries(customs.map((c) => [c.key, c])) }
+  const valid = (key: string) => key in defs
+  const collection: GameState['collection'] = {}
+  for (const [k, n] of Object.entries(state.collection ?? {})) {
+    if (k.startsWith('mat|') || (valid(k.split('|')[0]) && n > 0)) collection[k] = n
+  }
+  const power = (s: TeamSlot) => {
+    const d = defs[s.key]
+    return (d.hp / 10 + d.atk + d.def) * gradeMult(s.grade)
+  }
+  const owned: TeamSlot[] = Object.entries(collection)
+    .filter(([k, n]) => !k.startsWith('mat|') && n > 0)
+    .map(([k]) => {
+      const [key, g] = k.split('|')
+      return { key, grade: ([1, 2, 3].includes(Number(g)) ? Number(g) : 1) as Grade }
+    })
+    .filter((s) => valid(s.key))
+    .sort((a, b) => power(b) - power(a))
+  const fillTeam = (team: (TeamSlot | null)[]): (TeamSlot | null)[] => {
+    const arr = (Array.isArray(team) ? team.slice(0, 5) : []) as (TeamSlot | null)[]
+    while (arr.length < 5) arr.push(null)
+    const present = new Set(arr.filter((s): s is TeamSlot => !!s && valid(s.key)).map((s) => s.key))
+    return arr.map((s) => {
+      if (!s) return null
+      if (valid(s.key)) return s
+      const pick = owned.find((o) => !present.has(o.key)) ?? owned[0] ?? null
+      if (pick) present.add(pick.key)
+      return pick
+    })
+  }
+  const teams = (state.teams ?? []).map(fillTeam)
+  while (teams.length < 3) teams.push([null, null, null, null, null])
+  const activeTeam = Math.min(2, Math.max(0, state.activeTeam ?? 0))
+  const equipped: Record<string, EquippedPair> = {}
+  for (const [key, pair] of Object.entries(state.equipped ?? {})) {
+    if (valid(key)) equipped[key] = pair
+  }
+  const pruneCollRecord = <T,>(rec: Record<string, T> | undefined): Record<string, T> => {
+    const out: Record<string, T> = {}
+    for (const [k, v] of Object.entries(rec ?? {})) if (valid(k.split('|')[0])) out[k] = v
+    return out
+  }
+  const leader = state.leader && valid(state.leader.key) ? state.leader : state.leader ? owned[0] ?? null : null
+  // Trường hợp cực đoan: không còn tem nào (chỉ sở hữu tem đã gỡ) — cấp lại
+  // bộ khởi đầu để vẫn vào trận được, giữ nguyên xu/ngọc/tiến độ.
+  if (owned.length === 0) {
+    const fresh = createGame()
+    return {
+      ...state, collection: { ...fresh.collection, ...collection },
+      teams: fresh.teams, team: fresh.team, defenseTeam: fillTeam(state.defenseTeam),
+      leader: fresh.team.find((s): s is TeamSlot => !!s) ?? null,
+      equipped, enhance: pruneCollRecord(state.enhance), evolved: pruneCollRecord(state.evolved),
+    }
+  }
+  return {
+    ...state, collection, teams, activeTeam, team: teams[activeTeam],
+    defenseTeam: fillTeam(state.defenseTeam), leader, equipped,
+    enhance: pruneCollRecord(state.enhance), evolved: pruneCollRecord(state.evolved),
+  }
+}
+
 /** Áp các sửa save v38 lên mọi save đã chuẩn hóa: tem tự tạo cũ, sửa kẹt mở màn
  *  (unlockedStage = 9 là sự kiện → nâng lên 10), mặc định xu đấu trường/ngày.
  *  Màn đã mở không bao giờ bị khóa lại. */
 function migrateV8(state: GameState): GameState {
-  return migrateV41({
+  // v52: sau khi chuẩn hóa đội/trang bị, gỡ tem không còn trong roster.
+  return pruneUnknownStamps(migrateV41({
     ...state,
     // v48: toast đám mây của bản cũ bị lưu vào save và hiện hoài mỗi lần mở
     // game — nạp save thì thay bằng lời chào, không đổi tiến trình/save format.
@@ -165,7 +238,7 @@ function migrateV8(state: GameState): GameState {
     unlockedStage: state.unlockedStage === 9 ? 10 : state.unlockedStage,
     arenaCoinsDate: state.arenaCoinsDate ?? null,
     arenaCoinsClaimed: state.arenaCoinsClaimed ?? [],
-  })
+  }))
 }
 
 const emptyTeam = (): (TeamSlot | null)[] => [null, null, null, null, null]

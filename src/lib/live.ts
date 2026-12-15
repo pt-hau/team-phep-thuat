@@ -162,7 +162,8 @@ export function buildLiveUnits(match: LiveMatchRow, myTag: LiveTag): BattleUnit[
   const p2 = match.player2_snapshot
   const defsAll = stampMapWith([...p1.customStamps, ...p2.customStamps])
   const mk = (snap: TeamSnapshot, tag: LiveTag, side: 'player' | 'enemy') =>
-    snap.team.filter((slot): slot is NonNullable<typeof slot> => !!slot).map((slot, i) => {
+    // v52: snapshot cũ có thể chứa tem đã gỡ khỏi roster — bỏ qua ô đó.
+    snap.team.filter((slot): slot is NonNullable<typeof slot> => !!slot && !!defsAll[slot.key]).map((slot, i) => {
       const ck = collKey(slot.key, slot.grade)
       return makeUnit(side, slot, i, {
         uid: `${tag}-${i}`,

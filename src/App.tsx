@@ -716,7 +716,8 @@ export default function App() {
     const defenseFull = state.defenseTeam.filter(Boolean).length >= 5
     const enemyDefs = stampMapWith(opp.customStamps)
     const enemyLeaderElement = opp.leader && enemyDefs[opp.leader.key] ? enemyDefs[opp.leader.key].element : null
-    const enemyTeam = opp.defenseTeam.filter((s): s is NonNullable<typeof s> => !!s)
+    // v52: đội thủ của người chơi chưa cập nhật có thể chứa tem đã gỡ khỏi roster.
+    const enemyTeam = opp.defenseTeam.filter((s): s is NonNullable<typeof s> => !!s && !!enemyDefs[s.key])
     const rawUnits = [
       ...teamSlotsOwned.map((s, i) => makeUnit('player', s, i, {
         uid: `a-${i}`,
