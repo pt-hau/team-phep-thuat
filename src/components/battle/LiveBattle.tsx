@@ -1,5 +1,5 @@
 import { BattleView } from './BattleView'
-import { SKILL_FX_TOTAL_MS, SKILL_IMPACT_MS } from './types'
+import { skillFxTotalMs, skillImpactMs } from './types'
 import type { BattleState, SkillFx } from './types'
 import { applyAction, applyLeaderSkill, applySwapUnits, battleWinner, leaderSkillInfo, startTurn } from '../../game/engine'
 import { playAttack, playHit, playLose, playSkill, playWin } from '../../game/sound'
@@ -85,7 +85,7 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
   function showSkillFx(actor: BattleUnit, targetUid: string | null) {
     setSkillFx({ actorUid: actor.uid, targetUid, skillName: actor.skillName, quote: randomQuoteFromPool(actor.quotes), actorName: actor.name.replace(/ ✦$/, ''), element: actor.element, effect: actor.skillEffect, rarity: actor.rarity, id: Date.now() })
     if (skillTimer.current) clearTimeout(skillTimer.current)
-    skillTimer.current = setTimeout(() => setSkillFx(null), SKILL_FX_TOTAL_MS / speed)
+    skillTimer.current = setTimeout(() => setSkillFx(null), skillFxTotalMs() / speed)
   }
 
   /** Áp một nước đi vào trạng thái trận (dùng cho cả nước của mình và của đối thủ). */
@@ -99,9 +99,9 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
     if (useSkill && actor) showSkillFx(actor, actor.skillEffect === 'heal' || actor.skillEffect === 'shield' ? actorUid : targetUid)
     const dmgEvent = res.events.find((e) => e.kind === 'skill' || e.kind === 'attack' || e.kind === 'heal')
     if (dmgEvent) {
-      showFx(dmgEvent.targetUid ?? actorUid, dmgEvent.kind === 'heal' ? `+${dmgEvent.amount}` : `-${dmgEvent.amount}`, useSkill ? SKILL_IMPACT_MS : 0)
+      showFx(dmgEvent.targetUid ?? actorUid, dmgEvent.kind === 'heal' ? `+${dmgEvent.amount}` : `-${dmgEvent.amount}`, useSkill ? skillImpactMs() : 0)
       if (dmgEvent.kind !== 'heal') {
-        if (useSkill) window.setTimeout(playHit, SKILL_IMPACT_MS / speed)
+        if (useSkill) window.setTimeout(playHit, skillImpactMs() / speed)
         else playHit()
       }
     }
@@ -168,9 +168,9 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
     })
     setSkillFx({ actorUid: actor.uid, targetUid: info.element === 'water' ? actor.uid : activeUnit(b.units, side === 'player' ? 'enemy' : 'player')?.uid ?? null, skillName: LEADER_SKILLS[info.element].name, quote: randomQuoteFromPool(info.quotes), actorName: info.name, element: info.element, effect: info.element === 'water' ? 'heal' : info.element === 'fire' ? 'burn' : 'stun', leader: true, rarity: info.rarity, id: Date.now() })
     if (skillTimer.current) clearTimeout(skillTimer.current)
-    skillTimer.current = setTimeout(() => setSkillFx(null), SKILL_FX_TOTAL_MS / speed)
+    skillTimer.current = setTimeout(() => setSkillFx(null), skillFxTotalMs() / speed)
     const dmg = res.events.find((e) => e.kind === 'skill' || e.kind === 'heal')
-    if (dmg) showFx(dmg.targetUid ?? actor.uid, dmg.kind === 'heal' ? `+${dmg.amount}` : `-${dmg.amount}`, SKILL_IMPACT_MS)
+    if (dmg) showFx(dmg.targetUid ?? actor.uid, dmg.kind === 'heal' ? `+${dmg.amount}` : `-${dmg.amount}`, skillImpactMs())
   }
 
   function myLeaderSkill() {

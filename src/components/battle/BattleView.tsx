@@ -5,7 +5,7 @@ import { SkillFxLayer } from './NftFx'
 import { skillFxShake } from './MobaSkillFx'
 import { KoOverlay } from './KoOverlay'
 import { TeamRoster } from './TeamRoster'
-import { SKILL_IMPACT_MS } from './types'
+import { skillImpactMs } from './types'
 import type { BattleState, SkillFx } from './types'
 import { ELEMENT_COLOR, ELEMENT_ICON, LEADER_SKILLS, STAGES } from '../../data/stamps'
 import { aiShouldUseLeaderSkill } from '../../game/engine'
@@ -85,7 +85,7 @@ export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleS
 
       <motion.div className="battle-field nft-field relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl p-3 ring-2 ring-amber-300/60 sm:p-4"
         animate={skillFx ? { x: [0, -shake, shake, -shake * 0.66, shake * 0.66, 0], y: [0, shake * 0.34, -shake * 0.34, shake * 0.22, 0] } : fx ? { x: [0, -5, 5, -3, 3, 0] } : { x: 0, y: 0 }}
-        transition={{ duration: 0.45 / speed, delay: skillFx ? SKILL_IMPACT_MS / 1000 / speed : 0 }}
+        transition={{ duration: 0.45 / speed, delay: skillFx ? skillImpactMs() / 1000 / speed : 0 }}
         style={{ backgroundImage: `url(${bgIslandImg})`, backgroundSize: 'cover', backgroundPosition: 'center 42%' }}>
         <div className="nft-field-shade" aria-hidden />
         <div className="nft-field-fx" aria-hidden>

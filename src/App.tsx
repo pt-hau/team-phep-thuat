@@ -1,5 +1,5 @@
 import FallingParticles from './components/FallingParticles'
-import { SKILL_FX_TOTAL_MS, SKILL_IMPACT_MS } from './components/battle/types'
+import { skillFxTotalMs, skillImpactMs } from './components/battle/types'
 import type { BattleState, SkillFx } from './components/battle/types'
 import { LoginGate } from './components/layout/LoginGate'
 import { AppHeader } from './components/layout/Header'
@@ -7,7 +7,7 @@ import { LobbyPage } from './components/lobby/LobbyPage'
 import { Page, PAGE_BG, SNOW_IMAGES, SNOW_SIZE, GUEST_KEY } from './components/shared'
 import { HONOUR_TO_UNLOCK_STAGE8, LEADER_SKILLS, STAMP_MAP, STAGES, allStampsWith, chapterOf, equipBonusFor, equipBonusFromPair, loginRewardState, randomQuoteFromPool, rivalsForDay, stampMapWith } from './data/stamps'
 import { aiChoose, aiShouldUseLeaderSkill, applyAction, applyLeaderSkill, applySwapUnits, battleWinner, leaderSkillInfo, makeUnit, startTurn, todayKey, SAVE_KEY } from './game/engine'
-import { isMusicEnabled, isVoiceEnabled, playAttack, playClick, playHit, playLose, playSkill, playWin, setMusicDucked, setMusicEnabled, setSoundMuted, setVoiceEnabled, startMusic } from './game/sound'
+import { isMusicEnabled, isQuoteFxEnabled, isVoiceEnabled, playAttack, playClick, playHit, playLose, playSkill, playWin, setMusicDucked, setMusicEnabled, setQuoteFxEnabled, setSoundMuted, setVoiceEnabled, startMusic } from './game/sound'
 import type { BattleUnit, Grade, StampDef } from './game/types'
 import { activeUnit, collKey } from './game/types'
 import { useGame } from './game/useGame'
@@ -56,8 +56,10 @@ export default function App() {
   const [showProfile, setShowProfile] = useState(false)
   const [showAccount, setShowAccount] = useState(false)
   // v49: công tắc giọng đọc câu nói + nhạc nền (lưu localStorage theo máy).
+  // v50: công tắc hiệu ứng câu nói (banner 3s + giọng đọc khi tung chiêu).
   const [voiceOn, setVoiceOn] = useState(isVoiceEnabled)
   const [musicOn, setMusicOn] = useState(isMusicEnabled)
+  const [quoteFxOn, setQuoteFxOn] = useState(isQuoteFxEnabled)
   const [entered, setEntered] = useState<boolean>(() => {
     try { return localStorage.getItem(GUEST_KEY) === '1' } catch { return false }
   })
@@ -464,12 +466,14 @@ export default function App() {
       })
       setTurnStarted('')
     }
-    // v43: chiêu vừa tung thì chờ banner + hiệu ứng chạy xong (~1,8s ở 1x)
-    // mới sang vòng, tránh vòng mới cắt ngang hiệu ứng.
-    t = setTimeout(() => {
-      if (skillFxRef.current) t = setTimeout(nextRound, 1300 / state.battleSpeed)
+    // v43/v50: chiêu vừa tung thì chờ banner + hiệu ứng chạy xong
+    // (tổng 3,9s ở 1x khi bật câu nói, 0,9s khi tắt) mới sang vòng,
+    // tránh vòng mới cắt ngang hiệu ứng. Kiểm tra lặp tới khi chuỗi xong.
+    const waitFx = () => {
+      if (skillFxRef.current) t = setTimeout(waitFx, 200 / state.battleSpeed)
       else nextRound()
-    }, 500 / state.battleSpeed)
+    }
+    t = setTimeout(waitFx, 500 / state.battleSpeed)
     return () => clearTimeout(t)
   }, [battle, currentActor, state.battleSpeed])
 
@@ -528,12 +532,14 @@ export default function App() {
       const choice = aiChoose(battle.units, currentActor.uid)
       doAction(currentActor.uid, choice.targetUid, choice.useSkill)
     }
-    // v43: nếu chuỗi banner -> hiệu ứng đang chạy thì chờ nó xong
-    // (tổng ~1,8s ở 1x tính từ lúc tung chiêu) mới tới lượt địch.
-    t = setTimeout(() => {
-      if (skillFxRef.current) t = setTimeout(act, 900 / state.battleSpeed)
+    // v43/v50: nếu chuỗi banner -> hiệu ứng đang chạy thì chờ nó xong hẳn
+    // (tổng 3,9s ở 1x khi bật câu nói, 0,9s khi tắt) mới tới lượt địch.
+    // Kiểm tra lặp tới khi chuỗi xong, không hành động giữa banner.
+    const waitFx = () => {
+      if (skillFxRef.current) t = setTimeout(waitFx, 200 / state.battleSpeed)
       else act()
-    }, 900 / state.battleSpeed)
+    }
+    t = setTimeout(waitFx, 900 / state.battleSpeed)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [battle, currentActor, state.battleSpeed])
@@ -552,7 +558,7 @@ export default function App() {
   function showSkillFx(actor: BattleUnit, targetUid: string | null) {
     setSkillFx({ actorUid: actor.uid, targetUid, skillName: actor.skillName, quote: randomQuoteFromPool(actor.quotes), actorName: actor.name.replace(/ ✦$/, ''), element: actor.element, effect: actor.skillEffect, rarity: actor.rarity, id: Date.now() })
     if (skillTimer.current) clearTimeout(skillTimer.current)
-    skillTimer.current = setTimeout(() => setSkillFx(null), SKILL_FX_TOTAL_MS / stateRef.current.battleSpeed)
+    skillTimer.current = setTimeout(() => setSkillFx(null), skillFxTotalMs() / stateRef.current.battleSpeed)
   }
 
   function doAction(actorUid: string, targetUid: string | null, useSkill: boolean) {
@@ -567,9 +573,9 @@ export default function App() {
       const txt = dmgEvent.kind === 'heal' ? `+${dmgEvent.amount}` : `-${dmgEvent.amount}`
       // v43: số sát thương của chiêu hiện khi hiệu ứng chạm mục tiêu,
       // sau khi banner câu nói chạy xong.
-      showFx(dmgEvent.targetUid ?? actorUid, txt, useSkill ? SKILL_IMPACT_MS : 0)
+      showFx(dmgEvent.targetUid ?? actorUid, txt, useSkill ? skillImpactMs() : 0)
       if (dmgEvent.kind !== 'heal') {
-        if (useSkill) window.setTimeout(playHit, SKILL_IMPACT_MS / stateRef.current.battleSpeed)
+        if (useSkill) window.setTimeout(playHit, skillImpactMs() / stateRef.current.battleSpeed)
         else playHit()
       }
     }
@@ -614,12 +620,12 @@ export default function App() {
         id: Date.now(),
       })
       if (skillTimer.current) clearTimeout(skillTimer.current)
-      skillTimer.current = setTimeout(() => setSkillFx(null), SKILL_FX_TOTAL_MS / stateRef.current.battleSpeed)
+      skillTimer.current = setTimeout(() => setSkillFx(null), skillFxTotalMs() / stateRef.current.battleSpeed)
     }
     const dmgEvent = res.events.find((e) => e.kind === 'skill' || e.kind === 'heal')
     if (dmgEvent) {
-      showFx(dmgEvent.targetUid ?? actor?.uid ?? '', dmgEvent.kind === 'heal' ? `+${dmgEvent.amount}` : `-${dmgEvent.amount}`, SKILL_IMPACT_MS)
-      if (dmgEvent.kind !== 'heal') window.setTimeout(playHit, SKILL_IMPACT_MS / stateRef.current.battleSpeed)
+      showFx(dmgEvent.targetUid ?? actor?.uid ?? '', dmgEvent.kind === 'heal' ? `+${dmgEvent.amount}` : `-${dmgEvent.amount}`, skillImpactMs())
+      if (dmgEvent.kind !== 'heal') window.setTimeout(playHit, skillImpactMs() / stateRef.current.battleSpeed)
     }
     if (side === 'player') actionLogRef.current.push({ kind: 'leader', side: 'player' })
     const winner = battleWinner(res.units)
@@ -846,9 +852,10 @@ export default function App() {
       {showProfile ? <ProfileModal state={state} onlineName={onlineName} onClose={() => setShowProfile(false)} /> : null}
       {showAccount ? <AccountModal enabled={ONLINE_ENABLED} user={onlineUser} displayName={onlineName} syncNote={syncNote} busy={syncBusy}
         onProfile={() => { setShowAccount(false); setShowProfile(true) }}
-        voiceOn={voiceOn} musicOn={musicOn}
+        voiceOn={voiceOn} musicOn={musicOn} quoteFxOn={quoteFxOn}
         onToggleVoice={() => { const next = !voiceOn; setVoiceOn(next); setVoiceEnabled(next) }}
         onToggleMusic={() => { const next = !musicOn; setMusicOn(next); setMusicEnabled(next) }}
+        onToggleQuoteFx={() => { const next = !quoteFxOn; setQuoteFxOn(next); setQuoteFxEnabled(next) }}
         onLoginDone={(u, n) => { handleOnlineLogin(u, n); setShowAccount(false) }}
         onLogout={() => { void exitToGate(); setShowAccount(false) }}
         onUpload={handleCloudUpload} onDownload={handleCloudDownload} onClose={() => { setSyncNote(''); setShowAccount(false) }} /> : null}

@@ -65,6 +65,8 @@ export function playLose() { [392, 330, 262].forEach((f, i) => tone(f, 0.18, 'tr
    ========================================================================== */
 const VOICE_KEY = 'temPhepThuatSolo_voice_v1'
 const MUSIC_KEY = 'temPhepThuatSolo_music_v1'
+/** v50: hiệu ứng câu nói (banner + giọng đọc) khi tung chiêu; tắt thì chỉ còn hiệu ứng MOBA. */
+const QUOTE_FX_KEY = 'temPhepThuatSolo_quoteFx_v1'
 function pref(key: string): boolean {
   try { return localStorage.getItem(key) !== '0' } catch { return true }
 }
@@ -73,8 +75,15 @@ function setPref(key: string, on: boolean) {
 }
 let voiceOn = pref(VOICE_KEY)
 let musicOn = pref(MUSIC_KEY)
+let quoteFxOn = pref(QUOTE_FX_KEY)
 export function isVoiceEnabled() { return voiceOn }
 export function isMusicEnabled() { return musicOn }
+export function isQuoteFxEnabled() { return quoteFxOn }
+export function setQuoteFxEnabled(on: boolean) {
+  quoteFxOn = on; setPref(QUOTE_FX_KEY, on)
+  if (!on) cancelSpeech()
+  publishAudioDebug()
+}
 export function setVoiceEnabled(on: boolean) {
   voiceOn = on; setPref(VOICE_KEY, on)
   if (!on) cancelSpeech()
@@ -98,7 +107,7 @@ export function cancelSpeech() {
   try { window.speechSynthesis?.cancel() } catch { /* bỏ qua */ }
 }
 export function speakQuote(text: string, rarity?: string) {
-  if (muted || !voiceOn || !text.trim()) return
+  if (muted || !voiceOn || !quoteFxOn || !text.trim()) return
   try {
     if (typeof window === 'undefined' || !window.speechSynthesis || document.hidden) return
     const synth = window.speechSynthesis
@@ -130,7 +139,7 @@ const CHORDS: number[][] = [
 function publishAudioDebug() {
   try {
     ;(window as unknown as { __temAudioState?: unknown }).__temAudioState = {
-      voiceOn, musicOn, muted, musicPlaying: musicTimer !== undefined, musicDucked,
+      voiceOn, musicOn, quoteFxOn, muted, musicPlaying: musicTimer !== undefined, musicDucked,
     }
   } catch { /* bỏ qua */ }
 }

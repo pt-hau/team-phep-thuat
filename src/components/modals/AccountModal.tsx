@@ -11,15 +11,16 @@ import { X } from 'lucide-react'
  * Khung modal dùng lớp chung .modal-shell/.modal-card/.modal-body (v48):
  * cao tối đa 92dvh, thân cuộn được, tiêu đề + nút đóng luôn với tới.
  */
-export function AccountModal({ enabled, user, displayName, syncNote, busy, onProfile, voiceOn, musicOn, onToggleVoice, onToggleMusic, onLoginDone, onLogout, onUpload, onDownload, onClose }: {
+export function AccountModal({ enabled, user, displayName, syncNote, busy, onProfile, voiceOn, musicOn, quoteFxOn, onToggleVoice, onToggleMusic, onToggleQuoteFx, onLoginDone, onLogout, onUpload, onDownload, onClose }: {
   enabled: boolean
   user: OnlineUser | null
   displayName: string
   syncNote: string
   busy: boolean
   onProfile: () => void
-  /** v49: công tắc giọng đọc câu nói + nhạc nền. */
-  voiceOn: boolean; musicOn: boolean; onToggleVoice: () => void; onToggleMusic: () => void
+  /** v49: công tắc giọng đọc câu nói + nhạc nền. v50: công tắc hiệu ứng câu nói (banner + giọng). */
+  voiceOn: boolean; musicOn: boolean; quoteFxOn: boolean
+  onToggleVoice: () => void; onToggleMusic: () => void; onToggleQuoteFx: () => void
   onLoginDone: (user: OnlineUser, name: string) => void
   onLogout: () => void
   onUpload: () => void
@@ -43,6 +44,11 @@ export function AccountModal({ enabled, user, displayName, syncNote, busy, onPro
             ) : null}
           </div>
           <div className="mb-3 flex flex-wrap gap-2">
+            <button data-testid="toggle-quote-fx" aria-pressed={quoteFxOn} onClick={onToggleQuoteFx}
+              title="Banner câu nói 3 giây + giọng đọc khi tung chiêu; tắt thì chỉ còn hiệu ứng tung chiêu"
+              className={`nft-btn btn-sm transition hover:brightness-110 ${quoteFxOn ? 'btn-jade' : 'btn-ghost opacity-70'}`}>
+              💬 Hiệu ứng câu nói: {quoteFxOn ? 'Bật' : 'Tắt'}
+            </button>
             <button data-testid="toggle-voice" aria-pressed={voiceOn} onClick={onToggleVoice}
               className={`nft-btn btn-sm transition hover:brightness-110 ${voiceOn ? 'btn-jade' : 'btn-ghost opacity-70'}`}>
               🗣️ Giọng đọc: {voiceOn ? 'Bật' : 'Tắt'}

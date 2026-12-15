@@ -422,7 +422,7 @@
   position: absolute; inset: 0; animation: nft-dim 1.2s ease both;
   background: radial-gradient(ellipse at center, transparent 25%, rgba(0, 0, 0, .7) 100%), linear-gradient(0deg, color-mix(in srgb, var(--c) 30%, transparent), transparent 60%);
 }
-@keyframes nft-dim { 0% { opacity: 0; } 12% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes nft-dim { 0% { opacity: 0; } 6% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; } }
 .nft-root .nft-cutin-band {
   position: relative; width: 135%; margin-left: -17%; padding: 12px 0; border-block: 2px solid #fff; animation: nft-band 1.2s cubic-bezier(.2, .85, .2, 1) both;
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 85%, #000) 16%, #0b0418 52%, color-mix(in srgb, var(--c) 70%, #000) 86%, transparent);
@@ -430,8 +430,8 @@
 }
 @keyframes nft-band {
   0% { transform: translateX(-110%) skewY(-4deg); }
-  14% { transform: translateX(0) skewY(-4deg); }
-  80% { transform: translateX(3%) skewY(-4deg); opacity: 1; }
+  7% { transform: translateX(0) skewY(-4deg); }
+  90% { transform: translateX(3%) skewY(-4deg); opacity: 1; }
   100% { transform: translateX(112%) skewY(-4deg); opacity: 0; }
 }
 .nft-root .nft-cutin-inner { display: flex; align-items: center; justify-content: center; gap: 14px; transform: skewY(4deg); padding-inline: 8%; }

@@ -5,7 +5,7 @@ import { SKILL_BANNER_MS } from './types'
 import type { SkillFx } from './types'
 import type { BattleUnit } from '../../game/types'
 import { MobaSkillFx } from './MobaSkillFx'
-import { cancelSpeech, speakQuote } from '../../game/sound'
+import { cancelSpeech, isQuoteFxEnabled, speakQuote } from '../../game/sound'
 
 /**
  * Hiệu ứng chiến đấu kiểu anime / ma pháp (v23, port nguyên từ mẫu
@@ -69,9 +69,11 @@ export function SlashFx({ kind, color, delayed }: { kind: 'hit' | 'heal'; color:
 /**
  * Toàn bộ hiệu ứng tung chiêu theo trình tự v43:
  * 1) Banner thanh xéo hiện CÂU NÓI độc quyền của nhân vật (chữ lớn),
- *    tên tem + tên chiêu là text nhỏ bên dưới — 1.500ms ở 1x (v48, x2 còn 750ms).
+ *    tên tem + tên chiêu là text nhỏ bên dưới — 3.000ms ở 1x (v50, x2 còn 1.500ms).
  * 2) Banner xong mới chạy hiệu ứng thiên tai MOBA (MobaSkillFx, v42).
  * x2 tốc độ chia đôi cả hai giai đoạn.
+ * v50: tắt "hiệu ứng câu nói" thì bỏ giai đoạn 1 (không banner, không
+ * đọc giọng), vào thẳng hiệu ứng MOBA.
  */
 export function SkillFxLayer({ fx, target, actor, icon, speed }: {
   fx: NonNullable<SkillFx>
@@ -80,14 +82,19 @@ export function SkillFxLayer({ fx, target, actor, icon, speed }: {
   icon: string
   speed: 1 | 2
 }) {
-  const [phase, setPhase] = useState<'banner' | 'effect'>('banner')
+  // v50: chốt lựa chọn câu nói tại lúc tung chiêu (component được key theo fx.id).
+  const [quoteOn] = useState(isQuoteFxEnabled)
+  const [phase, setPhase] = useState<'banner' | 'effect'>(quoteOn ? 'banner' : 'effect')
   useEffect(() => {
+    if (!quoteOn) { setPhase('effect'); return }
     setPhase('banner')
     const t = window.setTimeout(() => setPhase('effect'), SKILL_BANNER_MS / speed)
     return () => window.clearTimeout(t)
-  }, [fx.id, speed])
+  }, [fx.id, speed, quoteOn])
   // v49: banner hiện là đọc câu nói thành lời (nếu bật tiếng + giọng đọc).
+  // v50: tắt hiệu ứng câu nói thì không đọc.
   useEffect(() => {
+    if (!quoteOn) return
     speakQuote(fx.quote, fx.rarity ?? actor?.rarity)
     return () => cancelSpeech()
     // eslint-disable-next-line react-hooks/exhaustive-deps
