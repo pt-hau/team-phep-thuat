@@ -140,6 +140,9 @@ export interface GameState {
    *  save (đồng bộ đám mây theo save) nên mỗi save chỉ nhận 1 lần. Save cũ
    *  thiếu trường này mặc định CHƯA nhận. */
   giftcodeFullClaimed: boolean
+  /** Đã nhận giftcode may mắn chưa (v71): mã TemMayMan2026 tặng ngẫu nhiên
+   *  1 tem N + 1 R + 1 SR + 1 SSR, mỗi save 1 lần. Save cũ mặc định chưa nhận. */
+  giftcodeLuckyClaimed: boolean
   /** Cửa hàng ngọc (v40): ngày (YYYY-MM-DD) của lượt mua đang tính giới hạn/ngày
    *  và số lần đã mua từng món trong ngày đó (id món -> số lần). Sang ngày mới
    *  tự reset khi mua/xem. */

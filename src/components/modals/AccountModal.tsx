@@ -12,7 +12,7 @@ import { X } from 'lucide-react'
  * Khung modal dùng lớp chung .modal-shell/.modal-card/.modal-body (v48):
  * cao tối đa 92dvh, thân cuộn được, tiêu đề + nút đóng luôn với tới.
  */
-export function AccountModal({ enabled, user, displayName, syncNote, busy, onProfile, voiceOn, musicOn, quoteFxOn, onToggleVoice, onToggleMusic, onToggleQuoteFx, giftcodeClaimed, onRedeemGiftcode, onLoginDone, onLogout, onUpload, onDownload, onClose }: {
+export function AccountModal({ enabled, user, displayName, syncNote, busy, onProfile, voiceOn, musicOn, quoteFxOn, onToggleVoice, onToggleMusic, onToggleQuoteFx, giftcodeClaimed, giftcodeLuckyClaimed, onRedeemGiftcode, onLoginDone, onLogout, onUpload, onDownload, onClose }: {
   enabled: boolean
   user: OnlineUser | null
   displayName: string
@@ -22,9 +22,11 @@ export function AccountModal({ enabled, user, displayName, syncNote, busy, onPro
   /** v49: công tắc giọng đọc câu nói + nhạc nền. v50: công tắc hiệu ứng câu nói (banner + giọng). */
   voiceOn: boolean; musicOn: boolean; quoteFxOn: boolean
   onToggleVoice: () => void; onToggleMusic: () => void; onToggleQuoteFx: () => void
-  /** v57: giftcode đủ bộ tem — đã nhận chưa + hàm nhập mã (trả 'ok'|'wrong'|'claimed'). */
+  /** v57/v71: giftcode — đã nhận từng mã chưa + hàm nhập mã dùng chung
+   *  (trả trạng thái + thông báo phần thưởng để hiện ngay trong modal). */
   giftcodeClaimed: boolean
-  onRedeemGiftcode: (code: string) => 'ok' | 'wrong' | 'claimed'
+  giftcodeLuckyClaimed: boolean
+  onRedeemGiftcode: (code: string) => { status: 'ok' | 'wrong' | 'claimed'; message: string }
   onLoginDone: (user: OnlineUser, name: string) => void
   onLogout: () => void
   onUpload: () => void
@@ -35,14 +37,8 @@ export function AccountModal({ enabled, user, displayName, syncNote, busy, onPro
   const [giftMsg, setGiftMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const submitGiftcode = () => {
     const r = onRedeemGiftcode(giftCode)
-    if (r === 'ok') {
-      setGiftCode('')
-      setGiftMsg({ ok: true, text: '🎉 Đã nhận đủ bộ tem: 19 tem chiến đấu ×3 bản bậc 1 + 4 tem Nguyên liệu ×5. Vào Bộ tem xem nhé!' })
-    } else if (r === 'claimed') {
-      setGiftMsg({ ok: false, text: 'Mã này đã nhận rồi — mỗi save chỉ nhận 1 lần thôi.' })
-    } else {
-      setGiftMsg({ ok: false, text: 'Mã không đúng, kiểm tra lại nhé.' })
-    }
+    if (r.status === 'ok') setGiftCode('')
+    setGiftMsg({ ok: r.status === 'ok', text: r.message })
   }
   return (
     <div data-testid="account-modal" className="modal-shell absolute inset-0 z-[55] flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
@@ -87,8 +83,10 @@ export function AccountModal({ enabled, user, displayName, syncNote, busy, onPro
             </div>
             {giftMsg ? (
               <p data-testid="giftcode-message" className={`mt-2 text-sm ${giftMsg.ok ? 'text-emerald-300' : 'text-rose-300'}`}>{giftMsg.text}</p>
-            ) : giftcodeClaimed ? (
-              <p className="mt-2 text-sm text-violet-200/70">Save này đã nhận giftcode đủ bộ tem rồi.</p>
+            ) : giftcodeClaimed && giftcodeLuckyClaimed ? (
+              <p className="mt-2 text-sm text-violet-200/70">Save này đã nhận cả hai giftcode rồi.</p>
+            ) : giftcodeClaimed || giftcodeLuckyClaimed ? (
+              <p className="mt-2 text-sm text-violet-200/70">Save này đã nhận {giftcodeClaimed ? 'giftcode đủ bộ tem' : 'giftcode may mắn'} rồi.</p>
             ) : null}
           </div>
           <AuthPanel enabled={enabled} user={user} displayName={displayName} syncNote={syncNote} busy={busy} hideLogout

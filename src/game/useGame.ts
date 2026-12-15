@@ -687,31 +687,58 @@ export function useGame() {
     return def
   }, [])
 
-  /** Giftcode đủ bộ tem (v57): nhập mã trong modal tài khoản, nhận đủ 19 tem
-   *  chiến đấu ×3 bản bậc 1 (đủ ghép lên bậc 2) + 4 tem Nguyên liệu ×5.
-   *  Không phân biệt hoa thường, bỏ khoảng trắng thừa. Mỗi save nhận 1 lần
-   *  (cờ giftcodeFullClaimed trong save, đồng bộ đám mây theo save).
-   *  Trả về 'ok' | 'wrong' (mã sai) | 'claimed' (đã nhận rồi) để UI báo. */
-  const redeemGiftcode = useCallback((code: string): 'ok' | 'wrong' | 'claimed' => {
-    if (code.trim().toLowerCase() !== 'haufulltem2026') return 'wrong'
-    if (stateRef.current.giftcodeFullClaimed) return 'claimed'
-    setState((prev) => {
-      if (prev.giftcodeFullClaimed) return prev
-      const collection = { ...prev.collection }
-      for (const def of STAMPS) {
-        const k = collKey(def.key, 1)
-        collection[k] = (collection[k] ?? 0) + 3
-      }
-      for (const mat of MATERIAL_STAMPS) {
-        const k = matKey(mat.key)
-        collection[k] = (collection[k] ?? 0) + 5
-      }
-      return {
-        ...prev, giftcodeFullClaimed: true, collection,
-        toast: `Đã nhận giftcode: đủ ${STAMPS.length} tem chiến đấu ×3 bản + ${MATERIAL_STAMPS.length} tem Nguyên liệu ×5!`,
-      }
-    })
-    return 'ok'
+  /** Giftcode (v57 + v71): nhập mã trong modal tài khoản, không phân biệt
+   *  hoa thường, bỏ khoảng trắng thừa. Mỗi mã mỗi save nhận 1 lần (cờ riêng
+   *  trong save, đồng bộ đám mây theo save):
+   *  - HauFullTem2026: đủ 19 tem chiến đấu ×3 bản bậc 1 + 4 tem Nguyên liệu ×5.
+   *  - TemMayMan2026 (v71): ngẫu nhiên đều trong bậc 1 tem N + 1 R + 1 SR
+   *    + 1 SSR, mỗi tem 1 bản bậc 1.
+   *  Trả { status, message } để UI hiện đúng phần thưởng đã nhận. */
+  const redeemGiftcode = useCallback((code: string): { status: 'ok' | 'wrong' | 'claimed'; message: string } => {
+    const normalized = code.trim().toLowerCase()
+    if (normalized === 'haufulltem2026') {
+      if (stateRef.current.giftcodeFullClaimed) return { status: 'claimed', message: 'Mã này đã nhận rồi — mỗi save chỉ nhận 1 lần thôi.' }
+      setState((prev) => {
+        if (prev.giftcodeFullClaimed) return prev
+        const collection = { ...prev.collection }
+        for (const def of STAMPS) {
+          const k = collKey(def.key, 1)
+          collection[k] = (collection[k] ?? 0) + 3
+        }
+        for (const mat of MATERIAL_STAMPS) {
+          const k = matKey(mat.key)
+          collection[k] = (collection[k] ?? 0) + 5
+        }
+        return {
+          ...prev, giftcodeFullClaimed: true, collection,
+          toast: `Đã nhận giftcode: đủ ${STAMPS.length} tem chiến đấu ×3 bản + ${MATERIAL_STAMPS.length} tem Nguyên liệu ×5!`,
+        }
+      })
+      return { status: 'ok', message: `🎉 Đã nhận đủ bộ tem: ${STAMPS.length} tem chiến đấu ×3 bản bậc 1 + ${MATERIAL_STAMPS.length} tem Nguyên liệu ×5. Vào Bộ tem xem nhé!` }
+    }
+    if (normalized === 'temmayman2026') {
+      if (stateRef.current.giftcodeLuckyClaimed) return { status: 'claimed', message: 'Mã này đã nhận rồi — mỗi save chỉ nhận 1 lần thôi.' }
+      // Bốc ngẫu nhiên đều trong từng bậc: N (white), R (green), SR (blue), SSR (purple).
+      const rewards = (['white', 'green', 'blue', 'purple'] as Rarity[]).map((rarity) => {
+        const pool = STAMPS.filter((s) => s.rarity === rarity)
+        return pool[Math.floor(Math.random() * pool.length)]
+      })
+      const list = rewards.map((def) => `${def.name} (${RANK_LABEL[def.rarity]})`).join(', ')
+      setState((prev) => {
+        if (prev.giftcodeLuckyClaimed) return prev
+        const collection = { ...prev.collection }
+        for (const def of rewards) {
+          const k = collKey(def.key, 1)
+          collection[k] = (collection[k] ?? 0) + 1
+        }
+        return {
+          ...prev, giftcodeLuckyClaimed: true, collection,
+          toast: `Đã nhận giftcode may mắn: ${list}!`,
+        }
+      })
+      return { status: 'ok', message: `🎉 Đã nhận 4 thẻ may mắn: ${list}. Vào Bộ tem xem nhé!` }
+    }
+    return { status: 'wrong', message: 'Mã không đúng, kiểm tra lại nhé.' }
   }, [])
 
   /* ---------- Kinh tế v40: cửa hàng ngọc / điểm danh / quét nhanh / tốc độ ---------- */
