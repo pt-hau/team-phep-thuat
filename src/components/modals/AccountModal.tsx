@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { AuthPanel } from '../auth/AuthPanel'
 import type { OnlineUser } from '../../lib/online'
 import { X } from 'lucide-react'
@@ -11,7 +12,7 @@ import { X } from 'lucide-react'
  * Khung modal dùng lớp chung .modal-shell/.modal-card/.modal-body (v48):
  * cao tối đa 92dvh, thân cuộn được, tiêu đề + nút đóng luôn với tới.
  */
-export function AccountModal({ enabled, user, displayName, syncNote, busy, onProfile, voiceOn, musicOn, quoteFxOn, onToggleVoice, onToggleMusic, onToggleQuoteFx, onLoginDone, onLogout, onUpload, onDownload, onClose }: {
+export function AccountModal({ enabled, user, displayName, syncNote, busy, onProfile, voiceOn, musicOn, quoteFxOn, onToggleVoice, onToggleMusic, onToggleQuoteFx, giftcodeClaimed, onRedeemGiftcode, onLoginDone, onLogout, onUpload, onDownload, onClose }: {
   enabled: boolean
   user: OnlineUser | null
   displayName: string
@@ -21,12 +22,28 @@ export function AccountModal({ enabled, user, displayName, syncNote, busy, onPro
   /** v49: công tắc giọng đọc câu nói + nhạc nền. v50: công tắc hiệu ứng câu nói (banner + giọng). */
   voiceOn: boolean; musicOn: boolean; quoteFxOn: boolean
   onToggleVoice: () => void; onToggleMusic: () => void; onToggleQuoteFx: () => void
+  /** v57: giftcode đủ bộ tem — đã nhận chưa + hàm nhập mã (trả 'ok'|'wrong'|'claimed'). */
+  giftcodeClaimed: boolean
+  onRedeemGiftcode: (code: string) => 'ok' | 'wrong' | 'claimed'
   onLoginDone: (user: OnlineUser, name: string) => void
   onLogout: () => void
   onUpload: () => void
   onDownload: () => void
   onClose: () => void
 }) {
+  const [giftCode, setGiftCode] = useState('')
+  const [giftMsg, setGiftMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const submitGiftcode = () => {
+    const r = onRedeemGiftcode(giftCode)
+    if (r === 'ok') {
+      setGiftCode('')
+      setGiftMsg({ ok: true, text: '🎉 Đã nhận đủ bộ tem: 24 tem chiến đấu ×3 bản bậc 1 + 4 tem Nguyên liệu ×5. Vào Bộ tem xem nhé!' })
+    } else if (r === 'claimed') {
+      setGiftMsg({ ok: false, text: 'Mã này đã nhận rồi — mỗi save chỉ nhận 1 lần thôi.' })
+    } else {
+      setGiftMsg({ ok: false, text: 'Mã không đúng, kiểm tra lại nhé.' })
+    }
+  }
   return (
     <div data-testid="account-modal" className="modal-shell absolute inset-0 z-[55] flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
       <div className="modal-card modal-pop nft-panel nft-panel-roomy w-full max-w-md" onClick={(e) => e.stopPropagation()}>
@@ -57,6 +74,22 @@ export function AccountModal({ enabled, user, displayName, syncNote, busy, onPro
               className={`nft-btn btn-sm transition hover:brightness-110 ${musicOn ? 'btn-jade' : 'btn-ghost opacity-70'}`}>
               🎵 Nhạc nền: {musicOn ? 'Bật' : 'Tắt'}
             </button>
+          </div>
+          <div className="mb-3 rounded-xl border border-amber-300/30 bg-amber-300/5 p-3">
+            <div className="mb-2 text-sm font-bold text-amber-200">🎁 Giftcode</div>
+            <div className="flex gap-2">
+              <input data-testid="giftcode-input" value={giftCode} onChange={(e) => setGiftCode(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') submitGiftcode() }}
+                placeholder="Nhập mã quà tặng…" autoComplete="off"
+                className="min-w-0 flex-1 rounded-lg border border-violet-300/30 bg-black/40 px-3 py-2 text-sm text-violet-50 outline-none placeholder:text-violet-300/50 focus:border-amber-300/60" />
+              <button data-testid="giftcode-redeem" onClick={submitGiftcode}
+                className="nft-btn btn-gold btn-sm shrink-0 transition hover:brightness-110">Nhận</button>
+            </div>
+            {giftMsg ? (
+              <p data-testid="giftcode-message" className={`mt-2 text-sm ${giftMsg.ok ? 'text-emerald-300' : 'text-rose-300'}`}>{giftMsg.text}</p>
+            ) : giftcodeClaimed ? (
+              <p className="mt-2 text-sm text-violet-200/70">Save này đã nhận giftcode đủ bộ tem rồi.</p>
+            ) : null}
           </div>
           <AuthPanel enabled={enabled} user={user} displayName={displayName} syncNote={syncNote} busy={busy} hideLogout
             onLoginDone={onLoginDone} onLogout={onLogout} onUpload={onUpload} onDownload={onDownload} />

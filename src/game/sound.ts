@@ -95,33 +95,140 @@ export function setMusicEnabled(on: boolean) {
   publishAudioDebug()
 }
 
-/* --- Giọng đọc: cao độ/tốc độ theo bậc (thấp cao-nhanh hài, VIP trầm-chậm) --- */
+/* --- Giọng đọc: cao độ/tốc độ theo bậc. v54: giọng cợt nhả Gen Z — trẻ trung,
+   lém lỉnh, nhịp nhanh vui; bậc càng cao càng điềm tĩnh ngầu nhẹ, không trẻ con. --- */
 const VOICE_BY_RARITY: Record<string, { pitch: number; rate: number }> = {
-  white: { pitch: 1.5, rate: 1.15 },   // N
-  green: { pitch: 1.35, rate: 1.1 },   // R
-  blue: { pitch: 1.15, rate: 1.05 },   // SR
-  purple: { pitch: 0.9, rate: 0.95 },  // SSR
-  orange: { pitch: 0.7, rate: 0.9 },   // UR
+  white: { pitch: 1.3, rate: 1.12 },   // N
+  green: { pitch: 1.22, rate: 1.1 },   // R
+  blue: { pitch: 1.12, rate: 1.08 },   // SR
+  purple: { pitch: 1.0, rate: 1.02 },  // SSR
+  orange: { pitch: 0.9, rate: 0.98 },  // UR
+}
+/* Chọn voice tiếng Việt tốt nhất máy có: ưu tiên giọng Natural/Online (Edge,
+   nghe thật nhất), rồi giọng nam nhận diện được qua tên, tránh giọng robot cũ.
+   Danh sách voice nạp bất đồng bộ nên cache + nghe voiceschanged để lần đọc
+   sau chọn đúng; chưa có voice vi thì để trình duyệt tự chọn theo lang. */
+let cachedViVoice: SpeechSynthesisVoice | null = null
+let voicesHooked = false
+function scoreViVoice(v: SpeechSynthesisVoice): number {
+  const name = v.name.toLowerCase()
+  let score = 0
+  if (name.includes('natural')) score += 50
+  if (name.includes('online')) score += 40
+  if (name.includes('neural')) score += 35
+  if (/namminh|nam minh|\bnam\b|male|\bminh\b|\bdung\b|\bhuy\b|\btuan\b|\bkhang\b|\bphuc\b|\blong\b|\bhai\b|\bson\b/.test(name)) score += 20
+  if (/hoaimy|hoai my|female|\blinh\b|\blan\b|\bhuong\b|\btrang\b|\bchi\b|\bmy\b/.test(name)) score -= 10
+  if (name.includes('google')) score += 5 // Google Tiếng Việt rõ hơn giọng hệ thống cũ
+  if (!v.localService) score += 8 // giọng online thường mượt hơn giọng cài sẵn
+  return score
+}
+function pickViVoice(): SpeechSynthesisVoice | null {
+  try {
+    const synth = window.speechSynthesis
+    if (!synth) return null
+    if (!voicesHooked) {
+      voicesHooked = true
+      synth.addEventListener?.('voiceschanged', () => { cachedViVoice = null })
+    }
+    if (cachedViVoice) return cachedViVoice
+    const vi = synth.getVoices().filter((v) => v.lang?.toLowerCase().startsWith('vi'))
+    if (!vi.length) return null
+    cachedViVoice = [...vi].sort((a, b) => scoreViVoice(b) - scoreViVoice(a))[0]
+    return cachedViVoice
+  } catch { return null }
+}
+/* --- v56: giọng thu sẵn (public/voice/<slug>.mp3, giọng cợt nhả Gen Z).
+   Map theo đúng nguyên văn câu nói trong src/data/stamps.ts. Thiếu file
+   (chưa đẩy thư mục voice lên repo / 404) thì tự fallback giọng trình duyệt. --- */
+const QUOTE_VOICE_FILES: Record<string, string> = {
+  'Ựmmm......ừm.........': 'phuong-1',
+  'Đi lazer hong?': 'phuong-2',
+  'Em nghỉ là mình nên làm đơn giản thoi': 'phuong-3',
+  'Ban đầu em có thiết kế như vầy đâu': 'phuong-4',
+  'Anh Lũy, nay họp với bà Anna, anh nói gì với bả': 'phuong-5',
+  'Tào lao, im đi!': 'triet-1',
+  'Tui sao cũng được!': 'khoa-1',
+  'Nay mọi người muốn uống gì?': 'luy-1',
+  'Hết tháng này em báo cáo!': 'huy-1',
+  'Anh Hậu ơi, xcsdf sdfsf werww': 'huy-pham-1',
+  'Nhưng mà hồi nảy nó lỗi á!': 'hoa-1',
+  'Ê nha bà!': 'mi-1',
+  'Thả tim ngón giữa!': 'trang-1',
+  'Cho em xin cục nước đá!': 'uyen-1',
+  'Tối ngày AI AI!': 'triet-huy-1',
+  'Đừng sợ, mình hồi máu nè!': 'loi-tinh-linh',
+  'Ngựa chưa tới, lửa tới trước!': 'hoa-ky-si',
+  'Nghe tiếng sói sấm chưa?': 'loi-lang',
+  'Băng thành không thể phá!': 'bang-ve',
+  'Thiên lôi giáng, vạn vật thần phục!': 'de-vuong-sam',
+  'Sóng nước, cuốn phăng tất cả!': 'custom-water-1',
+  'Thủy triều đã tới, đừng đứng đó nữa!': 'custom-water-2',
+  'Nước lặng thì sâu, sóng này thì đau!': 'custom-water-3',
+  'Ngọn lửa này không thể tắt!': 'custom-fire-1',
+  'Cháy lên đi, đừng có nguội giữa chừng!': 'custom-fire-2',
+  'Lửa đã nhóm, giờ tới lượt ngươi!': 'custom-fire-3',
+  'Sấm sét, xé toạc bầu trời!': 'custom-lightning-1',
+  'Nghe tiếng sấm chưa? Tới rồi đó!': 'custom-lightning-2',
+  'Một tia sét thôi, đủ sáng cả sân!': 'custom-lightning-3',
+}
+let quoteAudio: HTMLAudioElement | null = null
+let quoteAudioSeq = 0
+let lastVoiceFile: string | null = null
+function stopQuoteAudio() {
+  quoteAudioSeq += 1
+  if (quoteAudio) {
+    try { quoteAudio.pause(); quoteAudio.removeAttribute('src'); quoteAudio.load() } catch { /* bỏ qua */ }
+    quoteAudio = null
+  }
 }
 export function cancelSpeech() {
+  stopQuoteAudio()
   try { window.speechSynthesis?.cancel() } catch { /* bỏ qua */ }
 }
-export function speakQuote(text: string, rarity?: string) {
-  if (muted || !voiceOn || !quoteFxOn || !text.trim()) return
+function speakQuoteBrowser(text: string, rarity?: string) {
   try {
     if (typeof window === 'undefined' || !window.speechSynthesis || document.hidden) return
     const synth = window.speechSynthesis
     synth.cancel() // câu mới tới thì hủy câu đang đọc dở, không đọc chồng
     const u = new SpeechSynthesisUtterance(text)
     u.lang = 'vi-VN'
-    const vi = synth.getVoices().find((v) => v.lang?.toLowerCase().startsWith('vi'))
+    const vi = pickViVoice()
     if (vi) u.voice = vi
     const tone = VOICE_BY_RARITY[rarity ?? 'blue'] ?? VOICE_BY_RARITY.blue
     u.pitch = tone.pitch
     u.rate = tone.rate
-    u.volume = 0.95
+    u.volume = 1
     synth.speak(u)
   } catch { /* trình duyệt không hỗ trợ giọng đọc: bỏ qua */ }
+}
+export function speakQuote(text: string, rarity?: string) {
+  if (muted || !voiceOn || !quoteFxOn || !text.trim()) return
+  if (typeof window === 'undefined' || document.hidden) return
+  cancelSpeech() // dừng file/giọng cũ trước khi phát câu mới
+  const slug = QUOTE_VOICE_FILES[text]
+  if (!slug) { speakQuoteBrowser(text, rarity); return }
+  const seq = quoteAudioSeq
+  try {
+    const audio = new Audio(`voice/${slug}.mp3`)
+    quoteAudio = audio
+    lastVoiceFile = `${slug}.mp3`
+    publishAudioDebug()
+    let fellBack = false
+    const fallback = () => {
+      if (fellBack || seq !== quoteAudioSeq) return
+      fellBack = true
+      if (quoteAudio === audio) quoteAudio = null
+      lastVoiceFile = null
+      publishAudioDebug()
+      if (!muted && voiceOn && quoteFxOn && !document.hidden) speakQuoteBrowser(text, rarity)
+    }
+    audio.addEventListener('error', fallback)
+    audio.volume = 1
+    const played = audio.play()
+    if (played && typeof played.catch === 'function') played.catch(fallback)
+  } catch {
+    speakQuoteBrowser(text, rarity)
+  }
 }
 
 /* --- Nhạc nền ambient: pad hợp âm chậm + arpeggio thưa, loop bằng lịch hẹn --- */
@@ -139,7 +246,7 @@ const CHORDS: number[][] = [
 function publishAudioDebug() {
   try {
     ;(window as unknown as { __temAudioState?: unknown }).__temAudioState = {
-      voiceOn, musicOn, quoteFxOn, muted, musicPlaying: musicTimer !== undefined, musicDucked,
+      voiceOn, musicOn, quoteFxOn, muted, musicPlaying: musicTimer !== undefined, musicDucked, lastVoiceFile,
     }
   } catch { /* bỏ qua */ }
 }

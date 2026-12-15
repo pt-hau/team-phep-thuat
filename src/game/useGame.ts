@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ONLINE_WIN_HONOUR } from '../lib/online'
-import { ACHIEVEMENTS, BUILDING_MAP, CUSTOM_BUDGET, CUSTOM_MAX, CUSTOM_SPD_MIN, ENHANCE_MAX, EQUIP_ENHANCE_MAX, EQUIP_INVENTORY_MAX, EQUIP_RARITY_LABEL, EQUIP_SLOT_LABEL, EVOLVE_MAT_CHAOS, EVOLVE_MAT_SAME, EVOLVE_MIN_ENHANCE, HONOUR_MILESTONES, LOGIN_REWARDS, MATERIAL_STAMPS, MAX_STAGE_ID, PACK_COST, PITY_THRESHOLD, RANK_LABEL, SACRIFICE_COINS, SHOP_ITEM_MAP, STAMP_MAP, STAGES, WEEKLY_MISSIONS, bossEquipWeights, buildingPending, buildingRate, buildingUpgradeCost, customPoints, customSkillCap, customSkillDesc, DEFAULT_ELEMENT_QUOTES, enhanceCost, equipEnhanceCost, equipName, equipSellCoins, evolveCost, loginRewardState, materialFor, matKey, rollEquip, rollNewbieGift, rollPackItem, rollRareStamp, shopBoughtToday, stampMapWith, sweepCoins, sweepsLeftToday } from '../data/stamps'
+import { ACHIEVEMENTS, BUILDING_MAP, CUSTOM_BUDGET, CUSTOM_MAX, CUSTOM_SPD_MIN, ENHANCE_MAX, EQUIP_ENHANCE_MAX, EQUIP_INVENTORY_MAX, EQUIP_RARITY_LABEL, EQUIP_SLOT_LABEL, EVOLVE_MAT_CHAOS, EVOLVE_MAT_SAME, EVOLVE_MIN_ENHANCE, HONOUR_MILESTONES, LOGIN_REWARDS, MATERIAL_STAMPS, MAX_STAGE_ID, PACK_COST, PITY_THRESHOLD, RANK_LABEL, SACRIFICE_COINS, SHOP_ITEM_MAP, STAMP_MAP, STAMPS, STAGES, WEEKLY_MISSIONS, bossEquipWeights, buildingPending, buildingRate, buildingUpgradeCost, customPoints, customSkillCap, customSkillDesc, DEFAULT_ELEMENT_QUOTES, enhanceCost, equipEnhanceCost, equipName, equipSellCoins, evolveCost, loginRewardState, materialFor, matKey, rollEquip, rollNewbieGift, rollPackItem, rollRareStamp, shopBoughtToday, stampMapWith, sweepCoins, sweepsLeftToday } from '../data/stamps'
 import { achievementDone, createGame, loadGame, normalizeSave, saveGame, todayKey, weekKey } from './engine'
 import type { BuildingKey, Element, EquipItem, EquipRarity, EquipSlot, GameState, Grade, Rarity, Role, SkillEffect, StampDef, TeamSlot } from './types'
 import { collKey } from './types'
@@ -671,6 +671,33 @@ export function useGame() {
     return def
   }, [])
 
+  /** Giftcode đủ bộ tem (v57): nhập mã trong modal tài khoản, nhận đủ 24 tem
+   *  chiến đấu ×3 bản bậc 1 (đủ ghép lên bậc 2) + 4 tem Nguyên liệu ×5.
+   *  Không phân biệt hoa thường, bỏ khoảng trắng thừa. Mỗi save nhận 1 lần
+   *  (cờ giftcodeFullClaimed trong save, đồng bộ đám mây theo save).
+   *  Trả về 'ok' | 'wrong' (mã sai) | 'claimed' (đã nhận rồi) để UI báo. */
+  const redeemGiftcode = useCallback((code: string): 'ok' | 'wrong' | 'claimed' => {
+    if (code.trim().toLowerCase() !== 'haufulltem2026') return 'wrong'
+    if (stateRef.current.giftcodeFullClaimed) return 'claimed'
+    setState((prev) => {
+      if (prev.giftcodeFullClaimed) return prev
+      const collection = { ...prev.collection }
+      for (const def of STAMPS) {
+        const k = collKey(def.key, 1)
+        collection[k] = (collection[k] ?? 0) + 3
+      }
+      for (const mat of MATERIAL_STAMPS) {
+        const k = matKey(mat.key)
+        collection[k] = (collection[k] ?? 0) + 5
+      }
+      return {
+        ...prev, giftcodeFullClaimed: true, collection,
+        toast: `Đã nhận giftcode: đủ ${STAMPS.length} tem chiến đấu ×3 bản + ${MATERIAL_STAMPS.length} tem Nguyên liệu ×5!`,
+      }
+    })
+    return 'ok'
+  }, [])
+
   /* ---------- Kinh tế v40: cửa hàng ngọc / điểm danh / quét nhanh / tốc độ ---------- */
 
   /** Mua 1 món ở cửa hàng ngọc (v40). Kiểm tra đủ ngọc + giới hạn mua/ngày
@@ -794,6 +821,6 @@ export function useGame() {
     saveGame(fresh)
   }, [])
 
-  return { state, replaceState, notify, merge, setTeamSlot, switchTeam, renameTeam, equipItem, unequipItem, enhanceEquip, sellEquip, openPack, applyBattleResult, resetGame, setLeader, enhance, evolve, dismantle, sacrificeEnhance, buildBuilding, upgradeBuilding, collectBuilding, setDefenseSlot, applyArenaResult, applyOnlineArenaResult, claimDailyChest, claimWeeklyMission, claimAchievement, dismantleAll, createCustomStamp, buyCustomCopy, deleteCustomStamp, toggleMute, claimNewbieGift, buyShopItem, claimLoginReward, sweepStage, setBattleSpeed }
+  return { state, replaceState, notify, merge, setTeamSlot, switchTeam, renameTeam, equipItem, unequipItem, enhanceEquip, sellEquip, openPack, applyBattleResult, resetGame, setLeader, enhance, evolve, dismantle, sacrificeEnhance, buildBuilding, upgradeBuilding, collectBuilding, setDefenseSlot, applyArenaResult, applyOnlineArenaResult, claimDailyChest, claimWeeklyMission, claimAchievement, dismantleAll, createCustomStamp, buyCustomCopy, deleteCustomStamp, toggleMute, claimNewbieGift, redeemGiftcode, buyShopItem, claimLoginReward, sweepStage, setBattleSpeed }
 }
 export type GameApi = ReturnType<typeof useGame>

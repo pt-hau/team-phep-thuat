@@ -858,6 +858,7 @@ export default function App() {
         onToggleVoice={() => { const next = !voiceOn; setVoiceOn(next); setVoiceEnabled(next) }}
         onToggleMusic={() => { const next = !musicOn; setMusicOn(next); setMusicEnabled(next) }}
         onToggleQuoteFx={toggleQuoteFx}
+        giftcodeClaimed={state.giftcodeFullClaimed} onRedeemGiftcode={g.redeemGiftcode}
         onLoginDone={(u, n) => { handleOnlineLogin(u, n); setShowAccount(false) }}
         onLogout={() => { void exitToGate(); setShowAccount(false) }}
         onUpload={handleCloudUpload} onDownload={handleCloudDownload} onClose={() => { setSyncNote(''); setShowAccount(false) }} /> : null}

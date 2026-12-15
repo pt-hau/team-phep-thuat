@@ -33,9 +33,10 @@ export function LobbyPage({ state, onGo, onReset, loggedIn, loginClaimable, onOp
     { id: 'friends', icon: '🤝', label: 'Bạn bè' },
   ]
   return (
-    <section data-testid="page-lobby" className="flex min-h-full gap-2 sm:gap-3">
-      {/* Rail icon dọc bên trái — dính trên cùng khi cuộn (mobile). */}
-      <nav data-testid="lobby-rail" aria-label="Các mục khác" className="lobby-rail scroll-thin sticky top-0 flex w-16 shrink-0 flex-col items-center gap-2 self-start overflow-y-auto pt-1 sm:w-20">
+    <section data-testid="page-lobby" className="lobby-layout flex h-full min-h-0 gap-2 sm:gap-3">
+      {/* Rail icon dọc bên trái — cột cố định theo khung sảnh (v55): không
+          cuộn theo nội dung bên phải; dài hơn khung thì tự cuộn trong cột. */}
+      <nav data-testid="lobby-rail" aria-label="Các mục khác" className="lobby-rail scroll-thin flex min-h-0 w-16 shrink-0 flex-col items-center gap-2 overflow-y-auto pt-1 sm:w-20">
         {rail.map((it) => (
           <button key={it.id} data-testid={`tab-${it.id}`} title={it.label} onClick={() => { playClick(); onGo(it.id) }}
             className="lobby-rail-button nft-panel flex w-full flex-col items-center gap-0.5 px-1 py-2.5 transition hover:brightness-125">
@@ -45,9 +46,10 @@ export function LobbyPage({ state, onGo, onReset, loggedIn, loginClaimable, onOp
         ))}
       </nav>
 
-      {/* Cột chính: tiêu đề + 3 card lớn. */}
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="flex items-center gap-2">
+      {/* Cột chính: tiêu đề + 3 card lớn — cuộn riêng trong cột (v55),
+          menu trái đứng yên. */}
+      <div data-testid="lobby-content" className="lobby-content scroll-thin flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto pr-1">
+        <div className="flex shrink-0 items-center gap-2">
           <h2 className="wizard-title nft-glitch min-w-0 flex-1 truncate text-lg font-black text-amber-200 sm:text-2xl">Sảnh Chờ Phù Thủy</h2>
           {loggedIn ? (
             <button data-testid="open-login-rewards" onClick={onOpenLogin} title="Điểm danh 7 ngày"
@@ -74,7 +76,7 @@ export function LobbyPage({ state, onGo, onReset, loggedIn, loginClaimable, onOp
         </div>
 
         <button data-testid="reset-game" onClick={() => { if (window.confirm('Chơi lại từ đầu? Toàn bộ tem sẽ bị xóa.')) onReset() }}
-          className="nft-btn btn-ghost btn-sm self-center opacity-60">Chơi lại từ đầu</button>
+          className="nft-btn btn-ghost btn-sm shrink-0 self-center opacity-60">Chơi lại từ đầu</button>
       </div>
     </section>
   )

@@ -135,6 +135,11 @@ export interface GameState {
    *  1 tem SR hoặc SSR (50/50). Save cũ thiếu trường này mặc định CHƯA nhận
    *  để người chơi hiện tại cũng thấy quà 1 lần. */
   newbieGiftClaimed: boolean
+  /** Đã nhận giftcode đủ bộ tem chưa (v57): mã nhập trong modal tài khoản,
+   *  nhận đủ 24 tem chiến đấu ×3 bản bậc 1 + 4 tem Nguyên liệu ×5. Cờ trong
+   *  save (đồng bộ đám mây theo save) nên mỗi save chỉ nhận 1 lần. Save cũ
+   *  thiếu trường này mặc định CHƯA nhận. */
+  giftcodeFullClaimed: boolean
   /** Cửa hàng ngọc (v40): ngày (YYYY-MM-DD) của lượt mua đang tính giới hạn/ngày
    *  và số lần đã mua từng món trong ngày đó (id món -> số lần). Sang ngày mới
    *  tự reset khi mua/xem. */
