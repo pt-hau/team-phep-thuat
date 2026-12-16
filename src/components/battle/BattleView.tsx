@@ -16,7 +16,7 @@ import type { BattleUnit } from '../../game/types'
 import { activeUnit } from '../../game/types'
 import { ArrowLeftRight, Bot, FastForward, Trophy, Swords } from 'lucide-react'
 import { SkillIcon } from '../SkillIcon'
-import { ALL_VFX_SRCS, leaderSkillIconSrc, skillIconSrc } from '../../data/skillAssets'
+import { leaderSkillIconSrc, skillIconSrc } from '../../data/skillAssets'
 
 export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleSpeed, quoteFxOn, onToggleQuoteFx, onAct, onSwap, onLeaderSkill, onExit, onRematch, onDetail }: {
   battle: BattleState; currentActor: BattleUnit | null; fx: { uid: string; text: string; id: number } | null; skillFx: SkillFx;
@@ -44,9 +44,6 @@ export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleS
   onLeaderRef.current = onLeaderSkill
   const autoGuardRef = useRef({ auto, isPlayerTurn, winner: battle.winner, skillFx })
   autoGuardRef.current = { auto, isPlayerTurn, winner: battle.winner, skillFx }
-  // v75: nạp trước spritesheet VFX để khung đầu tung chiêu không bị trống;
-  // thiếu file thì lỗi tải lặng, hiệu ứng MOBA CSS vẫn chạy.
-  useEffect(() => { ALL_VFX_SRCS.forEach((src) => { const img = new Image(); img.src = src }) }, [])
   const leaderInfo = battle.leaderSkill.player
   const leaderUsed = battle.leaderSkillUsed.player
   useEffect(() => {

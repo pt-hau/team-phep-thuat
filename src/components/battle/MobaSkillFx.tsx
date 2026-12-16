@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import { ELEMENT_COLOR } from '../../data/stamps'
-import { LEADER_VFX_SHEETS, VFX_SHEETS } from '../../data/skillAssets'
+import { PixelfxCanvas } from './PixelfxCanvas'
 import type { BattleUnit, Rarity } from '../../game/types'
 import type { SkillFx } from './types'
 
@@ -463,26 +463,18 @@ export function MobaSkillFx({ fx, target, actor, speed }: {
         </svg>
       ) : null}
 
-      {/* v75: spritesheet VFX (CodeManu/ansimuz) phủ tại mục tiêu trên nền
-          MOBA; thiếu file thì nền trống, hiệu ứng MOBA vẫn chạy như cũ. */}
-      {(() => {
-        const sheet = fx.leader ? LEADER_VFX_SHEETS[fx.element] : VFX_SHEETS[kind]
-        const h = Math.round((compact ? 175 : 245) * profile.scale * (kind === 'burn' && !fx.leader ? 0.85 : 1))
-        return (
-          <span
-            data-testid="sprite-vfx"
-            data-kind={kind}
-            data-src={sheet.src}
-            className="sprite-vfx"
-            style={{
-              left: `${tx}%`, top: `${ty}%`,
-              width: Math.round(h * sheet.aspect), height: h,
-              backgroundImage: `url(${sheet.src})`,
-              '--frames': sheet.frames,
-            } as CSSProperties}
-          />
-        )
-      })()}
+      {/* v76: hiệu ứng pixelfx bản mềm, to + nhiều lớp phủ tại mục tiêu
+          trên nền MOBA (patch-gg/pixelfx, MIT — xem CREDITS.md). */}
+      <PixelfxCanvas
+        kind={kind}
+        leader={!!fx.leader}
+        scale={profile.scale}
+        speed={speed}
+        tx={tx}
+        targetSide={targetSide}
+        compact={compact}
+        fxId={fx.id}
+      />
 
       <MobaParticles
         kind={kind}

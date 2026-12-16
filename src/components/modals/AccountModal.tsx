@@ -91,7 +91,7 @@ export function AccountModal({ enabled, user, displayName, syncNote, busy, onPro
           </div>
           <p data-testid="asset-credits" className="mb-3 text-center text-[11px] leading-relaxed text-white/45">
             Icon chiêu: <a className="underline" href="https://bobkingg.itch.io/rpg-skill-icons-pack" target="_blank" rel="noreferrer">bobkingg</a> (CC0) ·
-            Hiệu ứng chiêu: <a className="underline" href="https://codemanu.itch.io/vfx-free-pack" target="_blank" rel="noreferrer">CodeManu</a> + <a className="underline" href="https://ansimuz.itch.io/explosion-animations-pack" target="_blank" rel="noreferrer">ansimuz</a> (CC0)
+            Hiệu ứng chiêu: <a className="underline" href="https://github.com/patch-gg/pixelfx" target="_blank" rel="noreferrer">pixelfx</a> (MIT)
           </p>
           <AuthPanel enabled={enabled} user={user} displayName={displayName} syncNote={syncNote} busy={busy} hideLogout
             onLoginDone={onLoginDone} onLogout={onLogout} onUpload={onUpload} onDownload={onDownload} />
