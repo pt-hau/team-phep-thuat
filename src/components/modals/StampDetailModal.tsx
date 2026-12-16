@@ -1,7 +1,7 @@
 import { ELEMENT_LABEL, CLASS_DESC, EQUIP_RARITY_COLOR, EQUIP_RARITY_LABEL, EQUIP_SLOT_ICON, RANK_LABEL, RARITY_BORDER, RARITY_LABEL, ROLE_LABEL, enhanceMult, equipBonusFor, equipName, gradeMult, gradeStars } from '../../data/stamps'
 import type { EquipItem, EquippedPair, Grade, StampDef } from '../../game/types'
 import type { CSSProperties } from 'react'
-import { X } from 'lucide-react'
+import { Crown, Heart, Shield, Swords, Wind, X } from 'lucide-react'
 import { CardArtSwap, getCardFaces, resolveCardFx } from '../cardFx'
 import { SkillIcon } from '../SkillIcon'
 import { ElementIcon } from '../ElementIcon'
@@ -34,10 +34,10 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
   const detailSwapOn = detailFx.swap !== 'none' && detailFaces.length > 1
   const effectLabel = { damage: 'Sát thương', heal: 'Hồi máu', shield: 'Khiên', stun: 'Choáng', burn: 'Đốt', drain: 'Hút máu' }[def.skillEffect]
   const rows = [
-    { label: 'Công', icon: '⚔️', value: atk, max: 120 },
-    { label: 'Thủ', icon: '🛡️', value: defStat, max: 50 },
-    { label: 'HP', icon: '❤️', value: hp, max: 650 },
-    { label: 'Tốc', icon: '💨', value: def.spd, max: 20 },
+    { label: 'Công', icon: Swords, value: atk, max: 120 },
+    { label: 'Thủ', icon: Shield, value: defStat, max: 50 },
+    { label: 'HP', icon: Heart, value: hp, max: 650 },
+    { label: 'Tốc', icon: Wind, value: def.spd, max: 20 },
   ]
   return (
     <div data-testid="stamp-detail-modal" className="modal-shell absolute inset-0 z-[55] flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
@@ -50,7 +50,7 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
               ) : def.art ? <img src={def.art} alt={def.name} className="h-full w-full object-cover object-top" style={evolved ? { filter: 'saturate(1.5) brightness(1.08)' } : undefined} /> : <div className="flex h-full items-center justify-center text-6xl">{portraitEmoji}</div>}
             </div>
             <div className="min-w-0">
-              <p className="text-lg font-black leading-tight">{isLeader ? '👑 ' : ''}{evolved ? '✦ ' : ''}{def.name}{enhanceLevel > 0 ? ` +${enhanceLevel}` : ''}</p>
+              <p className="text-lg font-black leading-tight">{isLeader ? <Crown size={16} className="mr-1 inline text-amber-300" /> : null}{evolved ? '✦ ' : ''}{def.name}{enhanceLevel > 0 ? ` +${enhanceLevel}` : ''}</p>
               <p className="mt-1 flex flex-wrap items-center gap-1.5">
                 <span className="rounded bg-amber-300 px-1.5 py-0.5 text-[11px] font-black text-slate-900">{RANK_LABEL[def.rarity]}</span>
                 <span className="text-sm font-black text-yellow-200">{gradeStars(grade)}</span>
@@ -67,7 +67,7 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
         <div className="mt-3 space-y-2">
           {rows.map((r) => (
             <div key={r.label} className="flex items-center gap-2 text-sm font-bold">
-              <span className="w-[68px] shrink-0 whitespace-nowrap text-[13px]">{r.icon} {r.label}</span>
+              <span className="flex w-[68px] shrink-0 items-center gap-1 whitespace-nowrap text-[13px]"><r.icon size={14} className="text-amber-300" />{r.label}</span>
               <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/10">
                 <div className="h-full rounded-full bg-gradient-to-r from-violet-400 to-amber-300" style={{ width: `${Math.min(100, (r.value / r.max) * 100)}%` }} />
               </div>
@@ -97,7 +97,7 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
         ) : null}
         {equipItems.some((e) => e.item) ? (
           <div data-testid="detail-equip" className="mt-3 rounded-xl bg-white/5 px-3 py-2 ring-1 ring-white/15">
-            <p className="text-sm font-black">⚔️ Trang bị đang gắn</p>
+            <p className="flex items-center gap-1.5 text-sm font-black"><Swords size={15} className="text-amber-300" />Trang bị đang gắn</p>
             {equipItems.map(({ slot, item }) => item ? (
               <p key={slot} className="mt-0.5 text-xs font-bold" style={{ color: EQUIP_RARITY_COLOR[item.rarity] }}>
                 {EQUIP_SLOT_ICON[slot]} {equipName(item)}{item.level ? ` +${item.level}` : ''} · {EQUIP_RARITY_LABEL[item.rarity]}

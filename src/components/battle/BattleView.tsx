@@ -9,11 +9,11 @@ import { skillImpactMs } from './types'
 import type { BattleState, SkillFx } from './types'
 import { ELEMENT_ICON, LEADER_SKILLS, STAGES } from '../../data/stamps'
 import { aiChoose, aiShouldUseLeaderSkill } from '../../game/engine'
-import { motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import type { BattleUnit } from '../../game/types'
 import { activeUnit } from '../../game/types'
-import { ArrowLeftRight, Bot, FastForward, Trophy, Swords } from 'lucide-react'
+import { ArrowLeftRight, Bot, DoorOpen, FastForward, MessageCircle, Trophy, Swords } from 'lucide-react'
 import { SkillIcon } from '../SkillIcon'
 import { leaderSkillIconSrc, skillIconSrc } from '../../data/skillAssets'
 
@@ -113,6 +113,19 @@ export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleS
         <p className="battle-hint relative z-10 mx-auto mt-2 w-fit max-w-full rounded-full bg-black/35 px-3 py-0.5 text-center text-xs font-bold text-white">Nước khắc Lửa · Lửa khắc Sét · Sét khắc Nước · Hệ khắc gây 1.3x, hệ bị khắc chỉ 0.8x</p>
         {isHitFx && fxTarget ? <PixelfxCanvas key={fx.id} kind={fxTarget.side === 'enemy' ? (player.element === 'fire' ? 'meteor' : player.element === 'water' ? 'wave' : 'lightning') : (enemy.element === 'fire' ? 'meteor' : enemy.element === 'water' ? 'wave' : 'lightning')} leader={false} scale={1} speed={speed} tx={fxTarget.side === 'enemy' ? 77 : 23} targetSide={fxTarget.side} compact={typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches} fxId={fx.id} stampKey={fxTarget.side === 'enemy' ? player.key : enemy.key} normal /> : null}
             {skillFx ? <SkillFxLayer key={skillFx.id} fx={skillFx} target={skillTarget} actor={skillActor} icon={skillIcon} speed={speed} /> : null}
+        {/* v83: số sát thương/hồi máu lớp TRÊN CÙNG (z-30), trên cả canvas
+            pixelfx z-20 phủ thẻ — trước đây nằm trong SoloUnit (cụm thẻ
+            z-10) nên bị hiệu ứng/thẻ che. */}
+        <AnimatePresence>
+          {fx && fxTarget ? (
+            <motion.span key={fx.id} data-testid="battle-dmg"
+              initial={{ opacity: 0, y: 6, scale: 0.6 }} animate={{ opacity: 1, y: -30, scale: 1.15 }} exit={{ opacity: 0 }}
+              transition={{ duration: 0.85 / speed, ease: 'easeOut' }}
+              className={`nft-dmg battle-dmg-overlay battle-dmg-overlay--${fxTarget.side} ${fx.text.startsWith('+') ? 'nft-dmg--heal' : ''}`}>
+              {fx.text}
+            </motion.span>
+          ) : null}
+        </AnimatePresence>
       </motion.div>
 
       {/* v34: min-w-0 + w-full — hộp log là flex-item có mx-auto nên
@@ -148,9 +161,9 @@ export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleS
             </div>
           </div>
           <div className="battle-controls flex flex-wrap items-center justify-center gap-2">
-            <motion.button whileTap={{ scale: 0.96 }} data-testid="battle-exit-icon" title="Rời trận" aria-label="Rời trận" onClick={onExit} className="battle-control battle-control--exit flex items-center justify-center rounded-xl bg-gradient-to-b from-slate-600 to-slate-800 px-2.5 py-2 text-[13px] font-black text-white/80 shadow-lg ring-1 ring-white/20 transition hover:from-rose-500 hover:to-rose-700 hover:text-white"><span aria-hidden className="text-base leading-none">🚪</span></motion.button>
+            <motion.button whileTap={{ scale: 0.96 }} data-testid="battle-exit-icon" title="Rời trận" aria-label="Rời trận" onClick={onExit} className="battle-control battle-control--exit flex items-center justify-center rounded-xl bg-gradient-to-b from-slate-600 to-slate-800 px-2.5 py-2 text-[13px] font-black text-white/80 shadow-lg ring-1 ring-white/20 transition hover:from-rose-500 hover:to-rose-700 hover:text-white"><DoorOpen className="h-4 w-4" /></motion.button>
             <motion.button whileTap={{ scale: 0.96 }} data-testid="battle-speed" title="Tốc độ trận: bấm để đổi 1x / 2x" onClick={onToggleSpeed} className={`battle-control battle-control--speed flex items-center justify-center gap-1 rounded-xl px-2.5 py-2 text-[13px] font-black shadow-lg transition ${speed === 2 ? 'bg-gradient-to-b from-sky-300 to-sky-500 text-slate-900 ring-2 ring-sky-200' : 'bg-gradient-to-b from-slate-600 to-slate-800 text-white/70 ring-1 ring-white/20'}`}><FastForward className="h-3.5 w-3.5" /><span className="battle-control-label">{speed}x</span></motion.button>
-            <motion.button whileTap={{ scale: 0.96 }} data-testid="toggle-quote-fx-battle" aria-pressed={quoteFxOn} title={`Hiệu ứng câu nói: ${quoteFxOn ? 'Bật' : 'Tắt'} — bấm để ${quoteFxOn ? 'tắt' : 'bật'}`} onClick={onToggleQuoteFx} className={`battle-control battle-control--quote relative flex items-center justify-center rounded-xl px-2.5 py-2 text-[13px] font-black shadow-lg transition ${quoteFxOn ? 'bg-gradient-to-b from-emerald-300 to-emerald-500 text-slate-900 ring-2 ring-emerald-200' : 'bg-gradient-to-b from-slate-600 to-slate-800 text-white/70 ring-1 ring-white/20'}`}><span aria-hidden className={`text-base leading-none ${quoteFxOn ? '' : 'opacity-50 grayscale'}`}>💬</span>{!quoteFxOn ? <span aria-hidden className="battle-quote-slash" /> : null}</motion.button>
+            <motion.button whileTap={{ scale: 0.96 }} data-testid="toggle-quote-fx-battle" aria-pressed={quoteFxOn} title={`Hiệu ứng câu nói: ${quoteFxOn ? 'Bật' : 'Tắt'} — bấm để ${quoteFxOn ? 'tắt' : 'bật'}`} onClick={onToggleQuoteFx} className={`battle-control battle-control--quote relative flex items-center justify-center rounded-xl px-2.5 py-2 text-[13px] font-black shadow-lg transition ${quoteFxOn ? 'bg-gradient-to-b from-emerald-300 to-emerald-500 text-slate-900 ring-2 ring-emerald-200' : 'bg-gradient-to-b from-slate-600 to-slate-800 text-white/70 ring-1 ring-white/20'}`}><MessageCircle className={`h-4 w-4 ${quoteFxOn ? '' : 'opacity-50'}`} />{!quoteFxOn ? <span aria-hidden className="battle-quote-slash" /> : null}</motion.button>
             <motion.button whileTap={{ scale: 0.96 }} data-testid="auto-battle" disabled={!!battle.winner} onClick={() => setAuto((v) => !v)} className={`battle-control battle-control--auto flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-black shadow-lg transition ${auto ? 'bg-gradient-to-b from-emerald-300 to-emerald-500 text-slate-900 ring-2 ring-emerald-200' : 'bg-gradient-to-b from-slate-600 to-slate-800 text-white/70 ring-1 ring-white/20'}`}><Bot className="h-3.5 w-3.5" /><span className="battle-control-label">{auto ? 'Đang tự động' : 'Tự động'}</span></motion.button>
             <motion.button whileTap={{ scale: 0.96 }} data-testid="attack" disabled={auto || !isPlayerTurn || !!battle.winner || !!skillFx} onClick={() => onAct(false)} className="battle-control battle-control--attack flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-rose-500 to-rose-700 px-3 py-2 text-[13px] font-black text-white shadow-lg ring-1 ring-rose-300/60 transition hover:brightness-110 disabled:opacity-50"><Swords className="h-3.5 w-3.5" /><span className="battle-control-label">Đánh thường</span><span className="battle-control-bonus rounded-full bg-black/30 px-1.5 py-0.5 text-[11px] font-black">+1⚡</span></motion.button>
             <motion.button whileTap={{ scale: 0.96 }} data-testid="use-skill" disabled={auto || !isPlayerTurn || !!battle.winner || !!skillFx || player.energy < player.skillEnergyCost} onClick={() => onAct(true, 1)} className={`battle-control battle-control--skill flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-black shadow-lg transition ${skillReady ? 'skill-ready bg-gradient-to-b from-amber-300 to-yellow-500 text-slate-900 ring-2 ring-amber-200' : 'bg-gradient-to-b from-slate-600 to-slate-800 text-white/60 ring-1 ring-white/20'}`}><SkillIcon testId="skill-button-icon" src={skillIconSrc(player.key, player.element, player.skillEffect)} fallback="⚡" size={22} /><span className="battle-skill-label">{player.skillName} · {player.skillEnergyCost}⚡</span>{skillReady && !player.skill2 ? <span className="battle-skill-ready"> · SẴN SÀNG!</span> : null}</motion.button>

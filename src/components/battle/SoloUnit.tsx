@@ -1,6 +1,7 @@
+import { Crown, Flame, Heart, Shield, Sparkle, Zap } from 'lucide-react'
 import { ELEMENT_COLOR, RANK_LABEL, gradeStars } from '../../data/stamps'
 import { ElementIcon } from '../ElementIcon'
-import { AnimatePresence, motion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import type { CSSProperties } from 'react'
 import type { BattleUnit } from '../../game/types'
 import { Sigil } from './NftFx'
@@ -57,7 +58,7 @@ export function SoloUnit({ unit, fx, variant, isCurrent, skillActive = false, at
               className={`battle-unit-card relative overflow-hidden rounded-lg bg-gradient-to-b from-[#1d1038] to-[#0b0618] text-left text-white shadow-2xl ${skillActive ? 'skill-ready' : ''}`}
               style={{ '--c': ELEMENT_COLOR[unit.element] } as CSSProperties}>
               <div className="battle-card-head flex items-start justify-between px-1.5 pt-1.5">
-                <span className="battle-card-name min-w-0 truncate font-black leading-tight">{unit.isLeader ? '👑 ' : ''}{unit.evolved ? '✦ ' : ''}{unit.name}{unit.enhanceLevel > 0 ? ` +${unit.enhanceLevel}` : ''}</span>
+                <span className="battle-card-name min-w-0 truncate font-black leading-tight">{unit.isLeader ? <Crown size={12} className="mr-0.5 inline text-amber-300" /> : null}{unit.evolved ? '✦ ' : ''}{unit.name}{unit.enhanceLevel > 0 ? ` +${unit.enhanceLevel}` : ''}</span>
                 <span className="battle-card-rank ml-1 shrink-0 rounded-sm bg-amber-300 px-1 py-px font-black tracking-wide text-slate-900 shadow">{RANK_LABEL[unit.rarity]}</span>
               </div>
               <div className={`battle-card-portrait relative mx-1.5 mb-1.5 mt-1 aspect-square overflow-hidden rounded-md bg-gradient-to-br ${unit.gradient}`}>
@@ -71,15 +72,15 @@ export function SoloUnit({ unit, fx, variant, isCurrent, skillActive = false, at
                 <span className="battle-card-element absolute left-1 top-1 z-10" aria-hidden><ElementIcon element={unit.element} size={22} /></span>
                 {unit.skill2 ? <span className="absolute left-[27px] top-1 z-10 rounded-[22%] ring-1 ring-fuchsia-300/70" aria-hidden><ElementIcon element={unit.skill2.element} size={22} /></span> : null}
                 <span className="battle-card-stars absolute right-1 top-1 z-10 font-black text-yellow-200" style={{ textShadow: '0 1px 3px rgba(0,0,0,.6)' }}>{gradeStars(unit.grade)}</span>
-                <span className="battle-card-cost absolute bottom-1 left-1 z-10 rounded-full bg-black/55 px-1.5 py-0.5 font-black text-amber-200">{unit.maxEnergy}⚡</span>
+                <span className="battle-card-cost absolute bottom-1 left-1 z-10 rounded-full bg-black/55 px-1.5 py-0.5 font-black text-amber-200">{unit.maxEnergy}<Zap size={11} className="inline" /></span>
                 {unit.evolved && unit.evolvedEmoji && unit.art ? <span className="absolute bottom-1 right-1 z-10 rounded-full bg-amber-300 px-1.5 py-0.5 text-sm shadow">{unit.evolvedEmoji}</span> : null}
               </div>
               {/* Trạng thái trong trận (khiên/choáng/đốt): chip nhỏ góc phải dưới ảnh. */}
               {unit.shield > 0 || unit.stun || unit.burn > 0 ? (
                 <span className="battle-card-status absolute bottom-2 right-2 z-20 flex gap-1">
-                  {unit.shield > 0 ? <span className="rounded-full bg-sky-950/80 px-1.5 py-0.5 font-black text-sky-200 ring-1 ring-sky-300/50">🛡️{unit.shield}</span> : null}
-                  {unit.stun ? <span className="rounded-full bg-violet-950/80 px-1.5 py-0.5 font-black text-violet-200 ring-1 ring-violet-300/50">💫</span> : null}
-                  {unit.burn > 0 ? <span className="rounded-full bg-orange-950/80 px-1.5 py-0.5 font-black text-orange-200 ring-1 ring-orange-300/50">🔥{unit.burn}</span> : null}
+                  {unit.shield > 0 ? <span className="rounded-full bg-sky-950/80 px-1.5 py-0.5 font-black text-sky-200 ring-1 ring-sky-300/50"><Shield size={11} className="mr-0.5 inline" />{unit.shield}</span> : null}
+                  {unit.stun ? <span className="rounded-full bg-violet-950/80 px-1.5 py-0.5 font-black text-violet-200 ring-1 ring-violet-300/50"><Sparkle size={11} className="inline" /></span> : null}
+                  {unit.burn > 0 ? <span className="rounded-full bg-orange-950/80 px-1.5 py-0.5 font-black text-orange-200 ring-1 ring-orange-300/50"><Flame size={11} className="mr-0.5 inline" />{unit.burn}</span> : null}
                 </span>
               ) : null}
             </div>
@@ -88,18 +89,12 @@ export function SoloUnit({ unit, fx, variant, isCurrent, skillActive = false, at
         {/* Thanh máu ĐỎ mảnh, rộng bằng thẻ, gắn sát dưới thẻ. */}
         <div data-testid={`hp-bar-${unit.side}`} className="bfx-hp relative z-20 mx-auto">
           <motion.div data-testid={`hp-fill-${unit.side}`} className="bfx-hp-fill" animate={{ width: `${pct}%` }} transition={{ type: 'spring', stiffness: 110 * speed * speed, damping: 22 * speed, delay: skillOn ? skillImpactMs() / 1000 / speed : 0 }} />
-          <span className="battle-hp-text absolute inset-0 flex items-center justify-center font-black text-white" style={{ textShadow: '0 1px 2px rgba(0,0,0,.9)' }}>❤️ {unit.hp}/{unit.maxHp}</span>
+          <span className="battle-hp-text absolute inset-0 flex items-center justify-center font-black text-white" style={{ textShadow: '0 1px 2px rgba(0,0,0,.9)' }}><Heart size={11} className="mr-0.5 inline" />{unit.hp}/{unit.maxHp}</span>
         </div>
         <Sigil color={full ? '#fbbf24' : spec.color} hot={isCurrent || skillActive} full={full} dur={spec.spin} reverse={spec.reverse} size={140} />
-        <AnimatePresence>
-          {isFx ? (
-            <motion.span key={fx.id} initial={{ opacity: 0, y: 6, scale: 0.6 }} animate={{ opacity: 1, y: -30, scale: 1.15 }} exit={{ opacity: 0 }}
-              transition={{ duration: 0.85 / speed, ease: 'easeOut' }}
-              className={`nft-dmg absolute left-1/2 top-0 z-30 -translate-x-1/2 whitespace-nowrap ${fx.text.startsWith('+') ? 'nft-dmg--heal' : ''}`}>
-              {fx.text}
-            </motion.span>
-          ) : null}
-        </AnimatePresence>
+        {/* v83: số sát thương chuyển sang lớp overlay trên cùng ở
+            BattleView (.battle-dmg-overlay z-30) để không bị canvas
+            hiệu ứng pixelfx (z-20, trên thẻ) che. */}
         {dead ? <span className="absolute inset-0 z-30 flex items-center justify-center text-3xl font-black text-rose-200 drop-shadow">GỤC</span> : null}
       </div>
     </motion.div>

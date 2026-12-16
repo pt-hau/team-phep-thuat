@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { StampCard } from '../StampCard'
-import { SceneFx } from '../SceneFx'
+import { Swords } from 'lucide-react'
 import { NftSlot } from '../NftSlot'
 import { ELEMENT_LABEL, EQUIP_RARITY_COLOR, EQUIP_SLOT_ICON, LEADER_SKILLS, equipBonusFor, equipName } from '../../data/stamps'
 import type { GameState, Grade, StampDef } from '../../game/types'
@@ -21,7 +21,7 @@ export function TeamPage({ state, g, defsMap, ownedGroups, onDetail }: {
   const leaderSkill = leaderDef ? LEADER_SKILLS[leaderDef.element] : null
   return (
     <section data-testid="page-team">
-      <div className="mb-1 flex items-end gap-2"><SceneFx variant="team" size={84} className="-mb-2" /><h2 className="wizard-title pb-2 text-xl font-black text-amber-200">Ghép đội · 5 tem đánh tuần tự ({teamSlotsOwned}/5)</h2></div>
+      <div className="mb-1 flex items-center gap-2"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-500/20 text-amber-200 ring-1 ring-amber-300/35"><Swords size={19} /></span><h2 className="wizard-title text-xl font-black text-amber-200">Ghép đội · 5 tem đánh tuần tự ({teamSlotsOwned}/5)</h2></div>
       {/* v41: 3 đội lưu sẵn — đội đang chọn dùng khi vào màn/đấu trường/live. */}
       <div className="mb-3 flex flex-wrap items-center gap-2">
         {[0, 1, 2].map((i) => {

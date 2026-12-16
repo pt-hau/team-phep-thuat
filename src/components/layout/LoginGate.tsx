@@ -1,3 +1,4 @@
+import { SceneFx } from '../SceneFx'
 import bgGateImg from '../../assets/scenes/bg-gate.webp'
 import { AuthPanel } from '../auth/AuthPanel'
 import FallingParticles from '../FallingParticles'
@@ -21,7 +22,7 @@ export function LoginGate({ onLoginDone, onLogout, onUpload, onDownload, onGuest
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,#7c3aed55_0%,transparent_55%)]" style={{ zIndex: -15 }} />
       <div className="scene-bg" style={{ backgroundImage: `url(${bgGateImg})`, zIndex: -15 }} />
       <div className="nft-panel nft-panel-roomy relative z-40 w-full max-w-md text-center">
-        <p className="text-6xl">🧙‍♂️</p>
+        <div className="flex justify-center"><SceneFx variant="lobby-team" size={150} /></div>
         <h1 className="wizard-title nft-glitch mt-2 text-3xl font-black text-amber-200">Tem Phép Thuật</h1>
         <p className="mt-1 text-sm text-white/70">Học viện phù thủy · Đấu tem 5 đấu 5 · Sưu tầm, cường hóa, tiến hóa</p>
         <div className="mt-4 text-left">

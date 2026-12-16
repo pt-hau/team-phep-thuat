@@ -5,7 +5,6 @@ import { ELEMENT_LABEL, MATERIAL_STAMPS, PACK_COST, PITY_THRESHOLD, RANK_LABEL, 
 import type { Element, GameState, Grade, StampDef } from '../../game/types'
 import { collKey } from '../../game/types'
 import { Sparkles } from 'lucide-react'
-import { SceneFx } from '../SceneFx'
 import { ElementIcon } from '../ElementIcon'
 
 export function CollectionPage({ state, allStamps, elementFilter, onFilterChange, onDetail, onOpenPack }: {
@@ -20,7 +19,6 @@ export function CollectionPage({ state, allStamps, elementFilter, onFilterChange
       {/* v68: mo goi tem nam o dau trang Bo tem (truoc o header, user thay vuong).
           Gia + bao hiem pity + modal ket qua giu nguyen nhu cu. */}
       <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl bg-violet-500/10 px-3 py-2 ring-1 ring-amber-300/30">
-        <SceneFx variant="collection" size={72} className="-my-2" />
         <button data-testid="open-pack" disabled={state.coins < PACK_COST} onClick={onOpenPack}
           className="flex items-center gap-1.5 nft-btn btn-gold disabled:opacity-50">
           <Sparkles className="h-4 w-4" />Mở gói tem · {PACK_COST} xu

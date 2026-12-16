@@ -1,5 +1,5 @@
 import { StampCard } from '../StampCard'
-import { SceneFx } from '../SceneFx'
+import { Camera, Wand2 } from 'lucide-react'
 import { ElementIcon } from '../ElementIcon'
 import { NftSlot } from '../NftSlot'
 import {
@@ -148,7 +148,7 @@ export function MakerSection({ state, g, onDetail }: { state: GameState; g: Game
 
   return (
     <section className="nft-panel p-3">
-      <div className="mb-1 flex items-end gap-2"><SceneFx variant="maker" size={84} className="-mb-2" /><h2 className="pb-2 text-lg font-black">Tự tạo tem</h2></div>
+      <div className="mb-1 flex items-center gap-2"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-500/20 text-amber-200 ring-1 ring-amber-300/35"><Wand2 size={19} /></span><h2 className="text-lg font-black">Tự tạo tem</h2></div>
       <p className="mb-3 text-sm text-white/70">
         Tự chọn ảnh, hệ, lớp, kỹ năng và chia điểm chỉ số theo ngân sách từng bậc — tem tự tạo mạnh ngang tem mẫu cùng bậc, không vượt trội.
         Xếp đội/cường hóa/tiến hóa/ra trận như tem thường, mua thêm bản sao để ghép bậc. Tối đa {CUSTOM_MAX} tem.
@@ -196,10 +196,10 @@ export function MakerSection({ state, g, onDetail }: { state: GameState; g: Game
               <div className="h-full rounded-full bg-gradient-to-r from-violet-400 to-amber-300 transition-all"
                 style={{ width: `${Math.min(100, (points / budget.points) * 100)}%` }} />
             </div>
-            {sliderRow('hp', '❤️ HP', budget.hp[0], budget.hp[1])}
-            {sliderRow('atk', '⚔️ Công', budget.atk[0], budget.atk[1])}
-            {sliderRow('def', '🛡️ Thủ', budget.def[0], budget.def[1])}
-            {sliderRow('spd', '💨 Tốc', CUSTOM_SPD_MIN, budget.spdCap)}
+            {sliderRow('hp', 'HP', budget.hp[0], budget.hp[1])}
+            {sliderRow('atk', 'Công', budget.atk[0], budget.atk[1])}
+            {sliderRow('def', 'Thủ', budget.def[0], budget.def[1])}
+            {sliderRow('spd', 'Tốc', CUSTOM_SPD_MIN, budget.spdCap)}
             <p className="text-[11px] text-white/50">Điểm = HP/3,2 + Công×1,7 + Thủ×1,9 (chỉ số sau nội tại lớp, đúng số trong trận). Kéo thanh trượt không vượt được ngân sách và trần từng chỉ số.</p>
           </div>
 
@@ -238,7 +238,7 @@ export function MakerSection({ state, g, onDetail }: { state: GameState; g: Game
           <p className="mb-1 text-xs font-bold text-white/70">Ảnh cá nhân (tùy chọn)</p>
           <div className="mb-1 flex items-center gap-2">
             <label className="compact-choice cursor-pointer rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold ring-1 ring-white/20 hover:bg-white/20">
-              📷 Chọn ảnh từ máy
+              <span className="inline-flex items-center gap-1.5"><Camera size={15} />Chọn ảnh từ máy</span>
               <input data-testid="maker-upload" type="file" accept="image/*" className="hidden"
                 onChange={(e) => { void onUpload(e.target.files?.[0]); e.target.value = '' }} />
             </label>

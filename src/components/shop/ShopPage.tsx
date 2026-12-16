@@ -6,8 +6,16 @@ import { playCoin } from '../../game/sound'
 import type { GameState } from '../../game/types'
 import type { GameApi } from '../../game/useGame'
 import { PackResultModal } from '../modals/PackResultModal'
-import { SceneFx } from '../SceneFx'
 import { ElementIcon } from '../ElementIcon'
+import { SkillIcon } from '../SkillIcon'
+
+// v85: icon vật phẩm đồng bộ một hệ bobkingg CC0 (public/icons), cùng
+// khung/kích thước; đá + tem nguyên liệu dùng ElementIcon theo hệ.
+const ITEM_ICON: Record<string, { src: string; filter?: string }> = {
+  pack: { src: 'icons/leader-water.png', filter: 'hue-rotate(90deg) saturate(1.6) brightness(1.1)' },
+  coins: { src: 'icons/fallback-heal.png', filter: 'hue-rotate(60deg) saturate(1.8) brightness(1.15)' },
+  'equip-box': { src: 'icons/fallback-shield.png', filter: 'hue-rotate(30deg) saturate(1.5) brightness(1.1)' },
+}
 
 /**
  * Cửa hàng ngọc (v40): chỗ tiêu ngọc tích lũy từ qua màn / rương ngày /
@@ -21,7 +29,6 @@ export function ShopPage({ state, g }: { state: GameState; g: GameApi }) {
   return (
     <section data-testid="page-shop" className="nft-panel p-3">
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <SceneFx variant="shop" size={72} className="-my-2" />
         <h2 className="wizard-title flex items-center gap-2 text-lg font-black text-amber-200">
           <ShoppingBag className="h-5 w-5" />Cửa hàng ngọc
         </h2>
@@ -40,9 +47,11 @@ export function ShopPage({ state, g }: { state: GameState; g: GameApi }) {
           const afford = state.gems >= item.priceGems
           return (
             <div key={item.id} className="nft-inner flex min-w-0 flex-col text-center ring-1 ring-white/10">
-              {item.id.startsWith('stone-') || item.id.startsWith('mat-')
-                ? <p className="flex justify-center" aria-hidden><ElementIcon element={item.id.split('-')[1] as 'water' | 'fire' | 'lightning'} size={40} /></p>
-                : <p className="text-4xl leading-none" aria-hidden>{item.icon}</p>}
+              <p className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-500/15 ring-1 ring-amber-300/30" aria-hidden>
+                {item.id.startsWith('stone-') || item.id.startsWith('mat-')
+                  ? <ElementIcon element={item.id.split('-')[1] as 'water' | 'fire' | 'lightning' | 'chaos'} size={36} />
+                  : <SkillIcon src={ITEM_ICON[item.id]?.src ?? 'icons/fallback-shield.png'} fallback={item.icon} size={36} filter={ITEM_ICON[item.id]?.filter} />}
+              </p>
               <p className="mt-1.5 font-black leading-tight">{item.name}</p>
               <p className="mt-0.5 flex-1 text-[11px] leading-snug text-white/60">{item.desc}</p>
               <p className="mt-1 text-[11px] font-bold text-white/50">Hôm nay: {bought}/{item.dailyLimit}</p>

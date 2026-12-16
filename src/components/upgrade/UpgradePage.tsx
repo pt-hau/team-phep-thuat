@@ -6,8 +6,7 @@ import { ENHANCE_MAX, EVOLVE_MAT_CHAOS, EVOLVE_MAT_SAME, EVOLVE_MIN_ENHANCE, MAT
 import type { EquipItem, GameState, Grade, StampDef } from '../../game/types'
 import { collKey } from '../../game/types'
 import type { GameApi } from '../../game/useGame'
-import { Hammer } from 'lucide-react'
-import { SceneFx } from '../SceneFx'
+import { Coins, Gem, Hammer, Layers, Swords } from 'lucide-react'
 import { ElementIcon } from '../ElementIcon'
 
 export function UpgradePage({ state, g, defsMap, ownedGroups, upgradeSub, onSubChange, onDetail }: {
@@ -21,11 +20,11 @@ export function UpgradePage({ state, g, defsMap, ownedGroups, upgradeSub, onSubC
   ) : upgradeSub === 'merge' ? (
     <section className="nft-panel p-3">
       <div className="mb-3 flex gap-2">
-        <button data-testid="upgrade-sub-merge" onClick={() => onSubChange('merge')} className="nft-btn btn-primary">🔀 Ghép tem</button>
-        <button data-testid="upgrade-sub-enhance" onClick={() => onSubChange('enhance')} className="nft-btn btn-ghost">⚒️ Cường hóa & tiến hóa</button>
-        <button data-testid="upgrade-sub-equip" onClick={() => onSubChange('equip')} className="nft-btn btn-ghost">⚔️ Trang bị</button>
+        <button data-testid="upgrade-sub-merge" onClick={() => onSubChange('merge')} className="nft-btn btn-primary"><Layers size={15} /> Ghép tem</button>
+        <button data-testid="upgrade-sub-enhance" onClick={() => onSubChange('enhance')} className="nft-btn btn-ghost"><Hammer size={15} /> Cường hóa & tiến hóa</button>
+        <button data-testid="upgrade-sub-equip" onClick={() => onSubChange('equip')} className="nft-btn btn-ghost"><Swords size={15} /> Trang bị</button>
       </div>
-      <div className="mb-1 flex items-end gap-2"><SceneFx variant="upgrade" size={84} className="-mb-2" /><h2 className="wizard-title pb-2 text-lg font-black text-amber-200">Ghép tem lên bậc</h2></div>
+      <div className="mb-1 flex items-center gap-2"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-500/20 text-amber-200 ring-1 ring-amber-300/35"><Hammer size={19} /></span><h2 className="wizard-title text-lg font-black text-amber-200">Ghép tem lên bậc</h2></div>
       <p className="mb-3 text-sm text-white/70">3 tem giống nhau cùng bậc → 1 tem bậc cao hơn (tối đa bậc 3).</p>
       <div className="nft-grid">
         {ownedGroups.filter((gr) => gr.grade < 3).map((gr) => {
@@ -56,9 +55,9 @@ export function UpgradePage({ state, g, defsMap, ownedGroups, upgradeSub, onSubC
   ) : (
     <section className="nft-panel p-3">
       <div className="mb-3 flex gap-2">
-        <button data-testid="upgrade-sub-merge" onClick={() => onSubChange('merge')} className="nft-btn btn-ghost">🔀 Ghép tem</button>
-        <button data-testid="upgrade-sub-enhance" onClick={() => onSubChange('enhance')} className="nft-btn btn-primary">⚒️ Cường hóa & tiến hóa</button>
-        <button data-testid="upgrade-sub-equip" onClick={() => onSubChange('equip')} className="nft-btn btn-ghost">⚔️ Trang bị</button>
+        <button data-testid="upgrade-sub-merge" onClick={() => onSubChange('merge')} className="nft-btn btn-ghost"><Layers size={15} /> Ghép tem</button>
+        <button data-testid="upgrade-sub-enhance" onClick={() => onSubChange('enhance')} className="nft-btn btn-primary"><Hammer size={15} /> Cường hóa & tiến hóa</button>
+        <button data-testid="upgrade-sub-equip" onClick={() => onSubChange('equip')} className="nft-btn btn-ghost"><Swords size={15} /> Trang bị</button>
       </div>
       <h2 className="wizard-title mb-1 flex items-center gap-2 text-lg font-black text-amber-200"><Hammer className="h-5 w-5" />Cường hóa & tiến hóa</h2>
       <p className="mb-3 text-sm text-white/70">Mỗi cấp +7% chỉ số (tối đa +{ENHANCE_MAX}), bằng đá hoặc hiến tem Nguyên liệu. Tiến hóa cần bậc 3 + cường hóa +{EVOLVE_MIN_ENHANCE}: +30% chỉ số, kỹ năng + hình mới.</p>
@@ -69,7 +68,7 @@ export function UpgradePage({ state, g, defsMap, ownedGroups, upgradeSub, onSubC
         {MATERIAL_STAMPS.map((m) => (
           <span key={m.key} className="nft-chip">{m.emoji} {m.name}: {state.collection[matKey(m.key)] ?? 0}</span>
         ))}
-        <span className="nft-chip">💰 {fmt(state.coins)} xu · 💎 {state.gems} ngọc</span>
+        <span className="nft-chip inline-flex items-center gap-1"><Coins size={13} className="text-amber-400" />{fmt(state.coins)} xu · <Gem size={13} className="text-sky-400" />{state.gems} ngọc</span>
       </div>
       <button data-testid="dismantle-all" onClick={() => g.dismantleAll()}
         className="mb-3 nft-btn btn-ghost">
@@ -145,11 +144,11 @@ function EquipSection({ state, g, defsMap, ownedGroups, onSubChange }: {
   return (
     <section className="nft-panel p-3" data-testid="page-equip">
       <div className="mb-3 flex flex-wrap gap-2">
-        <button data-testid="upgrade-sub-merge" onClick={() => onSubChange('merge')} className="nft-btn btn-ghost">🔀 Ghép tem</button>
-        <button data-testid="upgrade-sub-enhance" onClick={() => onSubChange('enhance')} className="nft-btn btn-ghost">⚒️ Cường hóa & tiến hóa</button>
-        <button data-testid="upgrade-sub-equip" onClick={() => onSubChange('equip')} className="nft-btn btn-primary">⚔️ Trang bị</button>
+        <button data-testid="upgrade-sub-merge" onClick={() => onSubChange('merge')} className="nft-btn btn-ghost"><Layers size={15} /> Ghép tem</button>
+        <button data-testid="upgrade-sub-enhance" onClick={() => onSubChange('enhance')} className="nft-btn btn-ghost"><Hammer size={15} /> Cường hóa & tiến hóa</button>
+        <button data-testid="upgrade-sub-equip" onClick={() => onSubChange('equip')} className="nft-btn btn-primary"><Swords size={15} /> Trang bị</button>
       </div>
-      <h2 className="wizard-title mb-1 text-lg font-black text-amber-200">⚔️ Trang bị cho tem</h2>
+      <h2 className="wizard-title mb-1 flex items-center gap-2 text-lg font-black text-amber-200"><Swords size={19} className="text-amber-300" />Trang bị cho tem</h2>
       <p className="mb-3 text-sm text-white/70">
         Mỗi tem gắn 1 Vũ khí (+Công) + 1 Giáp (+HP/Thủ), cường hóa tối đa +{EQUIP_ENHANCE_MAX} — trần +12% Công/HP, +9,6% Thủ.
         Nguồn: qua boss lần đầu chắc chắn rơi, Hộp trang bị ở Cửa hàng ngọc (8 ngọc), rương ngày 25%.

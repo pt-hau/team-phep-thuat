@@ -306,11 +306,14 @@ const NORMAL_FALLBACK: Record<string, LayerDef> = {
   lightning: L(zapHit, 0, -40, 0, 1.8, 5, false, false),
 }
 
-// Khung vẽ cắt quanh mục tiêu (world px của pixelfx); điểm neo = chân thẻ.
-const FW = 380
-const FH = 330
-const OX = 190
-const OY = 262
+// Khung vẽ quanh mục tiêu (world px của pixelfx); điểm neo = chân thẻ.
+// v84: nới khung 380×330 -> 500×420 (đệm ~60 world px mỗi phía, neo
+// giữ nguyên khoảng cách tới đáy) để quầng sáng/hạt lớp phụ lệch ±82px
+// không bị cắt cụt ở cạnh khung vẽ; hệ số phóng/neo trên sân giữ nguyên.
+const FW = 500
+const FH = 420
+const OX = 250
+const OY = 352
 
 export function PixelfxCanvas({ kind, leader, scale, speed, tx, targetSide, compact, fxId, stampKey, skillIndex, normal }: {
   kind: SkillFxKind

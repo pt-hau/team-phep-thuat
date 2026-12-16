@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Check, X } from 'lucide-react'
+import { CalendarCheck, Check, X } from 'lucide-react'
 import { StampCard } from '../StampCard'
 import { NftSlot } from '../NftSlot'
 import { LOGIN_REWARDS, MATERIAL_STAMP_MAP, RANK_LABEL, STAMP_MAP, loginRewardState } from '../../data/stamps'
@@ -35,7 +35,7 @@ export function LoginRewardsModal({ state, onClaim, onClose }: {
     <div data-testid="login-rewards-modal" className="modal-shell absolute inset-0 z-[55] flex items-center justify-center bg-black/70 p-3" onClick={onClose}>
       <div className="modal-card relative w-full max-w-lg rounded-3xl bg-gradient-to-b from-[#1d1038] to-[#0b0618] p-4 ring-1 ring-amber-300/50 sm:p-5" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header mb-1 flex items-center justify-between gap-2">
-          <h2 className="text-lg font-black text-amber-200">📅 Điểm danh 7 ngày</h2>
+          <h2 className="flex items-center gap-2 text-lg font-black text-amber-200"><CalendarCheck size={19} className="text-amber-300" />Điểm danh 7 ngày</h2>
           <button data-testid="login-rewards-close" onClick={onClose} className="nft-btn btn-ghost btn-icon" aria-label="Đóng"><X className="h-4 w-4" /></button>
         </div>
         <div className="modal-body scroll-thin">

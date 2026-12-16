@@ -1,7 +1,7 @@
+import { Mail, Search, Send, Users } from 'lucide-react'
 import type { GameState } from '../../game/types'
 import { cancelDirectMatch, cancelFriendRequest, createDirectMatch, fetchFriendships, fetchProfilesByIds, removeFriend, respondFriendRequest, searchPlayers, sendFriendRequest, sendInvite } from '../../lib/friends'
 import { PlayerAvatar } from '../PlayerAvatar'
-import { SceneFx } from '../SceneFx'
 import type { FriendProfile, FriendshipRow } from '../../lib/friends'
 import { buildTeamSnapshot } from '../../lib/live'
 import type { OnlineUser } from '../../lib/online'
@@ -93,7 +93,7 @@ export function FriendsSection({ state, onlineUser, onlineName, onlineIds, invit
   if (!onlineUser) {
     return (
       <section className="nft-panel p-4 text-center">
-        <p className="text-5xl">🤝</p>
+        <div className="flex justify-center"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-500/20 text-amber-200 ring-1 ring-amber-300/35"><Users size={19} /></span></div>
         <h2 className="wizard-title mt-2 text-xl font-black text-amber-200">Bạn bè</h2>
         <p className="mt-1 text-sm text-white/70">Đăng nhập tài khoản để kết bạn và mời đấu trực tiếp. Chơi khách chỉ đấu với máy.</p>
       </section>
@@ -102,7 +102,7 @@ export function FriendsSection({ state, onlineUser, onlineName, onlineIds, invit
 
   return (
     <section className="nft-panel p-3">
-      <div className="mb-1 flex items-end gap-2"><SceneFx variant="friends" size={84} className="-mb-2" /><h2 className="wizard-title pb-2 text-lg font-black text-amber-200">Bạn bè · Mời đấu trực tiếp</h2></div>
+      <div className="mb-1 flex items-center gap-2"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-500/20 text-amber-200 ring-1 ring-amber-300/35"><Users size={19} /></span><h2 className="wizard-title text-lg font-black text-amber-200">Bạn bè · Mời đấu trực tiếp</h2></div>
       <p className="mb-3 text-sm text-white/70">Kết bạn theo tên hiển thị, xem ai đang online rồi mời đấu 1 trận 5v5 trực tiếp. Cần đủ 5 tem đội Công mới mời/nhận đấu được.</p>
       {note ? <p className="mb-3 rounded-full bg-slate-900/70 px-4 py-1.5 text-center text-sm text-amber-200 ring-1 ring-amber-300/30">{note}</p> : null}
       {inviteWaiting ? (
@@ -112,7 +112,7 @@ export function FriendsSection({ state, onlineUser, onlineName, onlineIds, invit
         </div>
       ) : null}
 
-      <h3 className="mb-2 font-black">🔍 Tìm người chơi</h3>
+      <h3 className="mb-2 flex items-center gap-1.5 font-black"><Search size={16} className="text-amber-300" />Tìm người chơi</h3>
       <div className="mb-2 flex gap-2">
         <input data-testid="friends-search-input" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void doSearch() }} placeholder="Nhập tên hiển thị của bạn bè…"
           className="min-w-0 flex-1 nft-input" />
@@ -138,7 +138,7 @@ export function FriendsSection({ state, onlineUser, onlineName, onlineIds, invit
 
       {incoming.length > 0 ? (
         <>
-          <h3 className="mb-2 font-black">📩 Lời kết bạn đang chờ ({incoming.length})</h3>
+          <h3 className="mb-2 flex items-center gap-1.5 font-black"><Mail size={16} className="text-amber-300" />Lời kết bạn đang chờ ({incoming.length})</h3>
           <div data-testid="friends-incoming" className="mb-4 space-y-2">
             {incoming.map((r) => {
               const id = friendIdOf(r)
@@ -159,7 +159,7 @@ export function FriendsSection({ state, onlineUser, onlineName, onlineIds, invit
 
       {outgoing.length > 0 ? (
         <>
-          <h3 className="mb-2 font-black">📤 Lời đã gửi, đang chờ trả lời ({outgoing.length})</h3>
+          <h3 className="mb-2 flex items-center gap-1.5 font-black"><Send size={16} className="text-amber-300" />Lời đã gửi, đang chờ trả lời ({outgoing.length})</h3>
           <div data-testid="friends-outgoing" className="mb-4 space-y-2">
             {outgoing.map((r) => {
               const id = friendIdOf(r)
@@ -175,7 +175,7 @@ export function FriendsSection({ state, onlineUser, onlineName, onlineIds, invit
         </>
       ) : null}
 
-      <h3 className="mb-2 font-black">👥 Bạn bè của bạn ({friends.length})</h3>
+      <h3 className="mb-2 flex items-center gap-1.5 font-black"><Users size={16} className="text-amber-300" />Bạn bè của bạn ({friends.length})</h3>
       {friends.length === 0 ? <p className="mb-2 text-sm text-white/60">Chưa có bạn nào — tìm tên hiển thị của bạn bè ở trên để kết bạn.</p> : (
         <div data-testid="friends-list" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {friends.map((r) => {

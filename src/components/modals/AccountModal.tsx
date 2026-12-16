@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AuthPanel } from '../auth/AuthPanel'
 import type { OnlineUser } from '../../lib/online'
-import { X } from 'lucide-react'
+import { AudioLines, Gift, LogOut, MessageSquareQuote, Music, ScrollText, User, X } from 'lucide-react'
 
 /**
  * Modal tài khoản (v29, v48 gom thêm Hồ sơ + Đăng xuất): bấm pill tên
@@ -44,35 +44,35 @@ export function AccountModal({ enabled, user, displayName, syncNote, busy, onPro
     <div data-testid="account-modal" className="modal-shell absolute inset-0 z-[55] flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
       <div className="modal-card modal-pop nft-panel nft-panel-roomy w-full max-w-md" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header mb-3 flex items-center justify-between">
-          <h2 className="wizard-title text-xl font-black text-amber-200">🌐 Tài khoản</h2>
+          <h2 className="wizard-title flex items-center gap-2 text-xl font-black text-amber-200"><User size={20} className="text-amber-300" />Tài khoản</h2>
           <button data-testid="close-account" onClick={onClose} className="nft-btn btn-ghost btn-icon"><X className="h-4 w-4" /></button>
         </div>
         <div className="modal-body scroll-thin">
           <div className="mb-3 flex flex-wrap gap-2">
             <button data-testid="open-profile" onClick={onProfile} title="Hồ sơ pháp sư"
-              className="nft-btn btn-gold btn-sm transition hover:brightness-110">📜 Hồ sơ</button>
+              className="nft-btn btn-gold btn-sm transition hover:brightness-110"><ScrollText size={15} /> Hồ sơ</button>
             {user ? (
               <button data-testid="logout" onClick={onLogout} title="Đăng xuất — về màn đăng nhập"
-                className="nft-btn btn-danger btn-sm transition hover:brightness-110">🚪 Đăng xuất</button>
+                className="nft-btn btn-danger btn-sm transition hover:brightness-110"><LogOut size={15} /> Đăng xuất</button>
             ) : null}
           </div>
           <div className="mb-3 flex flex-wrap gap-2">
             <button data-testid="toggle-quote-fx" aria-pressed={quoteFxOn} onClick={onToggleQuoteFx}
               title="Banner câu nói 3 giây + giọng đọc khi tung chiêu; tắt thì chỉ còn hiệu ứng tung chiêu"
               className={`nft-btn btn-sm transition hover:brightness-110 ${quoteFxOn ? 'btn-jade' : 'btn-ghost opacity-70'}`}>
-              💬 Hiệu ứng câu nói: {quoteFxOn ? 'Bật' : 'Tắt'}
+              <MessageSquareQuote size={16} className="text-amber-300" /> Hiệu ứng câu nói: {quoteFxOn ? 'Bật' : 'Tắt'}
             </button>
             <button data-testid="toggle-voice" aria-pressed={voiceOn} onClick={onToggleVoice}
               className={`nft-btn btn-sm transition hover:brightness-110 ${voiceOn ? 'btn-jade' : 'btn-ghost opacity-70'}`}>
-              🗣️ Giọng đọc: {voiceOn ? 'Bật' : 'Tắt'}
+              <AudioLines size={16} className="text-amber-300" /> Giọng đọc: {voiceOn ? 'Bật' : 'Tắt'}
             </button>
             <button data-testid="toggle-music" aria-pressed={musicOn} onClick={onToggleMusic}
               className={`nft-btn btn-sm transition hover:brightness-110 ${musicOn ? 'btn-jade' : 'btn-ghost opacity-70'}`}>
-              🎵 Nhạc nền: {musicOn ? 'Bật' : 'Tắt'}
+              <Music size={16} className="text-amber-300" /> Nhạc nền: {musicOn ? 'Bật' : 'Tắt'}
             </button>
           </div>
           <div className="mb-3 rounded-xl border border-amber-300/30 bg-amber-300/5 p-3">
-            <div className="mb-2 text-sm font-bold text-amber-200">🎁 Giftcode</div>
+            <div className="mb-2 flex items-center gap-1.5 text-sm font-bold text-amber-200"><Gift size={16} />Giftcode</div>
             <div className="flex gap-2">
               <input data-testid="giftcode-input" value={giftCode} onChange={(e) => setGiftCode(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') submitGiftcode() }}
