@@ -1,18 +1,16 @@
 import bgIslandImg from '../../assets/bg-island.webp'
-import { ParticleBurst } from '../ParticleBurst'
 import { SoloUnit } from './SoloUnit'
 import { SkillFxLayer } from './NftFx'
-import { skillFxShake } from './MobaSkillFx'
+import { skillFxShake } from './SkillFx'
 import { PixelfxCanvas } from './PixelfxCanvas'
 import { KoOverlay } from './KoOverlay'
 import { TeamRoster } from './TeamRoster'
 import { skillImpactMs } from './types'
 import type { BattleState, SkillFx } from './types'
-import { ELEMENT_COLOR, ELEMENT_ICON, LEADER_SKILLS, STAGES } from '../../data/stamps'
+import { ELEMENT_ICON, LEADER_SKILLS, STAGES } from '../../data/stamps'
 import { aiChoose, aiShouldUseLeaderSkill } from '../../game/engine'
 import { motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
-import type { CSSProperties } from 'react'
 import type { BattleUnit } from '../../game/types'
 import { activeUnit } from '../../game/types'
 import { ArrowLeftRight, Bot, FastForward, Trophy, Swords } from 'lucide-react'
@@ -99,9 +97,6 @@ export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleS
           <div className="nft-field-dots nft-field-dots--a" aria-hidden />
           <div className="nft-field-dots nft-field-dots--b" aria-hidden />
         </div>
-        {fx ? <ParticleBurst key={`hit-${fx.id}`} triggerId={fx.id} color={ELEMENT_COLOR[battle.units.find((u) => u.uid === fx.uid)?.element ?? 'water']} originX={battle.units.find((u) => u.uid === fx.uid)?.side === 'enemy' ? 78 : 22} originY={battle.units.find((u) => u.uid === fx.uid)?.side === 'enemy' ? 30 : 68} count={30} /> : null}
-        {isHitFx && fx ? <div key={`sp-${fx.id}`} className="nft-speed" aria-hidden
-          style={{ '--x': fxTarget?.side === 'enemy' ? '78%' : '22%', '--y': fxTarget?.side === 'enemy' ? '30%' : '68%', '--c': ELEMENT_COLOR[fxTarget?.element ?? 'water'] } as CSSProperties} /> : null}
         {/* v66: bỏ pill "Lượt của..." — lượt nhận biết qua nút đánh sáng/tắt
             + viền roster; thắng/thua có KoOverlay riêng. */}
         {/* So le như ảnh mẫu: địch (phải) nằm trên, bạn (trái) nằm dưới. */}

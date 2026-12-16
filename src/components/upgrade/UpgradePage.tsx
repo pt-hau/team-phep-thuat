@@ -2,11 +2,13 @@ import { useState } from 'react'
 import { StampCard } from '../StampCard'
 import { NftSlot } from '../NftSlot'
 import { fmt } from '../shared'
-import { ELEMENT_ICON, ENHANCE_MAX, EVOLVE_MAT_CHAOS, EVOLVE_MAT_SAME, EVOLVE_MIN_ENHANCE, MATERIAL_LABEL, MATERIAL_STAMPS, MATERIAL_STAMP_MAP, SACRIFICE_COINS, enhanceCost, evolveCost, gradeStars, matKey, materialFor, EQUIP_ENHANCE_MAX, EQUIP_INVENTORY_MAX, EQUIP_RARITY_COLOR, EQUIP_RARITY_LABEL, EQUIP_SLOT_ICON, EQUIP_SLOT_LABEL, equipBonusFor, equipEnhanceCost, equipItemBonus, equipName, equipSellCoins } from '../../data/stamps'
+import { ENHANCE_MAX, EVOLVE_MAT_CHAOS, EVOLVE_MAT_SAME, EVOLVE_MIN_ENHANCE, MATERIAL_LABEL, MATERIAL_STAMPS, MATERIAL_STAMP_MAP, SACRIFICE_COINS, enhanceCost, evolveCost, gradeStars, matKey, materialFor, EQUIP_ENHANCE_MAX, EQUIP_INVENTORY_MAX, EQUIP_RARITY_COLOR, EQUIP_RARITY_LABEL, EQUIP_SLOT_ICON, EQUIP_SLOT_LABEL, equipBonusFor, equipEnhanceCost, equipItemBonus, equipName, equipSellCoins } from '../../data/stamps'
 import type { EquipItem, GameState, Grade, StampDef } from '../../game/types'
 import { collKey } from '../../game/types'
 import type { GameApi } from '../../game/useGame'
 import { Hammer } from 'lucide-react'
+import { SceneFx } from '../SceneFx'
+import { ElementIcon } from '../ElementIcon'
 
 export function UpgradePage({ state, g, defsMap, ownedGroups, upgradeSub, onSubChange, onDetail }: {
   state: GameState; g: GameApi; defsMap: Record<string, StampDef>
@@ -23,7 +25,7 @@ export function UpgradePage({ state, g, defsMap, ownedGroups, upgradeSub, onSubC
         <button data-testid="upgrade-sub-enhance" onClick={() => onSubChange('enhance')} className="nft-btn btn-ghost">⚒️ Cường hóa & tiến hóa</button>
         <button data-testid="upgrade-sub-equip" onClick={() => onSubChange('equip')} className="nft-btn btn-ghost">⚔️ Trang bị</button>
       </div>
-      <h2 className="wizard-title mb-1 text-lg font-black text-amber-200">Ghép tem lên bậc</h2>
+      <div className="mb-1 flex items-end gap-2"><SceneFx variant="upgrade" size={84} className="-mb-2" /><h2 className="wizard-title pb-2 text-lg font-black text-amber-200">Ghép tem lên bậc</h2></div>
       <p className="mb-3 text-sm text-white/70">3 tem giống nhau cùng bậc → 1 tem bậc cao hơn (tối đa bậc 3).</p>
       <div className="nft-grid">
         {ownedGroups.filter((gr) => gr.grade < 3).map((gr) => {
@@ -95,7 +97,7 @@ export function UpgradePage({ state, g, defsMap, ownedGroups, upgradeSub, onSubC
               <div className="flex gap-1.5">
                 <button data-testid={`enhance-${gr.key}-${gr.grade}`} disabled={!canEnhance} onClick={() => g.enhance(gr.key, gr.grade)}
                   className="flex-1 nft-btn btn-jade btn-sm disabled:opacity-40">
-                  {level >= ENHANCE_MAX ? 'Tối đa' : `Cường hóa · ${cost.coins} xu + ${ELEMENT_ICON[def.element]}${cost.chaos ? ' + 🌀' : ''}`}
+                  {level >= ENHANCE_MAX ? 'Tối đa' : <span className="inline-flex items-center gap-1">Cường hóa · {cost.coins} xu + <ElementIcon element={def.element} size={16} />{cost.chaos ? ' + 🌀' : ''}</span>}
                 </button>
               </div>
               <button data-testid={`sacrifice-${gr.key}-${gr.grade}`} disabled={!canSacrifice} onClick={() => g.sacrificeEnhance(gr.key, gr.grade)}

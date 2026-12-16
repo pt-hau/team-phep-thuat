@@ -9,9 +9,11 @@ import { SceneFx } from '../SceneFx'
 export function CampSection({ state, g, nowTick }: { state: GameState; g: GameApi; nowTick: number }) {
   const chestClaimed = state.dailyChestDate === todayKey()
   return (
-    <section className="nft-panel relative overflow-hidden p-3">
-      <SceneFx variant="camp" size={150} className="right-0 top-0" />
-      <h2 className="mb-1 text-lg font-black">🏕️ Quân trại</h2>
+    <section className="nft-panel relative p-3">
+      <div className="mb-1 flex items-end gap-2">
+        <SceneFx variant="camp" size={128} className="-mb-2" />
+        <h2 className="pb-2 text-lg font-black">Quân trại</h2>
+      </div>
       <p className="mb-3 text-sm text-white/70">Công trình tích tài nguyên theo thời gian, kể cả khi tắt game (tối đa 8 giờ, tem NL tối đa 3).</p>
 
       <div className="mb-4 rounded-2xl bg-amber-400/15 p-3 ring-1 ring-amber-300/40">

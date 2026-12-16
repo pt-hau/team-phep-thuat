@@ -1,8 +1,10 @@
 import { StampCard } from '../StampCard'
+import { SceneFx } from '../SceneFx'
+import { ElementIcon } from '../ElementIcon'
 import { NftSlot } from '../NftSlot'
 import {
   CUSTOM_BUDGET, CUSTOM_EMOJIS, CUSTOM_GRADIENTS, CUSTOM_MAX, CUSTOM_SPD_MIN,
-  ELEMENT_ICON, ELEMENT_LABEL, RANK_LABEL, RARITY_LABEL, RARITY_ORDER, ROLE_LABEL,
+  ELEMENT_LABEL, RANK_LABEL, RARITY_LABEL, RARITY_ORDER, ROLE_LABEL,
   customPoints, customSkillCap, customSkillDesc,
 } from '../../data/stamps'
 import type { Element, GameState, Grade, Rarity, Role, SkillEffect, StampDef } from '../../game/types'
@@ -146,7 +148,7 @@ export function MakerSection({ state, g, onDetail }: { state: GameState; g: Game
 
   return (
     <section className="nft-panel p-3">
-      <h2 className="mb-1 text-lg font-black">✏️ Tự tạo tem</h2>
+      <div className="mb-1 flex items-end gap-2"><SceneFx variant="maker" size={84} className="-mb-2" /><h2 className="pb-2 text-lg font-black">Tự tạo tem</h2></div>
       <p className="mb-3 text-sm text-white/70">
         Tự chọn ảnh, hệ, lớp, kỹ năng và chia điểm chỉ số theo ngân sách từng bậc — tem tự tạo mạnh ngang tem mẫu cùng bậc, không vượt trội.
         Xếp đội/cường hóa/tiến hóa/ra trận như tem thường, mua thêm bản sao để ghép bậc. Tối đa {CUSTOM_MAX} tem.
@@ -163,7 +165,7 @@ export function MakerSection({ state, g, onDetail }: { state: GameState; g: Game
           <div className="mb-3 flex gap-1.5">
             {(['water', 'fire', 'lightning'] as const).map((e) => (
               <button key={e} data-testid={`maker-element-${e}`} onClick={() => setElement(e)}
-                className={`compact-choice flex-1 rounded-full py-2 text-sm font-bold ring-1 ${element === e ? 'bg-violet-500 ring-violet-400' : 'bg-white/10 ring-white/20'}`}>{ELEMENT_ICON[e]} {ELEMENT_LABEL[e]}</button>
+                className={`compact-choice inline-flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-sm font-bold ring-1 ${element === e ? 'bg-violet-500 ring-violet-400' : 'bg-white/10 ring-white/20'}`}><ElementIcon element={e} size={20} /> {ELEMENT_LABEL[e]}</button>
             ))}
           </div>
           <p className="mb-1 text-xs font-bold text-white/70">Lớp</p>

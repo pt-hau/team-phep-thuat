@@ -15,9 +15,9 @@ export function MapPage({ state, teamSlotsOwned, mapChapter, onChapterChange, ev
 }) {
   const sweepsLeft = sweepsLeftToday(state.sweepDate, state.sweepUsed, todayKey())
   return (
-    <section className="nft-panel relative overflow-hidden p-3">
-      <SceneFx variant="map" size={140} className="right-0 top-0" />
-      <div className="mb-2 flex flex-wrap items-center gap-2">
+    <section className="nft-panel relative p-3">
+      <div className="mb-2 flex flex-wrap items-end gap-2">
+        <SceneFx variant="map" size={104} className="-mb-2" />
         <h2 className="wizard-title flex items-center gap-2 text-lg font-black text-amber-200"><MapIcon className="h-5 w-5" />Bản đồ chiến đấu · 5 đấu 5 tuần tự</h2>
         <span className="nft-chip">Đội bạn: {teamSlotsOwned.length}/5 tem</span>
         <span data-testid="sweeps-left" className="nft-chip flex items-center gap-1" title="Quét nhanh màn đã qua: nhận ngay 30% xu, không cần đánh">

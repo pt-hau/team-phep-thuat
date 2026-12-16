@@ -1,10 +1,12 @@
 import { StampCard } from '../StampCard'
 import { NftSlot } from '../NftSlot'
 import { Filter } from './Filter'
-import { ELEMENT_ICON, ELEMENT_LABEL, MATERIAL_STAMPS, PACK_COST, PITY_THRESHOLD, RANK_LABEL, RANK_NAME, RARITY_LABEL, RARITY_ORDER, matKey } from '../../data/stamps'
+import { ELEMENT_LABEL, MATERIAL_STAMPS, PACK_COST, PITY_THRESHOLD, RANK_LABEL, RANK_NAME, RARITY_LABEL, RARITY_ORDER, matKey } from '../../data/stamps'
 import type { Element, GameState, Grade, StampDef } from '../../game/types'
 import { collKey } from '../../game/types'
 import { Sparkles } from 'lucide-react'
+import { SceneFx } from '../SceneFx'
+import { ElementIcon } from '../ElementIcon'
 
 export function CollectionPage({ state, allStamps, elementFilter, onFilterChange, onDetail, onOpenPack }: {
   state: GameState; allStamps: StampDef[]
@@ -18,6 +20,7 @@ export function CollectionPage({ state, allStamps, elementFilter, onFilterChange
       {/* v68: mo goi tem nam o dau trang Bo tem (truoc o header, user thay vuong).
           Gia + bao hiem pity + modal ket qua giu nguyen nhu cu. */}
       <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl bg-violet-500/10 px-3 py-2 ring-1 ring-amber-300/30">
+        <SceneFx variant="collection" size={72} className="-my-2" />
         <button data-testid="open-pack" disabled={state.coins < PACK_COST} onClick={onOpenPack}
           className="flex items-center gap-1.5 nft-btn btn-gold disabled:opacity-50">
           <Sparkles className="h-4 w-4" />Mở gói tem · {PACK_COST} xu
@@ -31,7 +34,7 @@ export function CollectionPage({ state, allStamps, elementFilter, onFilterChange
         <span className="text-sm font-bold text-white/70">Hệ:</span>
         <Filter label="Tất cả hệ" active={elementFilter === 'all'} onClick={() => onFilterChange('all')} />
         {(['water', 'fire', 'lightning'] as const).map((e) => (
-          <Filter key={e} label={`${ELEMENT_ICON[e]} ${ELEMENT_LABEL[e]}`} active={elementFilter === e} onClick={() => onFilterChange(e)} />
+          <Filter key={e} label={<><ElementIcon element={e} size={18} /> {ELEMENT_LABEL[e]}</>} active={elementFilter === e} onClick={() => onFilterChange(e)} />
         ))}
       </div>
       {RARITY_ORDER.map((rarity) => {

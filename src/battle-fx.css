@@ -59,3 +59,14 @@
   .bfx-full-glow, .bfx-full-flare, .bfx-full-crown, .bfx-full-stormburst, .bfx-full-phoenix { animation: none !important; }
   .nft-root .nft-sigil .spin, .nft-root .nft-sigil .spin2 { animation: none !important; }
 }
+
+/* v82 — canvas hiệu ứng pixelfx phủ toàn sân, neo tại mục tiêu
+   (patch-gg/pixelfx, MIT). Lớp MOBA CSS cũ đã gỡ hẳn. */
+.nft-root .pixelfx-vfx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+}

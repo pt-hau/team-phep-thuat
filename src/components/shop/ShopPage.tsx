@@ -6,6 +6,8 @@ import { playCoin } from '../../game/sound'
 import type { GameState } from '../../game/types'
 import type { GameApi } from '../../game/useGame'
 import { PackResultModal } from '../modals/PackResultModal'
+import { SceneFx } from '../SceneFx'
+import { ElementIcon } from '../ElementIcon'
 
 /**
  * Cửa hàng ngọc (v40): chỗ tiêu ngọc tích lũy từ qua màn / rương ngày /
@@ -19,6 +21,7 @@ export function ShopPage({ state, g }: { state: GameState; g: GameApi }) {
   return (
     <section data-testid="page-shop" className="nft-panel p-3">
       <div className="mb-2 flex flex-wrap items-center gap-2">
+        <SceneFx variant="shop" size={72} className="-my-2" />
         <h2 className="wizard-title flex items-center gap-2 text-lg font-black text-amber-200">
           <ShoppingBag className="h-5 w-5" />Cửa hàng ngọc
         </h2>
@@ -37,7 +40,9 @@ export function ShopPage({ state, g }: { state: GameState; g: GameApi }) {
           const afford = state.gems >= item.priceGems
           return (
             <div key={item.id} className="nft-inner flex min-w-0 flex-col text-center ring-1 ring-white/10">
-              <p className="text-4xl leading-none" aria-hidden>{item.icon}</p>
+              {item.id.startsWith('stone-') || item.id.startsWith('mat-')
+                ? <p className="flex justify-center" aria-hidden><ElementIcon element={item.id.split('-')[1] as 'water' | 'fire' | 'lightning'} size={40} /></p>
+                : <p className="text-4xl leading-none" aria-hidden>{item.icon}</p>}
               <p className="mt-1.5 font-black leading-tight">{item.name}</p>
               <p className="mt-0.5 flex-1 text-[11px] leading-snug text-white/60">{item.desc}</p>
               <p className="mt-1 text-[11px] font-bold text-white/50">Hôm nay: {bought}/{item.dailyLimit}</p>

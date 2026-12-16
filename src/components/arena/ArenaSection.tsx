@@ -85,7 +85,6 @@ export function ArenaSection({ state, g, defsMap, teamSlotsOwned, onStartArena, 
 
   return (
     <section className="arena-page relative">
-      <SceneFx variant="arena" size={150} className="right-0 top-10" />
       {/* Danh vọng gọn 1 hàng. */}
       <div data-testid="arena-summary" className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl bg-gradient-to-r from-violet-600/40 via-slate-900/85 to-amber-500/30 px-3 py-2 ring-1 ring-amber-300/40">
         <p className="text-xl font-black leading-none">🛡️ {state.honour}</p>
@@ -95,6 +94,7 @@ export function ArenaSection({ state, g, defsMap, teamSlotsOwned, onStartArena, 
             <div className="h-full rounded-full bg-gradient-to-r from-violet-400 to-amber-300" style={{ width: `${Math.min(100, (state.honour / HONOUR_TO_UNLOCK_STAGE8) * 100)}%` }} />
           </div>
         </div>
+        <SceneFx variant="arena" size={96} className="-my-4 hidden sm:block" />
         <div className="flex flex-wrap gap-1.5">
           {HONOUR_MILESTONES.map((m) => (
             <span key={m.at} title={`${m.label}: +${m.coins} xu, +${m.gems} ngọc${m.chaos ? `, +${m.chaos} 🌀` : ''}`}
@@ -109,7 +109,10 @@ export function ArenaSection({ state, g, defsMap, teamSlotsOwned, onStartArena, 
       <div className="arena-tab-content grid gap-3">
         {tab === 'live' ? (loggedIn ? (
           <ArenaCard bg={bgArenaImg} testId="live-arena">
-            <h3 className="font-black">⚡ Trực tiếp 1v1</h3>
+            <div className="flex items-end justify-between gap-2">
+              <h3 className="pb-3 font-black">⚡ Trực tiếp 1v1</h3>
+              <SceneFx variant="arena" size={132} className="-mb-2" />
+            </div>
             <p className="mb-2 text-xs text-white/70">{TURN_SECONDS}s/lượt · thắng +{LIVE_WIN_HONOUR} · thua +{LIVE_LOSE_HONOUR} 🛡️</p>
             {live.queueing ? (
               <div className="flex flex-wrap items-center gap-2">

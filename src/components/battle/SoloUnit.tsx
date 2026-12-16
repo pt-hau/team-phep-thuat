@@ -1,8 +1,9 @@
-import { ELEMENT_COLOR, ELEMENT_ICON, RANK_LABEL, gradeStars } from '../../data/stamps'
+import { ELEMENT_COLOR, RANK_LABEL, gradeStars } from '../../data/stamps'
+import { ElementIcon } from '../ElementIcon'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { CSSProperties } from 'react'
 import type { BattleUnit } from '../../game/types'
-import { Sigil, SlashFx } from './NftFx'
+import { Sigil } from './NftFx'
 import { resolveBattleFx, sigilSpec } from '../battleFx'
 import { NftSlot } from '../NftSlot'
 import { glossClassName, resolveCardFx } from '../cardFx'
@@ -67,11 +68,11 @@ export function SoloUnit({ unit, fx, variant, isCurrent, skillActive = false, at
                 )}
                 <span className={glossClassName(cardFx)} aria-hidden />
                 {/* Hệ chỉ hiện ICON (v69 — bỏ nhãn chữ "Nước/Lửa/Sét"). */}
-                <span className="battle-card-element absolute left-1 top-1 z-10 flex items-center justify-center rounded-full bg-black/45" aria-hidden>{ELEMENT_ICON[unit.element]}</span>
+                <span className="battle-card-element absolute left-1 top-1 z-10" aria-hidden><ElementIcon element={unit.element} size={22} /></span>
+                {unit.skill2 ? <span className="absolute left-[27px] top-1 z-10 rounded-[22%] ring-1 ring-fuchsia-300/70" aria-hidden><ElementIcon element={unit.skill2.element} size={22} /></span> : null}
                 <span className="battle-card-stars absolute right-1 top-1 z-10 font-black text-yellow-200" style={{ textShadow: '0 1px 3px rgba(0,0,0,.6)' }}>{gradeStars(unit.grade)}</span>
                 <span className="battle-card-cost absolute bottom-1 left-1 z-10 rounded-full bg-black/55 px-1.5 py-0.5 font-black text-amber-200">{unit.maxEnergy}⚡</span>
                 {unit.evolved && unit.evolvedEmoji && unit.art ? <span className="absolute bottom-1 right-1 z-10 rounded-full bg-amber-300 px-1.5 py-0.5 text-sm shadow">{unit.evolvedEmoji}</span> : null}
-                {isFx ? <span key={`hf${fx.id}`} className="nft-hitflash" aria-hidden /> : null}
               </div>
               {/* Trạng thái trong trận (khiên/choáng/đốt): chip nhỏ góc phải dưới ảnh. */}
               {unit.shield > 0 || unit.stun || unit.burn > 0 ? (
@@ -99,7 +100,6 @@ export function SoloUnit({ unit, fx, variant, isCurrent, skillActive = false, at
             </motion.span>
           ) : null}
         </AnimatePresence>
-        {isFx ? <SlashFx key={`sl${fx.id}`} kind={fx.text.startsWith('+') ? 'heal' : 'hit'} color={fx.text.startsWith('+') ? '#34d399' : '#ff3cac'} delayed={skillOn} /> : null}
         {dead ? <span className="absolute inset-0 z-30 flex items-center justify-center text-3xl font-black text-rose-200 drop-shadow">GỤC</span> : null}
       </div>
     </motion.div>

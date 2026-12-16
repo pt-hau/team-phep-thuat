@@ -1,6 +1,7 @@
 import type { GameState } from '../../game/types'
 import { cancelDirectMatch, cancelFriendRequest, createDirectMatch, fetchFriendships, fetchProfilesByIds, removeFriend, respondFriendRequest, searchPlayers, sendFriendRequest, sendInvite } from '../../lib/friends'
 import { PlayerAvatar } from '../PlayerAvatar'
+import { SceneFx } from '../SceneFx'
 import type { FriendProfile, FriendshipRow } from '../../lib/friends'
 import { buildTeamSnapshot } from '../../lib/live'
 import type { OnlineUser } from '../../lib/online'
@@ -101,7 +102,7 @@ export function FriendsSection({ state, onlineUser, onlineName, onlineIds, invit
 
   return (
     <section className="nft-panel p-3">
-      <h2 className="wizard-title mb-1 text-lg font-black text-amber-200">🤝 Bạn bè · Mời đấu trực tiếp</h2>
+      <div className="mb-1 flex items-end gap-2"><SceneFx variant="friends" size={84} className="-mb-2" /><h2 className="wizard-title pb-2 text-lg font-black text-amber-200">Bạn bè · Mời đấu trực tiếp</h2></div>
       <p className="mb-3 text-sm text-white/70">Kết bạn theo tên hiển thị, xem ai đang online rồi mời đấu 1 trận 5v5 trực tiếp. Cần đủ 5 tem đội Công mới mời/nhận đấu được.</p>
       {note ? <p className="mb-3 rounded-full bg-slate-900/70 px-4 py-1.5 text-center text-sm text-amber-200 ring-1 ring-amber-300/30">{note}</p> : null}
       {inviteWaiting ? (

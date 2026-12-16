@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { createFrame, clearFrame, createFx, composite } from '../pixelfx/core/index.js'
-// v80 — hiệu ứng trang trí cảnh, copy nguyên file gốc pixelfx (MIT).
+// v80/v81 — hiệu ứng trang trí cảnh, copy nguyên file gốc pixelfx (MIT).
 // @ts-ignore
 import * as magicCircleCast from '../pixelfx/fx/arcane/magic-circle-cast.js'
 // @ts-ignore
@@ -15,31 +15,62 @@ import * as slime from '../pixelfx/fx/critters/slime.js'
 import * as holyPillar from '../pixelfx/fx/holy/holy-pillar.js'
 // @ts-ignore
 import * as portal from '../pixelfx/fx/arcane/portal.js'
+// @ts-ignore
+import * as doubleSlash from '../pixelfx/fx/melee/double-slash.js'
+// @ts-ignore
+import * as arcaneOrb from '../pixelfx/fx/arcane/arcane-orb.js'
+// @ts-ignore
+import * as spiritFlame from '../pixelfx/fx/fire/spirit-flame.js'
+// @ts-ignore
+import * as sunburst from '../pixelfx/fx/holy/sunburst.js'
+// @ts-ignore
+import * as featherBurst from '../pixelfx/fx/holy/feather-burst.js'
 
 /**
- * v80 — điểm nhấn sống cho cảnh game bằng hiệu ứng gốc pixelfx (MIT),
- * bản mềm phát sáng, vòng lặp nhẹ. Chỉ chạy khi cảnh đang hiện: dừng khi
- * trang ẩn / đang cuộn, mobile hạ khung hình, tôn trọng giảm chuyển động.
- * pointer-events none, không che nút/chữ.
+ * v81 — hiệu ứng cảnh đặt ĐÚNG VỊ TRÍ ICON (thay emoji trên tiêu đề/thẻ),
+ * inline trong dòng layout, kích thước cân với thẻ/tiêu đề, co giãn theo
+ * màn hình qua className (vd "w-16 sm:w-24"). Chỉ chạy khi cảnh đang
+ * hiện: dừng khi trang ẩn / đang cuộn, mobile hạ khung hình, tôn trọng
+ * giảm chuyển động. pointer-events none, không chặn cuộn/bấm.
  */
-export type SceneFxVariant = 'lobby' | 'map' | 'camp' | 'arena'
+export type SceneFxVariant =
+  | 'lobby-arena' | 'lobby-team' | 'lobby-camp'
+  | 'map' | 'camp' | 'arena'
+  | 'collection' | 'team' | 'upgrade' | 'maker' | 'shop' | 'friends'
 
 const LAYERS: Record<SceneFxVariant, { mod: unknown; dx: number; dy: number; speed: number }[]> = {
-  lobby: [
-    { mod: magicCircleCast, dx: 0, dy: 0, speed: 1 },
+  'lobby-arena': [
+    { mod: portal, dx: 0, dy: 0, speed: 1 },
+    { mod: doubleSlash, dx: 0, dy: 4, speed: 0.7 },
   ],
+  'lobby-team': [{ mod: magicCircleCast, dx: 0, dy: 0, speed: 1 }],
+  'lobby-camp': [{ mod: campfire, dx: 0, dy: 0, speed: 1 }],
   map: [
     { mod: spawnPortal, dx: 0, dy: 0, speed: 1 },
     { mod: runeCircle, dx: 0, dy: 6, speed: 1 },
   ],
   camp: [
-    { mod: campfire, dx: -34, dy: 0, speed: 1 },
-    { mod: slime, dx: 44, dy: 0, speed: 1 },
+    { mod: campfire, dx: -36, dy: 0, speed: 1 },
+    { mod: slime, dx: 46, dy: 0, speed: 1 },
   ],
   arena: [
-    { mod: holyPillar, dx: 0, dy: 0, speed: 0.8 },
-    { mod: portal, dx: 0, dy: 0, speed: 1 },
+    { mod: holyPillar, dx: -30, dy: 0, speed: 0.8 },
+    { mod: portal, dx: 38, dy: 0, speed: 1 },
   ],
+  collection: [{ mod: arcaneOrb, dx: 0, dy: 0, speed: 1 }],
+  team: [{ mod: magicCircleCast, dx: 0, dy: 0, speed: 0.9 }],
+  upgrade: [{ mod: spiritFlame, dx: 0, dy: 0, speed: 1 }],
+  maker: [{ mod: runeCircle, dx: 0, dy: 0, speed: 1 }],
+  shop: [{ mod: sunburst, dx: 0, dy: 0, speed: 0.8 }],
+  friends: [{ mod: featherBurst, dx: 0, dy: 0, speed: 0.9 }],
+}
+
+// Bề rộng khung cắt quanh điểm neo theo cảnh: sprite gốc nhỏ (~30px
+// trong khung 240) nên cắt hẹp để hiệu ứng to rõ đúng vị trí icon.
+const CROP: Record<SceneFxVariant, number> = {
+  'lobby-arena': 92, 'lobby-team': 110, 'lobby-camp': 92,
+  map: 120, camp: 168, arena: 176,
+  collection: 96, team: 110, upgrade: 92, maker: 110, shop: 110, friends: 110,
 }
 
 const FW = 240
@@ -47,8 +78,9 @@ const FH = 210
 const OX = 120
 const OY = 178
 
-export function SceneFx({ variant, size = 150, className = '' }: {
+export function SceneFx({ variant, size = 96, className = '' }: {
   variant: SceneFxVariant
+  /** Bề rộng tối đa (px) khi không truyền class bề rộng. */
   size?: number
   className?: string
 }) {
@@ -93,7 +125,10 @@ export function SceneFx({ variant, size = 150, className = '' }: {
       ctx.imageSmoothingEnabled = true
       ctx.imageSmoothingQuality = 'high'
       ctx.filter = 'blur(0.6px) saturate(1.25) brightness(1.06)'
-      ctx.drawImage(off, 0, 0, size, size * (FH / FW))
+      // v81: cắt khung quanh điểm neo (sprite gốc chỉ chiếm giữa khung
+      // 240px) để hiệu ứng to rõ đúng vị trí icon, không nhỏ xíu ở góc.
+      const cw = CROP[variant]
+      ctx.drawImage(off, OX - cw / 2, OY - cw * 0.82, cw, cw * (FH / FW), 0, 0, size, size * (FH / FW))
       ctx.filter = 'none'
     }
     if (reduced) {
@@ -120,8 +155,8 @@ export function SceneFx({ variant, size = 150, className = '' }: {
       ref={ref}
       data-testid={`scene-fx-${variant}`}
       aria-hidden
-      className={`pointer-events-none absolute z-[5] opacity-80 ${className}`}
-      style={{ width: size, height: size * (FH / FW) }}
+      className={`pointer-events-none relative z-[5] shrink-0 opacity-90 ${className}`}
+      style={{ width: `clamp(${Math.round(size * 0.67)}px, ${(size * 0.17).toFixed(1)}vw, ${size}px)`, maxWidth: '100%', aspectRatio: `${FW} / ${FH}` }}
     />
   )
 }

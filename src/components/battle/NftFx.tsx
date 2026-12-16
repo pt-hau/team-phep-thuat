@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { ELEMENT_COLOR, ELEMENT_ICON, ELEMENT_LABEL } from '../../data/stamps'
+import { ELEMENT_COLOR, ELEMENT_LABEL } from '../../data/stamps'
+import { ElementIcon } from '../ElementIcon'
 import { skillBannerMs } from './types'
 import type { SkillFx } from './types'
 import type { BattleUnit } from '../../game/types'
-import { MobaSkillFx } from './MobaSkillFx'
+import { SkillEffectFx } from './SkillFx'
 import { SkillIcon } from '../SkillIcon'
 import { leaderSkillIconSrc, skillIconSrc } from '../../data/skillAssets'
 import { cancelSpeech, isQuoteFxEnabled, speakQuote } from '../../game/sound'
@@ -12,15 +13,13 @@ import { cancelSpeech, isQuoteFxEnabled, speakQuote } from '../../game/sound'
 /**
  * Hiệu ứng chiến đấu kiểu anime / ma pháp (v23, port nguyên từ mẫu
  * App.sample.tsx dòng 2340–2425 — chỉ tách ra file riêng, không đổi logic).
- * SlashFx thay SlashArc v22, SkillFxLayer thay banner tên chiêu cũ.
+ * SkillFxLayer: banner câu nói -> hiệu ứng pixelfx (v82 bỏ SlashFx/MOBA cũ).
  */
 const polar = (r: number, deg: number, c = 0) => `${(c + r * Math.cos((deg * Math.PI) / 180)).toFixed(2)},${(c + r * Math.sin((deg * Math.PI) / 180)).toFixed(2)}`
 const HEXA_UP = [0, 1, 2].map((k) => polar(38, -90 + k * 120)).join(' ')
 const HEXA_DOWN = [0, 1, 2].map((k) => polar(38, 90 + k * 120)).join(' ')
 const PENTA = [0, 1, 2, 3, 4].map((k) => polar(25, -90 + k * 144)).join(' ')
 const RUNE_TICKS = Array.from({ length: 24 }, (_, i) => i * 15)
-const BURST = Array.from({ length: 24 }, (_, i) => polar(i % 2 ? 15 : 48, i * 15, 50)).join(' ')
-const SLASHES: [string, string][] = [['s1', 'M8 14 L92 86'], ['s2', 'M90 12 L12 88'], ['s3', 'M14 56 L90 44']]
 
 /** Vòng ma pháp xoay dưới chân nhân vật (màu theo hệ). `hot` = đang tới lượt / đang tung chiêu.
  *  v27 (battleFx): `dur` = tốc độ xoay riêng [vòng ngoài, vòng trong] tính bằng giây
@@ -48,35 +47,15 @@ export function Sigil({ color, hot = false, size = 150, dur, reverse = false, fu
   )
 }
 
-/** Nhát chém chéo + vụ nổ sao trên mục tiêu (đòn thường); hồi máu thì chỉ có vòng sóng xanh. */
-export function SlashFx({ kind, color, delayed }: { kind: 'hit' | 'heal'; color: string; delayed: boolean }) {
-  return (
-    <svg className="nft-slash" viewBox="0 0 100 100" style={{ '--c': color, '--d': delayed ? '.22s' : '0s' } as CSSProperties} aria-hidden>
-      {kind === 'hit' ? (
-        <>
-          {SLASHES.map(([cls, d]) => (
-            <g key={cls}>
-              <path pathLength={1} className={`halo ${cls}`} d={d} />
-              <path pathLength={1} className={`core ${cls}`} d={d} />
-            </g>
-          ))}
-          <polygon className="burst" points={BURST} />
-        </>
-      ) : null}
-      <circle className="ring" cx="50" cy="50" r="12" />
-    </svg>
-  )
-}
-
 /**
  * Toàn bộ hiệu ứng tung chiêu theo trình tự v43:
  * 1) Banner thanh xéo hiện CÂU NÓI độc quyền của nhân vật (chữ lớn),
  *    tên tem + tên chiêu là text nhỏ bên dưới — v71: 1.500ms ở 1x, giọng
  *    đọc đang bật thì 3.000ms cho nghe hết câu (x2 chia đôi).
- * 2) Banner xong mới chạy hiệu ứng thiên tai MOBA (MobaSkillFx, v42).
+ * 2) Banner xong mới chạy hiệu ứng pixelfx riêng từng tướng/chiêu (v82: bỏ hẳn lớp MOBA CSS cũ).
  * x2 tốc độ chia đôi cả hai giai đoạn.
  * v50: tắt "hiệu ứng câu nói" thì bỏ giai đoạn 1 (không banner, không
- * đọc giọng), vào thẳng hiệu ứng MOBA.
+ * đọc giọng), vào thẳng hiệu ứng pixelfx.
  */
 export function SkillFxLayer({ fx, target, actor, icon, speed }: {
   fx: NonNullable<SkillFx>
@@ -108,7 +87,7 @@ export function SkillFxLayer({ fx, target, actor, icon, speed }: {
   if (phase === 'effect') {
     return (
       <div data-testid="skill-fx-sequence" data-phase="effect" data-quote={fx.quote} data-actor={fx.actorName} data-skill={fx.skillName}>
-        <MobaSkillFx fx={fx} target={target} actor={actor} speed={speed} />
+        <SkillEffectFx fx={fx} target={target} actor={actor} speed={speed} />
       </div>
     )
   }
@@ -130,7 +109,7 @@ export function SkillFxLayer({ fx, target, actor, icon, speed }: {
         <div className="nft-cutin-inner">
           <span className="nft-cutin-icon"><SkillIcon testId="banner-skill-icon" size={52} fallback={icon} src={fx.leader ? leaderSkillIconSrc(fx.element) : skillIconSrc(actor?.key, fx.element, fx.effect)} /></span>
           <div className="nft-cutin-text">
-            <p className="nft-cutin-tag">{fx.leader ? '👑 Thủ lĩnh · ' : ''}{ELEMENT_ICON[fx.element]} {ELEMENT_LABEL[fx.element]}</p>
+            <p className="nft-cutin-tag flex items-center gap-1.5">{fx.leader ? '👑 Thủ lĩnh · ' : ''}<ElementIcon element={fx.element} size={20} /> {ELEMENT_LABEL[fx.element]}</p>
             <p className="nft-cutin-quote">“{fx.quote}”</p>
             <p className="nft-cutin-sub">{fx.actorName} · {fx.skillName}</p>
             {target ? (

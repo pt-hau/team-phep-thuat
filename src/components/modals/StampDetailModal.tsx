@@ -1,9 +1,10 @@
-import { ELEMENT_ICON, ELEMENT_LABEL, CLASS_DESC, EQUIP_RARITY_COLOR, EQUIP_RARITY_LABEL, EQUIP_SLOT_ICON, RANK_LABEL, RARITY_BORDER, RARITY_LABEL, ROLE_LABEL, enhanceMult, equipBonusFor, equipName, gradeMult, gradeStars } from '../../data/stamps'
+import { ELEMENT_LABEL, CLASS_DESC, EQUIP_RARITY_COLOR, EQUIP_RARITY_LABEL, EQUIP_SLOT_ICON, RANK_LABEL, RARITY_BORDER, RARITY_LABEL, ROLE_LABEL, enhanceMult, equipBonusFor, equipName, gradeMult, gradeStars } from '../../data/stamps'
 import type { EquipItem, EquippedPair, Grade, StampDef } from '../../game/types'
 import type { CSSProperties } from 'react'
 import { X } from 'lucide-react'
 import { CardArtSwap, getCardFaces, resolveCardFx } from '../cardFx'
 import { SkillIcon } from '../SkillIcon'
+import { ElementIcon } from '../ElementIcon'
 import { skillIconSrc } from '../../data/skillAssets'
 
 /** Modal chi tiết tem (v20): bấm vào thẻ bất kỳ để mở — đầy đủ chỉ số, kỹ năng, lớp. */
@@ -55,7 +56,7 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
                 <span className="text-sm font-black text-yellow-200">{gradeStars(grade)}</span>
                 <span className="text-xs text-white/60">Bậc {grade}</span>
               </p>
-              <p className="mt-1.5 text-xs text-white/70">{ELEMENT_ICON[def.element]} {ELEMENT_LABEL[def.element]}{def.element2 ? ` + ${ELEMENT_ICON[def.element2]} ${ELEMENT_LABEL[def.element2]}` : ''} · {ROLE_LABEL[def.role]}</p>
+              <p className="mt-1.5 flex flex-wrap items-center gap-1 text-xs text-white/70"><ElementIcon element={def.element} size={18} /> {ELEMENT_LABEL[def.element]}{def.element2 ? <><span>+</span><ElementIcon element={def.element2} size={18} /> {ELEMENT_LABEL[def.element2]}</> : null} · {ROLE_LABEL[def.role]}</p>
               <p className="text-xs text-white/60">{RARITY_LABEL[def.rarity]} · {count > 0 ? `Đang có x${count}` : 'Chưa sở hữu'}</p>
             </div>
           </div>

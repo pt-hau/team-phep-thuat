@@ -20,10 +20,10 @@ export function LobbyPage({ state, onGo, onReset, loggedIn, loginClaimable, onOp
   /** Điểm danh 7 ngày (v40): chỉ tài khoản đăng nhập mới có nút này. */
   loggedIn: boolean; loginClaimable: boolean; onOpenLogin: () => void
 }) {
-  const main: { id: Page; icon: string; label: string; desc: string; img: string | null }[] = [
-    { id: 'arena', icon: '⚔️', label: 'Đấu trường', desc: 'Giả lập · Online · Trực tiếp', img: PAGE_BG.arena },
-    { id: 'team', icon: '👥', label: 'Ghép đội', desc: `${state.team.filter(Boolean).length}/5 tem trong đội`, img: PAGE_BG.team },
-    { id: 'camp', icon: '🏕️', label: 'Quân trại', desc: 'Rương ngày · Nhiệm vụ tuần', img: PAGE_BG.camp },
+  const main: { id: Page; fx: 'lobby-arena' | 'lobby-team' | 'lobby-camp'; label: string; desc: string; img: string | null }[] = [
+    { id: 'arena', fx: 'lobby-arena', label: 'Đấu trường', desc: 'Giả lập · Online · Trực tiếp', img: PAGE_BG.arena },
+    { id: 'team', fx: 'lobby-team', label: 'Ghép đội', desc: `${state.team.filter(Boolean).length}/5 tem trong đội`, img: PAGE_BG.team },
+    { id: 'camp', fx: 'lobby-camp', label: 'Quân trại', desc: 'Rương ngày · Nhiệm vụ tuần', img: PAGE_BG.camp },
   ]
   const rail: { id: Page; icon: string; label: string }[] = [
     { id: 'collection', icon: '📦', label: 'Bộ tem' },
@@ -50,7 +50,6 @@ export function LobbyPage({ state, onGo, onReset, loggedIn, loginClaimable, onOp
       {/* Cột chính: tiêu đề + 3 card lớn — cuộn riêng trong cột (v55),
           menu trái đứng yên. */}
       <div data-testid="lobby-content" className="lobby-content scroll-thin relative flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-1.5 py-1">
-        <SceneFx variant="lobby" size={150} className="right-0 top-6 hidden sm:block" />
         <div className="flex shrink-0 items-center gap-2">
           <h2 className="wizard-title nft-glitch min-w-0 flex-1 truncate text-lg font-black text-amber-200 sm:text-2xl">Sảnh Chờ Phù Thủy</h2>
           {loggedIn ? (
@@ -69,7 +68,7 @@ export function LobbyPage({ state, onGo, onReset, loggedIn, loginClaimable, onOp
                 style={{ backgroundImage: it.img ? `url(${it.img})` : undefined }} aria-hidden />
               <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/10" aria-hidden />
               <span className="lobby-main-card-content relative flex h-full flex-col justify-end p-4">
-                <span className="text-2xl leading-none">{it.icon}</span>
+                <SceneFx variant={it.fx} size={104} className="-mb-3 -ml-2" />
                 <span className="wizard-title mt-2 text-2xl font-black text-amber-100 drop-shadow sm:text-3xl">{it.label}</span>
                 <span className="mt-1 text-xs text-white/75 sm:text-sm">{it.desc}</span>
               </span>

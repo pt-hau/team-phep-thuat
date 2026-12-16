@@ -39,7 +39,9 @@ import * as blackHole from '../../pixelfx/fx/shadow/black-hole.js'
 // @ts-ignore
 import * as featherBurst from '../../pixelfx/fx/holy/feather-burst.js'
 // @ts-ignore
-import * as blizzardVortex from '../../pixelfx/fx/ice/blizzard-vortex.js'
+import * as frostNova from '../../pixelfx/fx/ice/frost-nova.js'
+// @ts-ignore
+import * as holySmite from '../../pixelfx/fx/holy/smite.js'
 // @ts-ignore
 import * as portal from '../../pixelfx/fx/arcane/portal.js'
 // @ts-ignore
@@ -122,7 +124,7 @@ import * as cherryBlossoms from '../../pixelfx/fx/weather/cherry-blossoms.js'
 import * as voidOrb from '../../pixelfx/fx/shadow/void-orb.js'
 // @ts-ignore
 import * as groundSlam from '../../pixelfx/fx/impacts/ground-slam.js'
-import type { MobaFxKind } from './MobaSkillFx'
+export type SkillFxKind = 'meteor' | 'wave' | 'lightning' | 'burn' | 'stun' | 'heal' | 'shield' | 'drain'
 
 /**
  * v76 — hiệu ứng tung chiêu pixelfx (patch-gg/pixelfx, MIT) bản mềm.
@@ -151,7 +153,7 @@ const L = (
   mod: unknown, dx = 0, dy = 0, delay = 0, speed = 2, seed = 5, flip = false, tint = true,
 ): LayerDef => ({ mod, dx, dy, delay, speed, seed, flip, tint })
 
-const PALETTES: Record<MobaFxKind, string[]> = {
+const PALETTES: Record<SkillFxKind, string[]> = {
   meteor: ['#2b0a2e', '#6d1039', '#b91c4d', '#e63b2e', '#f97316', '#fbbf24', '#fde68a', '#fff7d6', '#ffffff'],
   burn: ['#2b0a2e', '#6d1039', '#b91c4d', '#e63b2e', '#f97316', '#fbbf24', '#fde68a', '#fff7d6', '#ffffff'],
   wave: ['#082f49', '#075985', '#0284c7', '#0ea5e9', '#38bdf8', '#7dd3fc', '#bae6fd', '#e0f2fe', '#ffffff'],
@@ -162,7 +164,7 @@ const PALETTES: Record<MobaFxKind, string[]> = {
   drain: ['#2a0a3a', '#4c1d95', '#6d28d9', '#8b5cf6', '#a78bfa', '#c4b5fd', '#f0abfc', '#fae8ff', '#ffffff'],
 }
 
-const LAYERS: Record<MobaFxKind, LayerDef[]> = {
+const LAYERS: Record<SkillFxKind, LayerDef[]> = {
   meteor: [
     L(flamePillar, 0, 0, 0, 1.9, 5),
     L(fireRing, 0, 4, 0.1, 2.6, 8),
@@ -243,7 +245,7 @@ const STAMP_MAIN_FX: Record<string, LayerDef> = {
   // SSR
   'quy-vuc-sau': L(blackHole, 0, -34, 0, 3.4, 4, false, false), // shadow/black-hole
   'phuong-hoang': L(featherBurst, 0, -46, 0, 3.0, 5, false, false), // holy/feather-burst
-  'bang-ma': L(blizzardVortex, 0, 0, 0, 2.2, 5, false, false), // ice/blizzard-vortex
+  'bang-ma': L(frostNova, 0, 0, 0, 2.2, 5, false, false), // ice/frost-nova (video tham khảo user 16/12)
   'ky-lan-bong-toi': L(portal, 0, -20, 0, 2.8, 5, false, false), // arcane/portal
   // SR
   'hoa-long': L(fireBreath, -72, -30, 0, 2.0, 5, false, false), // fire/fire-breath
@@ -311,9 +313,9 @@ const OX = 190
 const OY = 262
 
 export function PixelfxCanvas({ kind, leader, scale, speed, tx, targetSide, compact, fxId, stampKey, skillIndex, normal }: {
-  kind: MobaFxKind
+  kind: SkillFxKind
   leader: boolean
-  /** Hệ số quy mô theo bậc (profile.scale của MobaSkillFx). */
+  /** Hệ số quy mô theo bậc (profile.scale của SkillFx). */
   scale: number
   speed: 1 | 2
   /** Vị trí mục tiêu theo % sân đấu. */
@@ -366,7 +368,10 @@ export function PixelfxCanvas({ kind, leader, scale, speed, tx, targetSide, comp
       defs = compact ? [nFx] : [nFx, defs[1] ?? defs[0]]
     }
     if (leader) defs = [...defs, { ...defs[0], dx: defs[0].dx - 40, delay: 0.12, seed: 29, flip: true },
-      { ...defs[0], dx: defs[0].dx + 40, delay: 0.2, seed: 31 }]
+      { ...defs[0], dx: defs[0].dx + 40, delay: 0.2, seed: 31 },
+      // v82: thánh quang giáng xuống mục tiêu (holy/smite, nhịp video tham
+      // khảo: vòng phép dưới chân -> tia sáng -> nổ sáng trúng đòn).
+      L(holySmite, 0, -10, 0.18, 2.4, 37, false, false)]
     if (compact) defs = defs.slice(0, 4)
 
     const palette = PALETTES[kind]
@@ -436,5 +441,5 @@ export function PixelfxCanvas({ kind, leader, scale, speed, tx, targetSide, comp
     return () => cancelAnimationFrame(raf)
   }, [kind, leader, scale, speed, tx, targetSide, compact, fxId, stampKey, skillIndex, normal])
 
-  return <canvas ref={ref} className="moba-fx-pixelfx" data-testid="pixelfx-vfx" data-kind={kind} data-stamp={stampKey ?? ''} data-skill-index={skillIndex ?? 1} data-normal={normal ? 'true' : 'false'} aria-hidden />
+  return <canvas ref={ref} className="pixelfx-vfx" data-testid="pixelfx-vfx" data-kind={kind} data-stamp={stampKey ?? ''} data-skill-index={skillIndex ?? 1} data-normal={normal ? 'true' : 'false'} aria-hidden />
 }
