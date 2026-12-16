@@ -56,6 +56,8 @@ export type SkillFx = {
   effect: SkillEffect
   id: number
   leader?: boolean
+  /** v78: chiêu 1 hay chiêu 2 (SSR/UR) để chọn hiệu ứng riêng. */
+  skillIndex?: 1 | 2
   /** Bậc của tem nói câu (v49: cao độ giọng đọc theo bậc). */
   rarity?: Rarity
 } | null

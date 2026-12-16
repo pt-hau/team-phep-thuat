@@ -49,6 +49,7 @@ export function StampCard({ def, grade, count, selected, onClick, testId, compac
           <span className={glossClassName(resolved)} aria-hidden />
           {/* v70: hệ trên thẻ chỉ hiện ICON (bỏ chữ Nước/Lửa/Sét), title giữ tên hệ. */}
           <span title={ELEMENT_LABEL[def.element]} className="absolute left-1 top-1 z-10 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-black/45 text-[10px]">{ELEMENT_ICON[def.element]}</span>
+          {def.element2 ? <span title={ELEMENT_LABEL[def.element2]} className="absolute left-[22px] top-1 z-10 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-black/45 text-[10px] ring-1 ring-fuchsia-300/60">{ELEMENT_ICON[def.element2]}</span> : null}
           <span className="absolute right-1 top-1 z-10 text-[9px] font-black text-yellow-200" style={{ textShadow: '0 1px 3px rgba(0,0,0,.6)' }}>{gradeStars(grade)}</span>
           <span title={def.skillName} className="absolute bottom-1 left-1 z-10 flex h-[22px] w-[22px] items-center justify-center rounded-md bg-black/45">
             <SkillIcon src={skillIconSrc(def.key, def.element, def.skillEffect)} size={20} fallback={ELEMENT_ICON[def.element]} />

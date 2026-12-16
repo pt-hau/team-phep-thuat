@@ -33,6 +33,15 @@ export interface StampDef {
    *  xanh dương 3–4 · tím 4–5 · cam 5 — kỹ năng càng mạnh (hệ số cao,
    *  choáng/đốt/hút máu) càng tốn nhiều. Thiếu thì mặc định 3 (tem tự tạo). */
   energyCost?: number
+  /** v78 — thẻ SSR/UR: hệ phụ + chiêu 2 theo hệ phụ. Chiêu 1 (hệ chính)
+   *  tốn `energyCost1` (ít hơn, hệ số đã giảm trong skillMult khi makeUnit),
+   *  chiêu 2 tốn `energyCost` đầy như cũ. Khắc hệ khi bị đánh: hệ chính. */
+  element2?: Element
+  energyCost1?: number
+  skill2Name?: string
+  skill2Desc?: string
+  skill2Effect?: SkillEffect
+  skill2Mult?: number
   /** Dạng tiến hóa: kỹ năng mới + emoji mới (đổi hình). Chỉ dùng khi đã tiến hóa. */
   evolvedSkillName?: string
   evolvedSkillDesc?: string
@@ -178,6 +187,15 @@ export function activeUnit(units: BattleUnit[], side: BattleUnit['side']): Battl
 
 /* ---------- Battle ---------- */
 
+export interface SecondSkill {
+  name: string
+  desc: string
+  effect: SkillEffect
+  mult: number
+  energyCost: number
+  element: Element
+}
+
 export interface BattleUnit {
   uid: string
   side: 'player' | 'enemy'
@@ -199,6 +217,10 @@ export interface BattleUnit {
   skillDesc: string
   skillEffect: SkillEffect
   skillMult: number
+  /** Chi phí năng lượng chiêu 1 (v78; thẻ 1 chiêu = maxEnergy). */
+  skillEnergyCost: number
+  /** Chiêu 2 theo hệ phụ (v78, chỉ SSR/UR). */
+  skill2?: SecondSkill
   evolvedEmoji?: string
   enhanceLevel: number
   evolved: boolean

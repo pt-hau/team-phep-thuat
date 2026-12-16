@@ -55,7 +55,7 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
                 <span className="text-sm font-black text-yellow-200">{gradeStars(grade)}</span>
                 <span className="text-xs text-white/60">Bậc {grade}</span>
               </p>
-              <p className="mt-1.5 text-xs text-white/70">{ELEMENT_ICON[def.element]} {ELEMENT_LABEL[def.element]} · {ROLE_LABEL[def.role]}</p>
+              <p className="mt-1.5 text-xs text-white/70">{ELEMENT_ICON[def.element]} {ELEMENT_LABEL[def.element]}{def.element2 ? ` + ${ELEMENT_ICON[def.element2]} ${ELEMENT_LABEL[def.element2]}` : ''} · {ROLE_LABEL[def.role]}</p>
               <p className="text-xs text-white/60">{RARITY_LABEL[def.rarity]} · {count > 0 ? `Đang có x${count}` : 'Chưa sở hữu'}</p>
             </div>
           </div>
@@ -83,6 +83,17 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
             </div>
           </div>
         </div>
+        {def.skill2Name && def.element2 && def.skill2Effect ? (
+          <div className="mt-2 rounded-xl bg-fuchsia-400/10 px-3 py-2 ring-1 ring-fuchsia-300/30">
+            <div className="flex items-center gap-2.5">
+              <SkillIcon testId="detail-skill2-icon" src={skillIconSrc(undefined, def.element2, def.skill2Effect)} size={40} fallback="✨" />
+              <div className="min-w-0">
+                <p className="text-sm font-black text-fuchsia-200">{def.skill2Name} · hệ {ELEMENT_LABEL[def.element2]}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-white/80">{def.skill2Desc}</p>
+              </div>
+            </div>
+          </div>
+        ) : null}
         {equipItems.some((e) => e.item) ? (
           <div data-testid="detail-equip" className="mt-3 rounded-xl bg-white/5 px-3 py-2 ring-1 ring-white/15">
             <p className="text-sm font-black">⚔️ Trang bị đang gắn</p>

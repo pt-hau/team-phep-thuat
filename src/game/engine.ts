@@ -403,7 +403,17 @@ export function makeUnit(side: BattleUnit['side'], slot: TeamSlot, idx: number, 
   const evolvedSkillEffect = opts.evolved ? (def.evolvedSkillEffect ?? def.skillEffect) : def.skillEffect
   const baseMult = opts.evolved ? (def.evolvedSkillMult ?? def.skillMult + 0.4) : def.skillMult
   // Hồi sức: kỹ năng hồi máu mạnh hơn 25%.
-  const skillMult = evolvedSkillEffect === 'heal' && def.role === 'healer' ? baseMult * 1.25 : baseMult
+  // v78: thẻ 2 chiêu thì chiêu 1 yếu đi (x0,72) vì tốn ít năng lượng hơn,
+  // chiêu 2 giữ sức mạnh đầy theo hệ phụ.
+  const weakened = def.skill2Name ? baseMult * 0.72 : baseMult
+  const skillMult = evolvedSkillEffect === 'heal' && def.role === 'healer' ? weakened * 1.25 : weakened
+  const skill2 = def.skill2Name && def.element2 && def.skill2Effect && def.skill2Mult
+    ? {
+        name: def.skill2Name, desc: def.skill2Desc ?? '', effect: def.skill2Effect,
+        mult: def.skill2Mult + (opts.evolved ? 0.4 : 0),
+        energyCost: def.energyCost ?? 3, element: def.element2,
+      }
+    : undefined
   // Trang bị v41: cộng % sau mọi hệ số khác (trần +12% Công/HP, +9,6% Thủ).
   const eq = opts.equip ?? { atkPct: 0, hpPct: 0, defPct: 0 }
   const maxHp = Math.round(def.hp * m * c.hp * e * ev * leaderHp * boss * (1 + eq.hpPct) * (opts.hpMult ?? 1))
@@ -412,6 +422,7 @@ export function makeUnit(side: BattleUnit['side'], slot: TeamSlot, idx: number, 
     side, key: slot.key, grade: slot.grade,
     name: opts.evolved ? `${def.name} ✦` : def.name, element: def.element, role: def.role, emoji: def.emoji, gradient: def.gradient, art: def.art,
     rarity: def.rarity, skillName: evolvedSkillName, quote: quoteForStamp(def), quotes: quotePoolForStamp(def), skillDesc: evolvedSkillDesc, skillEffect: evolvedSkillEffect, skillMult,
+    skillEnergyCost: def.energyCost1 ?? def.energyCost ?? 3, skill2,
     evolvedEmoji: opts.evolved ? def.evolvedEmoji : undefined,
     enhanceLevel: opts.enhanceLevel ?? 0, evolved: !!opts.evolved, isLeader: !!opts.isLeader, isBoss: !!opts.boss,
     equipBonus: eq,
@@ -422,10 +433,10 @@ export function makeUnit(side: BattleUnit['side'], slot: TeamSlot, idx: number, 
   }
 }
 
-function dealDamage(units: BattleUnit[], targetUid: string, raw: number, mult: number, attacker: BattleUnit): { units: BattleUnit[]; dealt: number } {
+function dealDamage(units: BattleUnit[], targetUid: string, raw: number, mult: number, attacker: BattleUnit, attackElement?: Element): { units: BattleUnit[]; dealt: number } {
   const target = units.find((u) => u.uid === targetUid)
   if (!target || target.hp <= 0) return { units, dealt: 0 }
-  const eff = elementMult(attacker.element, target.element)
+  const eff = elementMult(attackElement ?? attacker.element, target.element)
   // v38: Thủ trừ ×0,35 và sát thương không xuống dưới 15% sát thương gốc
   // (trước: −Thủ×0,4, sàn 1 — đòn của tem yếu vào boss Thủ cao chỉ còn 1).
   const rawDmg = raw * mult * eff
@@ -443,49 +454,56 @@ function dealDamage(units: BattleUnit[], targetUid: string, raw: number, mult: n
 export interface ActionResult { units: BattleUnit[]; events: BattleEvent[] }
 
 /** Một lượt hành động: đánh thường (mult 1) hoặc kỹ năng (mult = skillMult). */
-export function applyAction(units: BattleUnit[], actorUid: string, targetUid: string | null, useSkill: boolean): ActionResult {
+export function applyAction(units: BattleUnit[], actorUid: string, targetUid: string | null, useSkill: boolean, skillIndex: 1 | 2 = 1): ActionResult {
   const actor = units.find((u) => u.uid === actorUid)
   if (!actor || actor.hp <= 0) return { units, events: [] }
   const events: BattleEvent[] = []
   // Tung chiêu: reset năng lượng về 0 ngay (kể cả chiêu hồi máu/khiên, vốn
   // trả về sớm bên dưới). Đánh thường: năng lượng cộng sau khi gây sát
   // thương — +1 khi trúng, +2 nữa nếu hạ được địch (không tràn quá maxEnergy).
-  let next = units.map((u) => u.uid === actorUid ? { ...u, acted: true, energy: useSkill ? 0 : u.energy } : u)
+  const second = useSkill && skillIndex === 2 && actor.skill2 ? actor.skill2 : undefined
+  const skillName = second ? second.name : actor.skillName
+  const skillEffect = second ? second.effect : actor.skillEffect
+  const skillMult = second ? second.mult : actor.skillMult
+  const skillElement = second ? second.element : actor.element
+  const skillCost = second ? second.energyCost : actor.skillEnergyCost
+  // v78: tung chiêu trừ đúng chi phí chiêu đó, giữ phần năng lượng dư.
+  let next = units.map((u) => u.uid === actorUid ? { ...u, acted: true, energy: useSkill ? Math.max(0, u.energy - skillCost) : u.energy } : u)
   const actorNow = next.find((u) => u.uid === actorUid)!
   const enemies = next.filter((u) => u.side !== actor.side && u.hp > 0)
 
   const push = (e: BattleEvent) => events.push(e)
 
-  if (actorNow.skillEffect === 'heal' && useSkill) {
+  if (skillEffect === 'heal' && useSkill) {
     // Solo: chỉ hồi máu cho chính mình.
     const targets = [actorNow]
     targets.forEach((t) => {
-      const amount = Math.round(actorNow.atk * actorNow.skillMult * gradeMult(actorNow.grade) / gradeMult(actorNow.grade))
-      const healed = Math.min(t.maxHp - t.hp, Math.round(actorNow.atk * actorNow.skillMult))
+      const amount = Math.round(actorNow.atk * skillMult * gradeMult(actorNow.grade) / gradeMult(actorNow.grade))
+      const healed = Math.min(t.maxHp - t.hp, Math.round(actorNow.atk * skillMult))
       next = next.map((u) => u.uid === t.uid ? { ...u, hp: u.hp + healed } : u)
-      push({ kind: 'heal', actorUid, targetUid: t.uid, amount: healed, text: `${actorNow.name} dùng ${actorNow.skillName}: hồi ${healed} máu cho ${t.name}.`, element: actorNow.element })
+      push({ kind: 'heal', actorUid, targetUid: t.uid, amount: healed, text: `${actorNow.name} dùng ${skillName}: hồi ${healed} máu cho ${t.name}.`, element: skillElement })
       void amount
     })
     return { units: next, events }
   }
-  if (actorNow.skillEffect === 'shield' && useSkill) {
-    const amount = Math.round(actorNow.atk * actorNow.skillMult)
+  if (skillEffect === 'shield' && useSkill) {
+    const amount = Math.round(actorNow.atk * skillMult)
     next = next.map((u) => u.uid === actorUid ? { ...u, shield: u.shield + amount } : u)
-    push({ kind: 'shield', actorUid, targetUid: actorUid, amount, text: `${actorNow.name} dùng ${actorNow.skillName}: tạo khiên ${amount}.`, element: actorNow.element })
+    push({ kind: 'shield', actorUid, targetUid: actorUid, amount, text: `${actorNow.name} dùng ${skillName}: tạo khiên ${amount}.`, element: skillElement })
     return { units: next, events }
   }
 
   const target = enemies.find((u) => u.uid === targetUid) ?? enemies[0]
   if (!target) return { units: next, events }
-  const mult = useSkill ? actorNow.skillMult : 1
-  const { units: after, dealt } = dealDamage(next, target.uid, actorNow.atk, mult, actorNow)
+  const mult = useSkill ? skillMult : 1
+  const { units: after, dealt } = dealDamage(next, target.uid, actorNow.atk, mult, actorNow, useSkill ? skillElement : undefined)
   next = after
   push({
     kind: useSkill ? 'skill' : 'attack', actorUid, targetUid: target.uid, amount: dealt,
     text: useSkill
-      ? `${actorNow.name} tung ${actorNow.skillName}: gây ${dealt} sát thương lên ${target.name}!`
+      ? `${actorNow.name} tung ${skillName}: gây ${dealt} sát thương lên ${target.name}!`
       : `${actorNow.name} tấn công ${target.name}: ${dealt} sát thương.`,
-    element: actorNow.element,
+    element: useSkill ? skillElement : actorNow.element,
   })
   const targetNow = next.find((u) => u.uid === target.uid)
   if (targetNow && targetNow.hp <= 0) {
@@ -499,16 +517,16 @@ export function applyAction(units: BattleUnit[], actorUid: string, targetUid: st
     next = next.map((u) => u.uid === actorUid ? { ...u, energy: Math.min(u.maxEnergy, u.energy + gain) } : u)
   }
   if (useSkill) {
-    if (actorNow.skillEffect === 'stun' && targetNow && targetNow.hp > 0) {
+    if (skillEffect === 'stun' && targetNow && targetNow.hp > 0) {
       next = next.map((u) => u.uid === target.uid ? { ...u, stun: true } : u)
       push({ kind: 'stun', actorUid, targetUid: target.uid, amount: 0, text: `${target.name} bị choáng 1 lượt!`, element: actorNow.element })
     }
-    if (actorNow.skillEffect === 'burn' && targetNow && targetNow.hp > 0) {
+    if (skillEffect === 'burn' && targetNow && targetNow.hp > 0) {
       const burnTurns = actorNow.evolved ? 3 : 2
       next = next.map((u) => u.uid === target.uid ? { ...u, burn: burnTurns } : u)
       push({ kind: 'burn', actorUid, targetUid: target.uid, amount: 0, text: `${target.name} bị đốt ${burnTurns} lượt!`, element: actorNow.element })
     }
-    if (actorNow.skillEffect === 'drain' && targetNow) {
+    if (skillEffect === 'drain' && targetNow) {
       const healed = Math.round(dealt * (actorNow.evolved ? 0.7 : 0.5))
       next = next.map((u) => u.uid === actorUid ? { ...u, hp: Math.min(u.maxHp, u.hp + healed) } : u)
       push({ kind: 'heal', actorUid, targetUid: actorUid, amount: healed, text: `${actorNow.name} hút ${healed} máu.`, element: actorNow.element })
@@ -546,12 +564,23 @@ export function battleWinner(units: BattleUnit[]): 'player' | 'enemy' | null {
 /** AI địch: ưu tiên dùng kỹ năng khi đủ năng lượng (đủ = bằng đúng chi phí
  *  chiêu của chính tem đó), chỉ đánh được nhân vật đang ra trận (tem còn sống đầu tiên).
  *  Chiêu khiên chỉ dùng khi chưa có khiên. */
-export function aiChoose(units: BattleUnit[], actorUid: string): { targetUid: string; useSkill: boolean } {
+export function aiChoose(units: BattleUnit[], actorUid: string): { targetUid: string; useSkill: boolean; skillIndex: 1 | 2 } {
   const actor = units.find((u) => u.uid === actorUid)!
   const target = units.find((u) => u.side !== actor.side && u.hp > 0)!
-  const full = actor.energy >= actor.maxEnergy
-  const useSkill = full && (actor.skillEffect !== 'shield' || actor.shield === 0)
-  return { targetUid: target.uid, useSkill }
+  const canCast = (effect: string) => effect !== 'shield' || actor.shield === 0
+  // v78: đủ năng lượng chiêu 2 thì tung chiêu 2 (mạnh hơn); mới đủ chiêu 1
+  // thì chỉ tung sớm khi hạ được địch / cần hồi-khiên gấp, còn lại tích tiếp.
+  if (actor.skill2 && actor.energy >= actor.skill2.energyCost && canCast(actor.skill2.effect)) {
+    return { targetUid: target.uid, useSkill: true, skillIndex: 2 }
+  }
+  if (actor.energy >= actor.skillEnergyCost && canCast(actor.skillEffect)) {
+    const est = actor.atk * actor.skillMult
+    const urgent = actor.skillEffect === 'heal' || actor.skillEffect === 'shield'
+      ? actor.hp < actor.maxHp * 0.45
+      : target.hp <= est || !actor.skill2
+    if (urgent) return { targetUid: target.uid, useSkill: true, skillIndex: 1 }
+  }
+  return { targetUid: target.uid, useSkill: false, skillIndex: 1 }
 }
 
 /**

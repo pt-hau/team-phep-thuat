@@ -550,7 +550,7 @@ export default function App() {
         return
       }
       const choice = aiChoose(battle.units, currentActor.uid)
-      doAction(currentActor.uid, choice.targetUid, choice.useSkill)
+      doAction(currentActor.uid, choice.targetUid, choice.useSkill, choice.skillIndex)
     }
     // v43/v50: nếu chuỗi banner -> hiệu ứng đang chạy thì chờ nó xong hẳn
     // (tổng 3,9s ở 1x khi bật câu nói, 0,9s khi tắt) mới tới lượt địch.
@@ -575,19 +575,20 @@ export default function App() {
   }
 
   const skillTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  function showSkillFx(actor: BattleUnit, targetUid: string | null) {
-    setSkillFx({ actorUid: actor.uid, targetUid, skillName: actor.skillName, quote: randomQuoteFromPool(actor.quotes), actorName: actor.name.replace(/ ✦$/, ''), element: actor.element, effect: actor.skillEffect, rarity: actor.rarity, id: Date.now() })
+  function showSkillFx(actor: BattleUnit, targetUid: string | null, skillIndex: 1 | 2 = 1) {
+    const second = skillIndex === 2 && actor.skill2 ? actor.skill2 : undefined
+    setSkillFx({ actorUid: actor.uid, targetUid, skillName: second ? second.name : actor.skillName, quote: randomQuoteFromPool(actor.quotes), actorName: actor.name.replace(/ ✦$/, ''), element: second ? second.element : actor.element, effect: second ? second.effect : actor.skillEffect, rarity: actor.rarity, skillIndex, id: Date.now() })
     if (skillTimer.current) clearTimeout(skillTimer.current)
     skillTimer.current = setTimeout(() => setSkillFx(null), skillFxTotalMs() / stateRef.current.battleSpeed)
   }
 
-  function doAction(actorUid: string, targetUid: string | null, useSkill: boolean) {
+  function doAction(actorUid: string, targetUid: string | null, useSkill: boolean, skillIndex: 1 | 2 = 1) {
     const b = battleRef.current
     if (!b) return
     const actor = b.units.find((u) => u.uid === actorUid)
     if (useSkill) playSkill(); else playAttack()
-    const res = applyAction(b.units, actorUid, targetUid, useSkill)
-    if (useSkill && actor) showSkillFx(actor, actor.skillEffect === 'heal' || actor.skillEffect === 'shield' ? actorUid : targetUid)
+    const res = applyAction(b.units, actorUid, targetUid, useSkill, skillIndex)
+    if (useSkill && actor) { const eff = skillIndex === 2 && actor.skill2 ? actor.skill2.effect : actor.skillEffect; showSkillFx(actor, eff === 'heal' || eff === 'shield' ? actorUid : targetUid, skillIndex) }
     const dmgEvent = res.events.find((e) => e.kind === 'skill' || e.kind === 'attack' || e.kind === 'heal')
     if (dmgEvent) {
       const txt = dmgEvent.kind === 'heal' ? `+${dmgEvent.amount}` : `-${dmgEvent.amount}`
@@ -599,7 +600,7 @@ export default function App() {
         else playHit()
       }
     }
-    if (actor?.side === 'player') actionLogRef.current.push({ kind: 'act', actorUid, targetUid, useSkill })
+    if (actor?.side === 'player') actionLogRef.current.push({ kind: 'act', actorUid, targetUid, useSkill, skillIndex })
     const winner = battleWinner(res.units)
     const enterLogs: string[] = (['player', 'enemy'] as const).flatMap((side) => {
       const before = activeUnit(b.units, side)
@@ -769,11 +770,12 @@ export default function App() {
     setPage('arena')
   }
 
-  function playerAct(useSkill: boolean) {
+  function playerAct(useSkill: boolean, skillIndex: 1 | 2 = 1) {
     if (!battle || !currentActor || currentActor.side !== 'player') return
-    if (useSkill && currentActor.energy < currentActor.maxEnergy) return
+    const cost = skillIndex === 2 && currentActor.skill2 ? currentActor.skill2.energyCost : currentActor.skillEnergyCost
+    if (useSkill && currentActor.energy < cost) return
     const enemy = activeUnit(battle.units, 'enemy')
-    doAction(currentActor.uid, enemy?.uid ?? null, useSkill)
+    doAction(currentActor.uid, enemy?.uid ?? null, useSkill, skillIndex)
   }
 
   /** Đổi tem giữa trận: tem dự bị lên thay, tốn luôn lượt này. */

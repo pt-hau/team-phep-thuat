@@ -3,12 +3,14 @@ import { achievementDone, todayKey, weekKey } from '../../game/engine'
 import { playCoin } from '../../game/sound'
 import type { GameState } from '../../game/types'
 import type { GameApi } from '../../game/useGame'
+import { SceneFx } from '../SceneFx'
 
 /** Tab Quân trại: xây/nâng cấp công trình tích tài nguyên theo thời gian + rương ngày. */
 export function CampSection({ state, g, nowTick }: { state: GameState; g: GameApi; nowTick: number }) {
   const chestClaimed = state.dailyChestDate === todayKey()
   return (
-    <section className="nft-panel p-3">
+    <section className="nft-panel relative overflow-hidden p-3">
+      <SceneFx variant="camp" size={150} className="right-0 top-0" />
       <h2 className="mb-1 text-lg font-black">🏕️ Quân trại</h2>
       <p className="mb-3 text-sm text-white/70">Công trình tích tài nguyên theo thời gian, kể cả khi tắt game (tối đa 8 giờ, tem NL tối đa 3).</p>
 

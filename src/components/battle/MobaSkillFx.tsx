@@ -474,6 +474,8 @@ export function MobaSkillFx({ fx, target, actor, speed }: {
         targetSide={targetSide}
         compact={compact}
         fxId={fx.id}
+        stampKey={actor?.key}
+        skillIndex={fx.skillIndex}
       />
 
       <MobaParticles

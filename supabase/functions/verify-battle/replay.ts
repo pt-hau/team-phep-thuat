@@ -24,7 +24,7 @@ import type { BattleUnit, EquipItem, StampDef, TeamSlot } from './types.ts'
 
 /** Một nước đi trong log trận đấu (client gửi lên để xác minh). */
 export type VerifiedAction =
-  | { kind: 'act'; actorUid: string; targetUid: string | null; useSkill: boolean }
+  | { kind: 'act'; actorUid: string; targetUid: string | null; useSkill: boolean; skillIndex?: 1 | 2 }
   | { kind: 'swap'; targetUid: string }
   | { kind: 'leader'; side: 'player' | 'enemy' }
 
@@ -143,7 +143,7 @@ export function replayBattle(
         continue // không tốn lượt: vòng lặp sau vẫn lượt tem này (startedUid giữ nguyên)
       }
       const choice = aiChoose(units, actor.uid)
-      units = applyAction(units, actor.uid, choice.targetUid, choice.useSkill).units
+      units = applyAction(units, actor.uid, choice.targetUid, choice.useSkill, choice.skillIndex).units
       startedUid = null
       continue
     }
@@ -175,7 +175,8 @@ export function replayBattle(
     if (next.actorUid !== actor.uid) {
       return { winner: null, error: `Nước đi sai lượt: tới lượt ${actor.uid}, log ghi ${next.actorUid}.` }
     }
-    if (next.useSkill && now.energy < now.maxEnergy) {
+    const skillCost = next.skillIndex === 2 && now.skill2 ? now.skill2.energyCost : now.skillEnergyCost
+    if (next.useSkill && now.energy < skillCost) {
       return { winner: null, error: 'Dùng kỹ năng khi chưa đủ năng lượng (chưa đầy thanh).' }
     }
     if (next.targetUid) {
@@ -186,7 +187,7 @@ export function replayBattle(
         return { winner: null, error: 'Mục tiêu không hợp lệ.' }
       }
     }
-    units = applyAction(units, actor.uid, next.targetUid, next.useSkill).units
+    units = applyAction(units, actor.uid, next.targetUid, next.useSkill, next.skillIndex ?? 1).units
     startedUid = null
   }
   return { winner: null, error: 'Trận đấu quá dài (vượt 500 lượt).' }

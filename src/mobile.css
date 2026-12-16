@@ -409,8 +409,11 @@
     flex: .92 1 auto;
     white-space: nowrap;
   }
-  .nft-root .battle-control--skill { flex: 1.35 1 auto; }
-  .nft-root .battle-skill-label { white-space: nowrap; }
+  .nft-root .battle-control--skill { flex: 1.35 1 0; min-width: 0; }
+  /* v78: 2 nút chiêu SSR/UR — chữ cắt gọn, không đè nút bên cạnh. */
+  .nft-root .battle-skill-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .nft-root .battle-control--attack { flex: 1 1 0; min-width: 0; }
+  .nft-root .battle-control--auto { flex: 0 0 auto; }
   /* v41: nut ky nang thu linh chi icon vuong mien tren mobile, khong chen
      4 nut chinh (ten chieu dai nen an nhan chu). */
   .nft-root .battle-control--leader {

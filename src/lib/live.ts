@@ -101,7 +101,7 @@ export async function recordLiveResult(matchId: string, winnerId: string): Promi
 
 /** Một nước đi trong trận trực tiếp. seq chống áp trùng khi mạng gửi lặp. */
 export type LiveActionMsg =
-  | { kind: 'act'; seq: number; sender: LiveTag; actorUid: string; targetUid: string | null; useSkill: boolean }
+  | { kind: 'act'; seq: number; sender: LiveTag; actorUid: string; targetUid: string | null; useSkill: boolean; skillIndex?: 1 | 2 }
   | { kind: 'swap'; seq: number; sender: LiveTag; targetUid: string }
   /** Kỹ năng thủ lĩnh (v41): 1 lần/trận, không tốn lượt. */
   | { kind: 'leader'; seq: number; sender: LiveTag }

@@ -1,4 +1,5 @@
 import { StampCard } from '../StampCard'
+import { SceneFx } from '../SceneFx'
 import { PlayerAvatar } from '../PlayerAvatar'
 import { NftSlot } from '../NftSlot'
 import { HONOUR_MILESTONES, HONOUR_TO_UNLOCK_STAGE8, STAMP_MAP, rivalsForDay, stampMapWith } from '../../data/stamps'
@@ -83,7 +84,8 @@ export function ArenaSection({ state, g, defsMap, teamSlotsOwned, onStartArena, 
   )
 
   return (
-    <section className="arena-page">
+    <section className="arena-page relative">
+      <SceneFx variant="arena" size={150} className="right-0 top-10" />
       {/* Danh vọng gọn 1 hàng. */}
       <div data-testid="arena-summary" className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl bg-gradient-to-r from-violet-600/40 via-slate-900/85 to-amber-500/30 px-3 py-2 ring-1 ring-amber-300/40">
         <p className="text-xl font-black leading-none">🛡️ {state.honour}</p>

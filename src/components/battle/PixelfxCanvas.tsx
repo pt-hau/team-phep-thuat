@@ -26,6 +26,102 @@ import * as thunderclap from '../../pixelfx/fx/lightning/thunderclap.js'
 import * as ballLightning from '../../pixelfx/fx/lightning/ball-lightning.js'
 // @ts-ignore — module JS pixelfx, kiểu khai ở src/pixelfx.d.ts
 import * as chargeUp from '../../pixelfx/fx/lightning/charge-up.js'
+
+// v77 — hiệu ứng chính riêng từng thẻ, copy nguyên file gốc pixelfx (MIT).
+// @ts-ignore
+import * as doubleSlash from '../../pixelfx/fx/melee/double-slash.js'
+// @ts-ignore
+import * as waterfall from '../../pixelfx/fx/water/waterfall.js'
+// @ts-ignore
+import * as stormCloud from '../../pixelfx/fx/lightning/storm-cloud.js'
+// @ts-ignore
+import * as blackHole from '../../pixelfx/fx/shadow/black-hole.js'
+// @ts-ignore
+import * as featherBurst from '../../pixelfx/fx/holy/feather-burst.js'
+// @ts-ignore
+import * as blizzardVortex from '../../pixelfx/fx/ice/blizzard-vortex.js'
+// @ts-ignore
+import * as portal from '../../pixelfx/fx/arcane/portal.js'
+// @ts-ignore
+import * as fireBreath from '../../pixelfx/fx/fire/fire-breath.js'
+// @ts-ignore
+import * as chainLightning from '../../pixelfx/fx/lightning/chain-lightning.js'
+// @ts-ignore
+import * as whirlpool from '../../pixelfx/fx/water/whirlpool.js'
+// @ts-ignore
+import * as plasmaBall from '../../pixelfx/fx/lightning/plasma-ball.js'
+// @ts-ignore
+import * as healingBloom from '../../pixelfx/fx/nature/healing-bloom.js'
+// @ts-ignore
+import * as fountain from '../../pixelfx/fx/water/fountain.js'
+// @ts-ignore
+import * as iceLance from '../../pixelfx/fx/ice/ice-lance.js'
+// @ts-ignore
+import * as fireball from '../../pixelfx/fx/fire/fireball.js'
+// @ts-ignore
+import * as poisonCloud from '../../pixelfx/fx/nature/poison-cloud.js'
+// @ts-ignore
+import * as divineShield from '../../pixelfx/fx/holy/divine-shield.js'
+// @ts-ignore
+import * as forceField from '../../pixelfx/fx/scifi/force-field.js'
+// @ts-ignore
+import * as zapHit from '../../pixelfx/fx/lightning/zap-hit.js'
+
+// v78 — hiệu ứng chính chiêu 2 của SSR/UR, copy nguyên file gốc pixelfx (MIT).
+// @ts-ignore
+import * as bigExplosion from '../../pixelfx/fx/explosions/big-explosion.js'
+// @ts-ignore
+import * as waterOrb from '../../pixelfx/fx/water/water-orb.js'
+// @ts-ignore
+import * as soulDrain from '../../pixelfx/fx/shadow/soul-drain.js'
+// @ts-ignore
+import * as halo from '../../pixelfx/fx/holy/halo.js'
+// @ts-ignore
+import * as nuke from '../../pixelfx/fx/explosions/nuke.js'
+// @ts-ignore
+import * as starFall from '../../pixelfx/fx/arcane/star-fall.js'
+// @ts-ignore
+import * as spinSlash from '../../pixelfx/fx/melee/spin-slash.js'
+
+// v79 — hiệu ứng đánh thường riêng từng thẻ, copy nguyên file gốc pixelfx (MIT).
+// @ts-ignore
+import * as waterJet from '../../pixelfx/fx/water/water-jet.js'
+// @ts-ignore
+import * as flamethrower from '../../pixelfx/fx/fire/flamethrower.js'
+// @ts-ignore
+import * as sparkArc from '../../pixelfx/fx/lightning/spark-arc.js'
+// @ts-ignore
+import * as shadowTendrils from '../../pixelfx/fx/shadow/shadow-tendrils.js'
+// @ts-ignore
+import * as sunburst from '../../pixelfx/fx/holy/sunburst.js'
+// @ts-ignore
+import * as iceShatter from '../../pixelfx/fx/ice/ice-shatter.js'
+// @ts-ignore
+import * as brazier from '../../pixelfx/fx/fire/brazier.js'
+// @ts-ignore
+import * as rainSplash from '../../pixelfx/fx/water/rain-splash.js'
+// @ts-ignore
+import * as electrified from '../../pixelfx/fx/lightning/electrified.js'
+// @ts-ignore
+import * as swordSlash from '../../pixelfx/fx/melee/sword-slash.js'
+// @ts-ignore
+import * as freeze from '../../pixelfx/fx/ice/freeze.js'
+// @ts-ignore
+import * as arcaneOrb from '../../pixelfx/fx/arcane/arcane-orb.js'
+// @ts-ignore
+import * as shieldBlock from '../../pixelfx/fx/impacts/shield-block.js'
+// @ts-ignore
+import * as hitSpark from '../../pixelfx/fx/impacts/hit-spark.js'
+// @ts-ignore
+import * as acidSplash from '../../pixelfx/fx/nature/acid-splash.js'
+// @ts-ignore
+import * as snowflakeBurst from '../../pixelfx/fx/ice/snowflake-burst.js'
+// @ts-ignore
+import * as cherryBlossoms from '../../pixelfx/fx/weather/cherry-blossoms.js'
+// @ts-ignore
+import * as voidOrb from '../../pixelfx/fx/shadow/void-orb.js'
+// @ts-ignore
+import * as groundSlam from '../../pixelfx/fx/impacts/ground-slam.js'
 import type { MobaFxKind } from './MobaSkillFx'
 
 /**
@@ -131,13 +227,90 @@ const LAYERS: Record<MobaFxKind, LayerDef[]> = {
   ],
 }
 
+
+/**
+ * v77 — hiệu ứng CHÍNH riêng của từng thẻ (file gốc pixelfx, đối chiếu
+ * gallery patch-gg/pixelfx). Lớp chính này thay lớp đầu của bộ theo loại
+ * chiêu; các lớp phụ theo hệ/loại chiêu của v76 giữ nguyên phía sau.
+ * Tem tự tạo / không có trong bảng: dùng nguyên bộ theo loại chiêu.
+ * tint=false = giữ màu gốc của hiệu ứng cho dễ nhận diện.
+ */
+const STAMP_MAIN_FX: Record<string, LayerDef> = {
+  // UR — hoành tráng
+  'triet-huy-song-kiem': L(doubleSlash, -34, -18, 0, 1.5, 6), // melee/double-slash, nhuộm lửa
+  'thuy-than': L(waterfall, 0, 0, 0, 2.0, 5, false, false), // water/waterfall
+  'than-ho-loi': L(stormCloud, 0, 0, 0, 2.6, 5, false, false), // lightning/storm-cloud
+  // SSR
+  'quy-vuc-sau': L(blackHole, 0, -34, 0, 3.4, 4, false, false), // shadow/black-hole
+  'phuong-hoang': L(featherBurst, 0, -46, 0, 3.0, 5, false, false), // holy/feather-burst
+  'bang-ma': L(blizzardVortex, 0, 0, 0, 2.2, 5, false, false), // ice/blizzard-vortex
+  'ky-lan-bong-toi': L(portal, 0, -20, 0, 2.8, 5, false, false), // arcane/portal
+  // SR
+  'hoa-long': L(fireBreath, -72, -30, 0, 2.0, 5, false, false), // fire/fire-breath
+  'loi-than': L(chainLightning, -44, -14, 0, 2.2, 5, false, false), // lightning/chain-lightning
+  'thuy-long': L(whirlpool, 0, -34, 0, 2.8, 5, false, false), // water/whirlpool
+  'loi-bao': L(plasmaBall, 0, -20, 0, 2.6, 5, false, false), // lightning/plasma-ball
+  'hac-trang': L(healingBloom, 0, 0, 0, 3.0, 5, false, false), // nature/healing-bloom
+  // R
+  'thuy-phap-su': L(fountain, 0, 0, 0, 2.0, 5, false, false), // water/fountain
+  'kiem-si-bang': L(iceLance, 36, -44, 0, 2.0, 5, false, false), // ice/ice-lance
+  'hoa-ho-ly': L(fireball, 30, -46, 0, 2.0, 5, false, false), // fire/fireball
+  'ran-luc': L(poisonCloud, 0, -10, 0, 2.0, 5, false, false), // nature/poison-cloud
+  'gau-bang': L(divineShield, 0, -16, 0, 2.0, 5), // holy/divine-shield, nhuộm băng
+  // N — đơn giản
+  'cua-da': L(forceField, 0, -12, 0, 1.8, 5), // scifi/force-field, nhuộm nước
+  'ong-vang': L(zapHit, 0, -42, 0, 1.5, 5, false, false), // lightning/zap-hit
+}
+
+
+/** v78 — hiệu ứng CHÍNH chiêu 2 (hệ phụ) của 7 thẻ SSR/UR, file gốc pixelfx. */
+const STAMP_MAIN_FX2: Record<string, LayerDef> = {
+  'bang-ma': L(bigExplosion, 0, -30, 0, 2.2, 5, false, false), // explosions/big-explosion (Boss Nóng Tính)
+  'ky-lan-bong-toi': L(waterOrb, 0, -36, 0, 2.2, 5, false, false), // water/water-orb (Queen Tạt Nước)
+  'quy-vuc-sau': L(soulDrain, 0, -30, 0, 2.4, 5, false, false), // shadow/soul-drain (Bất Tử Giật Điện)
+  'phuong-hoang': L(halo, 0, -52, 0, 2.2, 5, false, false), // holy/halo (Ẩn Thân Tắm Mát)
+  'than-ho-loi': L(nuke, 0, -10, 0, 2.0, 5, false, false), // explosions/nuke (Trùm Nổ Tung)
+  'thuy-than': L(starFall, 0, -20, 0, 2.4, 5, false, false), // arcane/star-fall (Top Giật Điện)
+  'triet-huy-song-kiem': L(spinSlash, 0, -30, 0, 2.0, 5), // melee/spin-slash nhuộm sét (Song Kiếm Chém Sét)
+}
+
+
+/** v79 — hiệu ứng ĐÁNH THƯỜNG riêng từng thẻ (file gốc pixelfx), gọn/nhanh
+ *  hơn chiêu. Tem tự tạo: fallback theo hệ ở cuối bảng. */
+const STAMP_NORMAL_FX: Record<string, LayerDef> = {
+  'thuy-phap-su': L(waterJet, -30, -20, 0, 2.4, 5, false, false), // water/water-jet
+  'hoa-long': L(flamethrower, -56, -26, 0, 2.2, 5, false, false), // fire/flamethrower
+  'loi-than': L(sparkArc, 0, -36, 0, 2.4, 5, false, false), // lightning/spark-arc
+  'quy-vuc-sau': L(shadowTendrils, 0, -16, 0, 2.4, 5, false, false), // shadow/shadow-tendrils
+  'phuong-hoang': L(sunburst, 0, -44, 0, 2.2, 5, false, false), // holy/sunburst
+  'kiem-si-bang': L(iceShatter, 0, -30, 0, 2.4, 5, false, false), // ice/ice-shatter
+  'hoa-ho-ly': L(brazier, 0, -6, 0, 2.4, 5, false, false), // fire/brazier
+  'thuy-long': L(rainSplash, 0, -8, 0, 2.6, 5, false, false), // water/rain-splash
+  'loi-bao': L(electrified, 0, -30, 0, 2.4, 5, false, false), // lightning/electrified
+  'triet-huy-song-kiem': L(swordSlash, -26, -22, 0, 1.8, 5), // melee/sword-slash nhuộm lửa
+  'bang-ma': L(freeze, 0, -26, 0, 2.4, 5, false, false), // ice/freeze
+  'thuy-than': L(arcaneOrb, 0, -40, 0, 2.4, 5, false, false), // arcane/arcane-orb
+  'cua-da': L(shieldBlock, 0, -30, 0, 2.2, 5, false, false), // impacts/shield-block
+  'ong-vang': L(hitSpark, 0, -36, 0, 2.2, 5, false, false), // impacts/hit-spark
+  'ran-luc': L(acidSplash, 0, -20, 0, 2.4, 5, false, false), // nature/acid-splash
+  'gau-bang': L(snowflakeBurst, 0, -40, 0, 2.4, 5, false, false), // ice/snowflake-burst
+  'hac-trang': L(cherryBlossoms, 0, -30, 0, 2.6, 5, false, false), // weather/cherry-blossoms
+  'ky-lan-bong-toi': L(voidOrb, 0, -40, 0, 2.4, 5, false, false), // shadow/void-orb
+  'than-ho-loi': L(groundSlam, 0, -6, 0, 2.2, 5, false, false), // impacts/ground-slam
+}
+const NORMAL_FALLBACK: Record<string, LayerDef> = {
+  meteor: L(fireball, 20, -40, 0, 2.2, 5, false, false),
+  wave: L(splash, 0, -10, 0, 2.4, 5, false, false),
+  lightning: L(zapHit, 0, -40, 0, 1.8, 5, false, false),
+}
+
 // Khung vẽ cắt quanh mục tiêu (world px của pixelfx); điểm neo = chân thẻ.
 const FW = 380
 const FH = 330
 const OX = 190
 const OY = 262
 
-export function PixelfxCanvas({ kind, leader, scale, speed, tx, targetSide, compact, fxId }: {
+export function PixelfxCanvas({ kind, leader, scale, speed, tx, targetSide, compact, fxId, stampKey, skillIndex, normal }: {
   kind: MobaFxKind
   leader: boolean
   /** Hệ số quy mô theo bậc (profile.scale của MobaSkillFx). */
@@ -148,6 +321,11 @@ export function PixelfxCanvas({ kind, leader, scale, speed, tx, targetSide, comp
   targetSide: 'player' | 'enemy'
   compact: boolean
   fxId: number
+  /** Khóa thẻ tung chiêu để chọn hiệu ứng chính riêng (v77). */
+  stampKey?: string
+  skillIndex?: 1 | 2
+  /** v79: hiệu ứng đánh thường — gọn/nhanh hơn chiêu. */
+  normal?: boolean
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
 
@@ -179,6 +357,14 @@ export function PixelfxCanvas({ kind, leader, scale, speed, tx, targetSide, comp
     // Thủ lĩnh: thêm 1 lớp chính lệch bên, to/nhiều lớp nhất.
     // Mobile: bỏ 2 lớp phụ ngoài cùng cho nhẹ.
     let defs = LAYERS[kind]
+    // v77: thẻ có hiệu ứng chính riêng thì thay lớp đầu bằng hiệu ứng đó,
+    // giữ lớp phụ theo hệ/loại chiêu. Thủ lĩnh giữ bộ riêng to nhất v76.
+    const mainFx = !leader && stampKey ? (skillIndex === 2 ? STAMP_MAIN_FX2[stampKey] : STAMP_MAIN_FX[stampKey]) : undefined
+    if (mainFx) defs = [mainFx, ...defs.slice(1)]
+    if (normal) {
+      const nFx = (stampKey && STAMP_NORMAL_FX[stampKey]) || NORMAL_FALLBACK[kind] || defs[0]
+      defs = compact ? [nFx] : [nFx, defs[1] ?? defs[0]]
+    }
     if (leader) defs = [...defs, { ...defs[0], dx: defs[0].dx - 40, delay: 0.12, seed: 29, flip: true },
       { ...defs[0], dx: defs[0].dx + 40, delay: 0.2, seed: 31 }]
     if (compact) defs = defs.slice(0, 4)
@@ -198,14 +384,14 @@ export function PixelfxCanvas({ kind, leader, scale, speed, tx, targetSide, comp
 
     // world px -> CSS px: to vượt thẻ (thẻ desktop ~211-256px, cột chính
     // ~140 world px -> ~300-430px tùy bậc; thủ lĩnh lớn nhất).
-    const factor = (compact ? 1.5 : 2.05) * scale
+    const factor = (compact ? 1.5 : 2.05) * scale * (normal ? 0.58 : 1)
     // Điểm neo = chân thẻ đang đánh (đo từ bố cục trận thật; tx/ty của
     // lớp MOBA là tâm hiệu ứng nên lệch chân thẻ, nhất là desktop).
     const anchorX = (compact ? tx / 100 : targetSide === 'enemy' ? 0.815 : 0.18) * w
     const anchorY = (compact
       ? targetSide === 'enemy' ? 0.31 : 0.83
       : targetSide === 'enemy' ? 0.435 : 0.725) * h
-    const total = 0.95 / speed
+    const total = (normal ? 0.44 : 0.95) / speed
 
     let raf = 0
     let last = performance.now()
@@ -224,7 +410,7 @@ export function PixelfxCanvas({ kind, leader, scale, speed, tx, targetSide, comp
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, w, h)
-      ctx.globalAlpha = ft > 0.72 ? Math.max(0, 1 - (ft - 0.72) / 0.23) : 1
+      ctx.globalAlpha = normal ? (ft > 0.3 ? Math.max(0, 1 - (ft - 0.3) / 0.14) : 1) : ft > 0.72 ? Math.max(0, 1 - (ft - 0.72) / 0.23) : 1
       ctx.imageSmoothingEnabled = true
       ctx.imageSmoothingQuality = 'high'
       const dw = FW * factor
@@ -248,7 +434,7 @@ export function PixelfxCanvas({ kind, leader, scale, speed, tx, targetSide, comp
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [kind, leader, scale, speed, tx, targetSide, compact, fxId])
+  }, [kind, leader, scale, speed, tx, targetSide, compact, fxId, stampKey, skillIndex, normal])
 
-  return <canvas ref={ref} className="moba-fx-pixelfx" data-testid="pixelfx-vfx" data-kind={kind} aria-hidden />
+  return <canvas ref={ref} className="moba-fx-pixelfx" data-testid="pixelfx-vfx" data-kind={kind} data-stamp={stampKey ?? ''} data-skill-index={skillIndex ?? 1} data-normal={normal ? 'true' : 'false'} aria-hidden />
 }

@@ -85,21 +85,22 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
     if (delayMs > 0) fxTimer.current = setTimeout(show, delayMs / speed)
     else show()
   }
-  function showSkillFx(actor: BattleUnit, targetUid: string | null) {
-    setSkillFx({ actorUid: actor.uid, targetUid, skillName: actor.skillName, quote: randomQuoteFromPool(actor.quotes), actorName: actor.name.replace(/ ✦$/, ''), element: actor.element, effect: actor.skillEffect, rarity: actor.rarity, id: Date.now() })
+  function showSkillFx(actor: BattleUnit, targetUid: string | null, skillIndex: 1 | 2 = 1) {
+    const second = skillIndex === 2 && actor.skill2 ? actor.skill2 : undefined
+    setSkillFx({ actorUid: actor.uid, targetUid, skillName: second ? second.name : actor.skillName, quote: randomQuoteFromPool(actor.quotes), actorName: actor.name.replace(/ ✦$/, ''), element: second ? second.element : actor.element, effect: second ? second.effect : actor.skillEffect, rarity: actor.rarity, skillIndex, id: Date.now() })
     if (skillTimer.current) clearTimeout(skillTimer.current)
     skillTimer.current = setTimeout(() => setSkillFx(null), skillFxTotalMs() / speed)
   }
 
   /** Áp một nước đi vào trạng thái trận (dùng cho cả nước của mình và của đối thủ). */
-  function applyLocalAction(actorUid: string, targetUid: string | null, useSkill: boolean) {
+  function applyLocalAction(actorUid: string, targetUid: string | null, useSkill: boolean, skillIndex: 1 | 2 = 1) {
     const b = battleRef.current
     if (!b || b.winner) return
     const actor = b.units.find((u) => u.uid === actorUid)
     if (!actor || actor.hp <= 0) return
     if (useSkill) playSkill(); else playAttack()
-    const res = applyAction(b.units, actorUid, targetUid, useSkill)
-    if (useSkill && actor) showSkillFx(actor, actor.skillEffect === 'heal' || actor.skillEffect === 'shield' ? actorUid : targetUid)
+    const res = applyAction(b.units, actorUid, targetUid, useSkill, skillIndex)
+    if (useSkill && actor) { const eff = skillIndex === 2 && actor.skill2 ? actor.skill2.effect : actor.skillEffect; showSkillFx(actor, eff === 'heal' || eff === 'shield' ? actorUid : targetUid, skillIndex) }
     const dmgEvent = res.events.find((e) => e.kind === 'skill' || e.kind === 'attack' || e.kind === 'heal')
     if (dmgEvent) {
       showFx(dmgEvent.targetUid ?? actorUid, dmgEvent.kind === 'heal' ? `+${dmgEvent.amount}` : `-${dmgEvent.amount}`, useSkill ? skillImpactMs() : 0)
@@ -131,16 +132,17 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
     setSecondsLeft(TURN_SECONDS)
   }
 
-  function myAct(useSkill: boolean) {
+  function myAct(useSkill: boolean, skillIndex: 1 | 2 = 1) {
     const b = battleRef.current
     if (!b || !currentActor || currentActor.side !== 'player' || b.winner) return
-    if (useSkill && currentActor.energy < currentActor.maxEnergy) return
+    const cost = skillIndex === 2 && currentActor.skill2 ? currentActor.skill2.energyCost : currentActor.skillEnergyCost
+    if (useSkill && currentActor.energy < cost) return
     const enemy = activeUnit(b.units, 'enemy')
     const seq = ++seqRef.current
     appliedRef.current.add(`${myTag}:${seq}`)
-    liveLogRef.current.push({ kind: 'act', actorUid: currentActor.uid, targetUid: enemy?.uid ?? null, useSkill })
-    if (channelRef.current) void sendLiveAction(channelRef.current, { kind: 'act', seq, sender: myTag, actorUid: currentActor.uid, targetUid: enemy?.uid ?? null, useSkill })
-    applyLocalAction(currentActor.uid, enemy?.uid ?? null, useSkill)
+    liveLogRef.current.push({ kind: 'act', actorUid: currentActor.uid, targetUid: enemy?.uid ?? null, useSkill, skillIndex })
+    if (channelRef.current) void sendLiveAction(channelRef.current, { kind: 'act', seq, sender: myTag, actorUid: currentActor.uid, targetUid: enemy?.uid ?? null, useSkill, skillIndex })
+    applyLocalAction(currentActor.uid, enemy?.uid ?? null, useSkill, skillIndex)
   }
 
   function mySwap(targetUid: string) {
@@ -195,8 +197,8 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
       liveLogRef.current.push({ kind: 'leader', side: msg.sender === 'p1' ? 'player' : 'enemy' })
       applyLocalLeader('enemy')
     } else if (msg.kind === 'act') {
-      liveLogRef.current.push({ kind: 'act', actorUid: msg.actorUid, targetUid: msg.targetUid, useSkill: msg.useSkill })
-      applyLocalAction(msg.actorUid, msg.targetUid, msg.useSkill)
+      liveLogRef.current.push({ kind: 'act', actorUid: msg.actorUid, targetUid: msg.targetUid, useSkill: msg.useSkill, skillIndex: msg.skillIndex ?? 1 })
+      applyLocalAction(msg.actorUid, msg.targetUid, msg.useSkill, msg.skillIndex ?? 1)
     } else {
       liveLogRef.current.push({ kind: 'swap', targetUid: msg.targetUid })
       applyLocalSwap(msg.targetUid, 'enemy')
