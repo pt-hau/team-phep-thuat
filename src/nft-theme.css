@@ -412,14 +412,23 @@
   90% { transform: translateX(3%) skewY(-4deg); opacity: 1; }
   100% { transform: translateX(112%) skewY(-4deg); opacity: 0; }
 }
-.nft-root .nft-cutin-inner { display: flex; align-items: center; justify-content: center; gap: 14px; transform: skewY(4deg); padding-inline: 8%; }
-.nft-root .nft-cutin-icon { font-size: 46px; filter: drop-shadow(0 0 14px var(--c)); }
+.nft-root .nft-cutin-inner { display: flex; align-items: center; justify-content: center; transform: skewY(4deg); padding-inline: 14%; }
+.nft-root .nft-cutin-text { text-align: center; max-width: min(86vw, 920px); }
+.nft-root .nft-cutin-quote {
+  font-family: var(--nft-font); font-style: italic; font-weight: 800; font-size: clamp(22px, 5vw, 44px); color: #fff; line-height: 1.12; margin-top: 2px;
+  text-shadow: 3px 0 #ff3cac, -3px 0 #22d3ee, 0 0 22px var(--c); overflow-wrap: anywhere;
+}
 .nft-root .nft-cutin-tag { font-size: 11px; font-weight: 700; letter-spacing: .3em; color: color-mix(in srgb, var(--c) 60%, #fff); text-transform: uppercase; }
 .nft-root .nft-cutin-name {
   font-family: var(--nft-font); font-style: italic; font-weight: 700; font-size: clamp(22px, 5.4vw, 40px); letter-spacing: .1em; color: #fff; line-height: 1.05;
   text-shadow: 3px 0 #ff3cac, -3px 0 #22d3ee, 0 0 20px var(--c);
 }
-.nft-root .nft-cutin-sub { font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, .85); margin-top: 2px; }
+@media (max-width: 640px) {
+  .nft-root .nft-cutin-band { width: 118%; margin-left: -9%; }
+  .nft-root .nft-cutin-inner { padding-inline: 9%; }
+  .nft-root .nft-cutin-text { max-width: 76vw; }
+}
+.nft-root .nft-cutin-sub { font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, .8); margin-top: 4px; letter-spacing: .08em; }
 .nft-root .nft-cutin-ghost {
   position: absolute; right: 3%; top: 50%; translate: 0 -50%; white-space: nowrap; font-family: var(--nft-font); font-style: italic; font-weight: 700;
   font-size: min(17vw, 140px); color: transparent; -webkit-text-stroke: 2px color-mix(in srgb, var(--c) 75%, transparent); opacity: .3; animation: nft-dim 1.2s ease both;

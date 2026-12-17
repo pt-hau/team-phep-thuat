@@ -6,8 +6,6 @@ import { skillBannerMs } from './types'
 import type { SkillFx } from './types'
 import type { BattleUnit } from '../../game/types'
 import { SkillEffectFx } from './SkillFx'
-import { SkillIcon } from '../SkillIcon'
-import { leaderSkillIconSrc, skillIconSrc } from '../../data/skillAssets'
 import { cancelSpeech, isQuoteFxEnabled, speakQuote } from '../../game/sound'
 
 /**
@@ -57,7 +55,7 @@ export function Sigil({ color, hot = false, size = 150, dur, reverse = false, fu
  * v50: tắt "hiệu ứng câu nói" thì bỏ giai đoạn 1 (không banner, không
  * đọc giọng), vào thẳng hiệu ứng pixelfx.
  */
-export function SkillFxLayer({ fx, target, actor, icon, speed }: {
+export function SkillFxLayer({ fx, target, actor, speed }: {
   fx: NonNullable<SkillFx>
   target: BattleUnit | null | undefined
   actor: BattleUnit | undefined
@@ -104,21 +102,12 @@ export function SkillFxLayer({ fx, target, actor, icon, speed }: {
       style={{ '--c': color, '--fx-time': 1 / speed, '--banner-dur': `${bannerMs / 1000 / speed}s` } as CSSProperties}
     >
       <div className="nft-cutin-dim" />
-      <span className="nft-cutin-ghost" aria-hidden>{fx.actorName.toUpperCase()}</span>
       <div className="nft-cutin-band">
         <div className="nft-cutin-inner">
-          <span className="nft-cutin-icon"><SkillIcon testId="banner-skill-icon" size={52} fallback={icon} src={fx.leader ? leaderSkillIconSrc(fx.element) : skillIconSrc(actor?.key, fx.element, fx.effect)} /></span>
           <div className="nft-cutin-text">
-            <p className="nft-cutin-tag flex items-center gap-1.5">{fx.leader ? '👑 Thủ lĩnh · ' : ''}<ElementIcon element={fx.element} size={20} /> {ELEMENT_LABEL[fx.element]}</p>
+            <p className="nft-cutin-tag flex items-center justify-center gap-1.5"><ElementIcon element={fx.element} size={18} /> {ELEMENT_LABEL[fx.element]}</p>
             <p className="nft-cutin-quote">“{fx.quote}”</p>
-            <p className="nft-cutin-sub">{fx.actorName} · {fx.skillName}</p>
-            {target ? (
-              <p className="nft-cutin-target">
-                {fx.effect === 'heal' || fx.effect === 'shield'
-                  ? (fx.leader ? 'Hồi sức cho cả đội!' : `${target.name} tự dùng lên bản thân!`)
-                  : `${target.name} trúng chiêu!`}
-              </p>
-            ) : null}
+            <p className="nft-cutin-sub">{fx.skillName}</p>
           </div>
         </div>
       </div>
