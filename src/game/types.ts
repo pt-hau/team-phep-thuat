@@ -206,13 +206,16 @@ export interface GameState {
    *  để người chơi hiện tại cũng thấy quà 1 lần. */
   newbieGiftClaimed: boolean
   /** Đã nhận giftcode đủ bộ tem chưa (v57): mã nhập trong modal tài khoản,
-   *  nhận đủ 19 tem chiến đấu ×3 bản bậc 1 + 4 tem Nguyên liệu ×5. Cờ trong
+   *  nhận đủ 20 tem chiến đấu ×3 bản bậc 1 + 4 tem Nguyên liệu ×5. Cờ trong
    *  save (đồng bộ đám mây theo save) nên mỗi save chỉ nhận 1 lần. Save cũ
    *  thiếu trường này mặc định CHƯA nhận. */
   giftcodeFullClaimed: boolean
   /** Đã nhận giftcode may mắn chưa (v71): mã TemMayMan2026 tặng ngẫu nhiên
    *  1 tem N + 1 R + 1 SR + 1 SSR, mỗi save 1 lần. Save cũ mặc định chưa nhận. */
   giftcodeLuckyClaimed: boolean
+  /** Đã nhận giftcode BangNuHoang2026 chưa (v109): 3 Nữ Hoàng Băng Giá bậc 3
+   *  + đủ nguyên liệu cường hóa +10, tiến hóa chiêu, tiến hóa lên UR. */
+  giftcodeIceQueenClaimed: boolean
   /** Cửa hàng ngọc (v40): ngày (YYYY-MM-DD) của lượt mua đang tính giới hạn/ngày
    *  và số lần đã mua từng món trong ngày đó (id món -> số lần). Sang ngày mới
    *  tự reset khi mua/xem. */

@@ -4,7 +4,7 @@ import { Crosshair, Crown, Gauge, Heart, Repeat, Shield, ShieldCheck, Swords, Ti
 import { CardArtSwap, borderClassName, getCardFaces, glossClassName, resolveCardFx } from '../cardFx'
 import { SkillIcon } from '../SkillIcon'
 import { ElementIcon } from '../ElementIcon'
-import { StampArtImg } from '../StampArt'
+import { IceQueenFx, StampArtImg } from '../StampArt'
 import { skillIconSrc } from '../../data/skillAssets'
 
 /** Dòng chỉ số chiêu 5v5 gọn (v100/v101): mục tiêu · rặn chiêu · chiêu
@@ -78,6 +78,7 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
                 {detailSwapOn ? (
                   <CardArtSwap faces={detailFaces} style={detailFx.swap} emojiClassName="text-6xl" />
                 ) : def.art ? <StampArtImg src={def.art} fallback={def.artFallback} alt={def.name} className="h-full w-full object-cover object-top" style={evolved ? { filter: 'saturate(1.5) brightness(1.08)' } : undefined} /> : <div className="flex h-full items-center justify-center text-6xl">{portraitEmoji}</div>}
+                {def.key === 'nu-hoang-bang' ? <IceQueenFx blink /> : null}
                 <span className={glossClassName(detailFx)} aria-hidden />
               </div>
             </div>

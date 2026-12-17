@@ -857,9 +857,14 @@ export function useGame() {
   /** Giftcode (v57 + v71): nhập mã trong modal tài khoản, không phân biệt
    *  hoa thường, bỏ khoảng trắng thừa. Mỗi mã mỗi save nhận 1 lần (cờ riêng
    *  trong save, đồng bộ đám mây theo save):
-   *  - HauFullTem2026: đủ 19 tem chiến đấu ×3 bản bậc 1 + 4 tem Nguyên liệu ×5.
+   *  - HauFullTem2026: đủ 20 tem chiến đấu ×3 bản bậc 1 + 4 tem Nguyên liệu ×5.
    *  - TemMayMan2026 (v71): ngẫu nhiên đều trong bậc 1 tem N + 1 R + 1 SR
    *    + 1 SSR, mỗi tem 1 bản bậc 1.
+   *  - BangNuHoang2026 (v109): 3 Nữ Hoàng Băng Giá bậc 3 + đủ nguyên liệu
+   *    cường hóa +10 (1.300 xu + 10 Đá Nước + 5 Đá Hỗn Mang, hoặc 20 bình
+   *    cường hóa = 1.200 điểm), tiến hóa chiêu (500 xu + 5 ngọc + 3 Đá Hỗn
+   *    Mang + 2 Ngọc Nước + 1 Ngọc Hỗn Mang) và tiến hóa SSR→UR (5.000 xu
+   *    + 15 ngọc + 12 Ngọc Nước + 5 Ngọc Hỗn Mang); kèm 12 Ngọc Sét.
    *  Trả { status, message } để UI hiện đúng phần thưởng đã nhận. */
   const redeemGiftcode = useCallback((code: string): { status: 'ok' | 'wrong' | 'claimed'; message: string } => {
     const normalized = code.trim().toLowerCase()
@@ -882,6 +887,29 @@ export function useGame() {
         }
       })
       return { status: 'ok', message: `🎉 Đã nhận đủ bộ tem: ${STAMPS.length} tem chiến đấu ×3 bản bậc 1 + ${MATERIAL_STAMPS.length} tem Nguyên liệu ×5. Vào Bộ tem xem nhé!` }
+    }
+    if (normalized === 'bangnuhoang2026') {
+      if (stateRef.current.giftcodeIceQueenClaimed) return { status: 'claimed', message: 'Mã này đã nhận rồi — mỗi save chỉ nhận 1 lần thôi.' }
+      const list = '3 Nữ Hoàng Băng Giá bậc 3 ★★★, 6.800 xu, 20 ngọc, 10 Đá Nước, 8 Đá Hỗn Mang, 14 Ngọc Nước, 12 Ngọc Sét, 6 Ngọc Hỗn Mang, 20 bình cường hóa'
+      setState((prev) => {
+        if (prev.giftcodeIceQueenClaimed) return prev
+        const collection = { ...prev.collection }
+        const add = (k: string, n: number) => { collection[k] = (collection[k] ?? 0) + n }
+        add(collKey('nu-hoang-bang', 3), 3)
+        add(matKey('ngoc-nuoc'), 14)
+        add(matKey('ngoc-set'), 12)
+        add(matKey('ngoc-hon-mang'), 6)
+        return {
+          ...prev, giftcodeIceQueenClaimed: true, collection,
+          coins: prev.coins + 6800,
+          gems: prev.gems + 20,
+          materials: { ...prev.materials, water: prev.materials.water + 10, chaos: prev.materials.chaos + 8 },
+          enhanceBottles: (prev.enhanceBottles ?? 0) + 20,
+          toast: `Đã nhận giftcode Nữ Hoàng Băng Giá: ${list}!`,
+          toastSeq: (prev.toastSeq ?? 0) + 1,
+        }
+      })
+      return { status: 'ok', message: `🎉 Đã nhận: ${list}. Đủ cường hóa +10, tiến hóa chiêu và tiến hóa lên UR dạng VIP!` }
     }
     if (normalized === 'temmayman2026') {
       if (stateRef.current.giftcodeLuckyClaimed) return { status: 'claimed', message: 'Mã này đã nhận rồi — mỗi save chỉ nhận 1 lần thôi.' }

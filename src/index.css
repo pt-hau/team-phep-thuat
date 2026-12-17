@@ -301,3 +301,25 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
 .app-main { -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; touch-action: pan-y; }
 .app-main > * { flex-shrink: 0; }
 .app-main > .battle-shell, .app-main > .live-battle-shell { flex-shrink: 1; }
+
+/* v109 — Nữ Hoàng Băng Giá: lơ lửng bay nhẹ, cầu băng phát sáng, hạt tuyết,
+   chớp mắt bằng mí phủ trong modal chi tiết (vị trí mắt khớp ảnh SSR/UR). */
+@keyframes iceQueenFloat { 0%,100% { transform: translateY(0) rotate(-.6deg); } 50% { transform: translateY(-7px) rotate(.6deg); } }
+.ice-queen-float { animation: iceQueenFloat 2.8s ease-in-out infinite; will-change: transform; }
+@keyframes iceQueenOrb { 0%,100% { opacity:.45; transform:translate(-50%,-50%) scale(.85); } 50% { opacity:.95; transform:translate(-50%,-50%) scale(1.18); } }
+.ice-queen-orb { position:absolute; left:22%; top:73%; width:42%; aspect-ratio:1; border-radius:9999px; pointer-events:none;
+  background:radial-gradient(circle, rgba(224,242,254,.95) 0%, rgba(56,189,248,.55) 34%, rgba(56,189,248,0) 70%);
+  mix-blend-mode:screen; animation:iceQueenOrb 1.7s ease-in-out infinite; }
+@keyframes iceQueenSnow { 0% { transform:translateY(-8%) translateX(0); opacity:0; } 18% { opacity:1; } 82% { opacity:.9; } 100% { transform:translateY(112%) translateX(6px); opacity:0; } }
+.ice-queen-snow { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+.ice-queen-snow i { position:absolute; top:0; width:4px; height:4px; border-radius:9999px; background:#e0f2fe;
+  box-shadow:0 0 7px 2px rgba(125,211,252,.85); animation:iceQueenSnow 3.2s linear infinite; }
+.ice-queen-snow i:nth-child(1){left:14%;animation-delay:0s}.ice-queen-snow i:nth-child(2){left:34%;animation-delay:.7s;width:3px;height:3px}
+.ice-queen-snow i:nth-child(3){left:58%;animation-delay:1.3s}.ice-queen-snow i:nth-child(4){left:78%;animation-delay:.4s;width:3px;height:3px}
+.ice-queen-snow i:nth-child(5){left:90%;animation-delay:1.9s}.ice-queen-snow i:nth-child(6){left:46%;animation-delay:2.4s;width:3px;height:3px}
+@keyframes iceQueenBlink { 0%,91%,100% { transform:scaleY(0); } 94%,96% { transform:scaleY(1); } }
+.ice-queen-lid { position:absolute; top:52.5%; width:9.5%; height:6%; border-radius:0 0 9999px 9999px;
+  background:linear-gradient(#f8d7c3,#f2bda6); border-bottom:2px solid rgba(69,26,3,.75);
+  transform-origin:top center; transform:scaleY(0); pointer-events:none; animation:iceQueenBlink 3.6s ease-in-out infinite; }
+.ice-queen-lid--l{left:41.5%}.ice-queen-lid--r{left:53%}
+@media (prefers-reduced-motion: reduce) { .ice-queen-float,.ice-queen-orb,.ice-queen-snow i,.ice-queen-lid { animation:none !important; } }

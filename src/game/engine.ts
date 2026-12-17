@@ -110,6 +110,7 @@ export function createGame(): GameState {
     newbieGiftClaimed: false,
     giftcodeFullClaimed: false,
     giftcodeLuckyClaimed: false,
+    giftcodeIceQueenClaimed: false,
     shopDate: null,
     shopBought: {},
     loginClaimedInCycle: 0,
@@ -376,6 +377,7 @@ export function normalizeSave(raw: unknown): GameState | null {
         giftcodeFullClaimed: old.giftcodeFullClaimed ?? false,
         // v71: save cũ chưa có cờ giftcode may mắn → mặc định chưa nhận.
         giftcodeLuckyClaimed: old.giftcodeLuckyClaimed ?? false,
+        giftcodeIceQueenClaimed: old.giftcodeIceQueenClaimed ?? false,
         // v40: cửa hàng ngọc / điểm danh 7 ngày / quét nhanh / tốc độ trận —
         // save cũ thiếu trường thì bù mặc định (chưa mua, chưa điểm danh,
         // chưa quét, tốc độ 1x), không mất tiến trình.
@@ -395,7 +397,7 @@ export function normalizeSave(raw: unknown): GameState | null {
     }
     // Save v4 -> v6: giữ nguyên, thêm tem nguyên liệu khởi đầu + ngày sự kiện + mặc định v6.
     if (p.version === 4 && Array.isArray(p.team)) {
-      return migrateV8({ ...(p as unknown as GameState), version: 8, collection: { ...fresh.collection, ...p.collection }, eventClearedDate: null, camp: fresh.camp, honour: 0, honourRewards: [], defenseTeam: fresh.defenseTeam, dailyChestDate: null, pity: 0, packsOpened: 0, customStamps: [], muted: false, weeklyId: fresh.weeklyId, weeklyProgress: {}, weeklyClaimed: [], achievementClaimed: [], arenaCoinsDate: null, arenaCoinsClaimed: [], newbieGiftClaimed: false, giftcodeFullClaimed: false, giftcodeLuckyClaimed: false, shopDate: null, shopBought: {}, loginClaimedInCycle: 0, loginLastClaimDate: null, sweepDate: null, sweepUsed: 0, forestDate: null, forestUsed: 0, forestCleared: 0, enhanceBottles: 0, battleSpeed: 1, teams: [], teamNames: [], activeTeam: 0, equipment: [], equipped: {} })
+      return migrateV8({ ...(p as unknown as GameState), version: 8, collection: { ...fresh.collection, ...p.collection }, eventClearedDate: null, camp: fresh.camp, honour: 0, honourRewards: [], defenseTeam: fresh.defenseTeam, dailyChestDate: null, pity: 0, packsOpened: 0, customStamps: [], muted: false, weeklyId: fresh.weeklyId, weeklyProgress: {}, weeklyClaimed: [], achievementClaimed: [], arenaCoinsDate: null, arenaCoinsClaimed: [], newbieGiftClaimed: false, giftcodeFullClaimed: false, giftcodeLuckyClaimed: false, giftcodeIceQueenClaimed: false, shopDate: null, shopBought: {}, loginClaimedInCycle: 0, loginLastClaimDate: null, sweepDate: null, sweepUsed: 0, forestDate: null, forestUsed: 0, forestCleared: 0, enhanceBottles: 0, battleSpeed: 1, teams: [], teamNames: [], activeTeam: 0, equipment: [], equipped: {} })
     }
     // Save v3 (đội 5 tem) -> v5: giữ nguyên, thêm mặc định cường hóa/tiến hóa/thủ lĩnh/đá + tem nguyên liệu.
     if (p.version === 3 && Array.isArray(p.team)) {

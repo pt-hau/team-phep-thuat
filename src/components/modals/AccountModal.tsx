@@ -12,7 +12,7 @@ import { AudioLines, Gift, LogOut, MessageSquareQuote, Music, ScrollText, User, 
  * Khung modal dùng lớp chung .modal-shell/.modal-card/.modal-body (v48):
  * cao tối đa 92dvh, thân cuộn được, tiêu đề + nút đóng luôn với tới.
  */
-export function AccountModal({ enabled, user, displayName, syncNote, busy, onProfile, voiceOn, musicOn, quoteFxOn, onToggleVoice, onToggleMusic, onToggleQuoteFx, giftcodeClaimed, giftcodeLuckyClaimed, onRedeemGiftcode, onLoginDone, onLogout, onUpload, onDownload, onClose }: {
+export function AccountModal({ enabled, user, displayName, syncNote, busy, onProfile, voiceOn, musicOn, quoteFxOn, onToggleVoice, onToggleMusic, onToggleQuoteFx, giftcodeClaimed, giftcodeLuckyClaimed, giftcodeIceQueenClaimed, onRedeemGiftcode, onLoginDone, onLogout, onUpload, onDownload, onClose }: {
   enabled: boolean
   user: OnlineUser | null
   displayName: string
@@ -26,6 +26,7 @@ export function AccountModal({ enabled, user, displayName, syncNote, busy, onPro
    *  (trả trạng thái + thông báo phần thưởng để hiện ngay trong modal). */
   giftcodeClaimed: boolean
   giftcodeLuckyClaimed: boolean
+  giftcodeIceQueenClaimed: boolean
   onRedeemGiftcode: (code: string) => { status: 'ok' | 'wrong' | 'claimed'; message: string }
   onLoginDone: (user: OnlineUser, name: string) => void
   onLogout: () => void
@@ -83,10 +84,10 @@ export function AccountModal({ enabled, user, displayName, syncNote, busy, onPro
             </div>
             {giftMsg ? (
               <p data-testid="giftcode-message" className={`mt-2 text-sm ${giftMsg.ok ? 'text-emerald-300' : 'text-rose-300'}`}>{giftMsg.text}</p>
-            ) : giftcodeClaimed && giftcodeLuckyClaimed ? (
-              <p className="mt-2 text-sm text-violet-200/70">Save này đã nhận cả hai giftcode rồi.</p>
-            ) : giftcodeClaimed || giftcodeLuckyClaimed ? (
-              <p className="mt-2 text-sm text-violet-200/70">Save này đã nhận {giftcodeClaimed ? 'giftcode đủ bộ tem' : 'giftcode may mắn'} rồi.</p>
+            ) : giftcodeClaimed && giftcodeLuckyClaimed && giftcodeIceQueenClaimed ? (
+              <p className="mt-2 text-sm text-violet-200/70">Save này đã nhận cả ba giftcode rồi.</p>
+            ) : giftcodeClaimed || giftcodeLuckyClaimed || giftcodeIceQueenClaimed ? (
+              <p className="mt-2 text-sm text-violet-200/70">Save này đã nhận {[giftcodeClaimed && 'giftcode đủ bộ tem', giftcodeLuckyClaimed && 'giftcode may mắn', giftcodeIceQueenClaimed && 'giftcode Nữ Hoàng Băng Giá'].filter(Boolean).join(', ')} rồi.</p>
             ) : null}
           </div>
           <p data-testid="asset-credits" className="mb-3 text-center text-[11px] leading-relaxed text-white/45">

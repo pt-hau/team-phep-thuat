@@ -32,3 +32,15 @@ export function StampArtImg({ src, fallback, alt, className, style, loading }: {
     />
   )
 }
+
+/** v109: lớp chuyển động riêng Nữ Hoàng Băng Giá — cầu băng phát sáng +
+ *  hạt tuyết quanh thẻ; `blink` thêm mí phủ chớp mắt (modal chi tiết). */
+export function IceQueenFx({ blink = false }: { blink?: boolean }) {
+  return (
+    <span data-testid="ice-queen-fx" aria-hidden className="pointer-events-none absolute inset-0 z-[5]">
+      <span className="ice-queen-orb" />
+      <span className="ice-queen-snow"><i /><i /><i /><i /><i /><i /></span>
+      {blink ? <><span data-testid="ice-queen-lid-l" className="ice-queen-lid ice-queen-lid--l" /><span data-testid="ice-queen-lid-r" className="ice-queen-lid ice-queen-lid--r" /></> : null}
+    </span>
+  )
+}

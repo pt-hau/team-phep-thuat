@@ -21,7 +21,7 @@ function howToGet(def: StampDef): string {
 }
 
 /**
- * Temdex (v102, đợt 3): thư viện xem đủ 19 tem chiến đấu + 4 tem nguyên
+ * Temdex (v102, đợt 3): thư viện xem đủ 20 tem chiến đấu + 4 tem nguyên
  * liệu (+ tem tự tạo), lọc theo bậc/hệ/lớp, tem chưa sở hữu hiện bóng mờ
  * kèm cách kiếm, bấm xem chi tiết (kèm nguyên liệu tiến hóa lên bậc),
  * tiến độ sưu tập ở đầu trang.

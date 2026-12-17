@@ -1,7 +1,7 @@
 import type { Grade, Rarity, Role, SkillChannelKind, SkillEffect, SkillMeta, StampDef, Element, EquipBonus, EquipItem, EquipRarity, EquipSlot, EquippedPair } from '../game/types'
 
 /**
- * 19 tem chiến đấu (toàn tem người), không dùng art/tên của game gốc.
+ * 20 tem chiến đấu (19 tem người + Nữ Hoàng Băng Giá), không dùng art/tên của game gốc.
  * `quote` là câu nói độc quyền hiện chữ lớn trên banner khi tung chiêu (v43):
  * bậc thấp hài hài, càng VIP càng ngầu, tối đa khoảng 10 chữ để vừa banner.
  * Câu cửa miệng thật của user (14/12/2026): Triết — "im đi", "tào lao";
@@ -35,6 +35,7 @@ export const STAMPS: StampDef[] = [
   { key: 'gau-bang', name: 'Triết Bay', quote: 'Tào lao, im đi!', element: 'water', role: 'tanker', rarity: 'green', emoji: '🐻‍❄️', gradient: 'from-sky-200 to-cyan-700', art: 'placeholders/triet-r.jpg', hp: 390, atk: 42, def: 34, spd: 7, skillName: 'Vòng Băng', skillDesc: 'Tạo khiên bằng 1.05x ATK.', skillEffect: 'shield', energyCost: 3, skillMult: 1.05, evolvedSkillName: 'Gấu Bắc Cực', evolvedSkillDesc: 'Tạo khiên lớn bằng 1.7x ATK.', evolvedSkillEffect: 'shield', evolvedSkillMult: 1.7, evolvedEmoji: '❄️' },
   { key: 'hac-trang', name: 'Mi Slay', quote: 'Ê nha bà!', element: 'water', role: 'healer', rarity: 'blue', emoji: '🦢', gradient: 'from-slate-100 to-sky-400', art: 'placeholders/mi-sr.jpg', hp: 290, atk: 52, def: 20, spd: 14, skillName: 'Lông Vũ Hồi', skillDesc: 'Hồi máu bản thân bằng 2.2x ATK.', skillEffect: 'heal', energyCost: 3, skillMult: 2.2, evolvedSkillName: 'Hạc Tiên', evolvedSkillDesc: 'Hồi máu bản thân bằng 2.9x ATK.', evolvedSkillEffect: 'heal', evolvedSkillMult: 2.9, evolvedEmoji: '🕊️' },
   { key: 'ky-lan-bong-toi', name: 'Trang Queen', quote: 'Thả tim ngón giữa!', element: 'lightning', role: 'god', rarity: 'purple', emoji: '🦄', gradient: 'from-violet-500 to-slate-800', art: 'placeholders/trang-ssr.jpg', hp: 360, atk: 84, def: 26, spd: 14, skillName: 'Sừng Tối', skillDesc: 'Chiêu 1 · 2⚡: gây 1.73x sát thương hệ Sét.', skillEffect: 'damage', energyCost: 4, skillMult: 2.4, evolvedSkillName: 'Kỳ Lân Diệt Thế', evolvedSkillDesc: 'Chiêu 1 · 2⚡: gây 2.16x sát thương hệ Sét.', evolvedSkillEffect: 'damage', evolvedSkillMult: 3.0, element2: 'water', energyCost1: 2, skill2Name: 'Queen Tạt Nước', skill2Desc: 'Chiêu 2 · 4⚡ hệ Nước: gây 2.6x sát thương hệ Nước.', skill2Effect: 'damage', skill2Mult: 2.6, evolvedEmoji: '🌑' },
+  { key: 'nu-hoang-bang', name: 'Nữ Hoàng Băng Giá', quote: 'Lạnh chưa?', element: 'water', role: 'god', rarity: 'purple', emoji: '❄️', gradient: 'from-sky-200 to-blue-800', art: 'placeholders/nu-hoang-bang.jpg', artByRarity: { purple: 'placeholders/nu-hoang-bang.jpg', orange: 'placeholders/nu-hoang-bang-ur.jpg' }, hp: 340, atk: 78, def: 25, spd: 12, skillName: 'Trận Pháp Băng Giá', skillDesc: 'Chiêu 1 · 2⚡: gây 1.76x sát thương hệ Nước và làm choáng 1 lượt.', skillEffect: 'stun', energyCost: 4, skillMult: 2.45, evolvedSkillName: 'Băng Vực Nữ Hoàng', evolvedSkillDesc: 'Chiêu 1 · 2⚡: gây 2.20x sát thương hệ Nước, choáng 1 lượt.', evolvedSkillEffect: 'stun', evolvedSkillMult: 3.05, element2: 'lightning', energyCost1: 2, skill2Name: 'Thánh Lôi Giáng Thế', skill2Desc: 'Chiêu 2 · 4⚡ hệ Sét: gây 2.3x sát thương hệ Sét và choáng 1 lượt.', skill2Effect: 'stun', skill2Mult: 2.3, evolvedEmoji: '👑' },
   { key: 'than-ho-loi', name: 'Triết Trùm Server', quote: 'Tào lao, im đi!', element: 'lightning', role: 'god', rarity: 'orange', emoji: '🐯', gradient: 'from-amber-300 to-orange-600', art: 'placeholders/triet-ur.jpg', hp: 410, atk: 94, def: 30, spd: 15, skillName: 'Gầm Sấm', skillDesc: 'Chiêu 1 · 3⚡: gây 1.94x sát thương, choáng 1 lượt.', skillEffect: 'stun', energyCost: 5, skillMult: 2.7, evolvedSkillName: 'Hổ Thần Sấm', evolvedSkillDesc: 'Chiêu 1 · 3⚡: gây 2.38x sát thương, choáng 1 lượt.', evolvedSkillEffect: 'stun', evolvedSkillMult: 3.3, element2: 'fire', energyCost1: 3, skill2Name: 'Trùm Nổ Tung', skill2Desc: 'Chiêu 2 · 5⚡ hệ Lửa: gây 2.6x sát thương và đốt 2 lượt.', skill2Effect: 'burn', skill2Mult: 2.8, evolvedEmoji: '⚡' },
 ]
 
@@ -81,15 +82,15 @@ export function hitIntervalOf(meta: SkillMeta): number | undefined {
 export function hitMultOf(totalMult: number, meta: SkillMeta): number {
   return totalMult / Math.max(1, meta.hits ?? 1)
 }
-/** Tốc độ đánh thường (đòn/giây) của 19 tem. */
+/** Tốc độ đánh thường (đòn/giây) của 20 tem. */
 const ATK_SPEED_BY_KEY: Record<string, number> = {
   'thuy-phap-su': 1.0, 'hoa-long': 0.95, 'loi-than': 1.1, 'quy-vuc-sau': 0.9,
   'phuong-hoang': 1.05, 'kiem-si-bang': 1.1, 'hoa-ho-ly': 1.2, 'thuy-long': 0.75,
   'loi-bao': 1.25, 'triet-huy-song-kiem': 1.15, 'bang-ma': 0.85, 'thuy-than': 1.0,
   'cua-da': 0.7, 'ong-vang': 1.3, 'ran-luc': 1.05, 'gau-bang': 0.7,
-  'hac-trang': 1.1, 'ky-lan-bong-toi': 1.1, 'than-ho-loi': 1.05,
+  'hac-trang': 1.1, 'ky-lan-bong-toi': 1.1, 'than-ho-loi': 1.05, 'nu-hoang-bang': 0.95,
 }
-/** Chỉ số chiêu 1 (+ chiêu 2 nếu có) của 19 tem cho 5v5.
+/** Chỉ số chiêu 1 (+ chiêu 2 nếu có) của 20 tem cho 5v5.
  *  Chiêu nhiều đợt (v101): lao vào chém/đánh liên tục/phun lửa là `caster`
  *  (Phương Chiến, Huy Ăn Sập, Triết Huy Song Kiếm cả 2 chiêu — tướng duy
  *  trì, bị khống chế mất đợt còn lại); bão/sóng/hồng thủy/vùng nổ là
@@ -131,6 +132,10 @@ const SKILL_META_BY_KEY: Record<string, { skill: SkillMeta; skill2?: SkillMeta }
   'ky-lan-bong-toi': {
     skill: { target: 'single-enemy', castTime: 0.5 },
     skill2: { target: 'area-enemy', castTime: 0.7 },
+  },
+  'nu-hoang-bang': {
+    skill: { target: 'all-enemy', castTime: 1.0, hits: 3, channelTime: 2.0, channelKind: 'deployed', hitInterval: 0.67 },
+    skill2: { target: 'multi-enemy', castTime: 0.8, ccImmune: true },
   },
   'than-ho-loi': {
     skill: { target: 'multi-enemy', castTime: 0.8 },
@@ -408,7 +413,7 @@ export const FOREST_FLOORS: ForestFloorDef[] = [
     enhance: 4, enemyHpMult: 0.95, enemyAtkMult: 0.95, rewardCoins: 360,
     rewardMaterials: { 'ngoc-lua': 2, 'ngoc-set': 1, 'ngoc-hon-mang': 1 }, rewardBottles: 3 },
   { id: 4, name: 'Tầng 4 · Rừng Cổ Thụ', desc: 'Quái cổ thụ giữ Ngọc Hỗn Mang.', unlockStage: 14,
-    team: [{ key: 'bang-ma', grade: 2 }, { key: 'thuy-than', grade: 1 }, { key: 'ky-lan-bong-toi', grade: 2 }, { key: 'loi-than', grade: 3 }, { key: 'hac-trang', grade: 3 }],
+    team: [{ key: 'nu-hoang-bang', grade: 2 }, { key: 'thuy-than', grade: 1 }, { key: 'ky-lan-bong-toi', grade: 2 }, { key: 'loi-than', grade: 3 }, { key: 'hac-trang', grade: 3 }],
     enhance: 6, enemyHpMult: 1.05, enemyAtkMult: 1.0, rewardCoins: 550,
     rewardMaterials: { 'ngoc-nuoc': 2, 'ngoc-lua': 2, 'ngoc-hon-mang': 2 }, rewardBottles: 4 },
   { id: 5, name: 'Tầng 5 · Lõi Rừng Huyền Bí', desc: 'Sâu nhất rừng, thưởng lớn nhất.', unlockStage: 20,
@@ -460,7 +465,7 @@ export function chapterOf(stageId: number): number {
 }
 
 /** Sinh màn 20–70 theo mẫu cố định (không ngẫu nhiên mỗi lần mở game):
- *  đội địch xáo từ 19 tem bằng hạt giống = id màn, bậc tăng dần theo màn,
+ *  đội địch xáo từ 20 tem bằng hạt giống = id màn, bậc tăng dần theo màn,
  *  boss mỗi 10 màn (20/30/.../70) lấy 5 tem mạnh nhất bậc 3.
  *  Thêm/sửa màn tay thì sửa HAND_STAGES; muốn đổi quy tắc màn sau thì sửa hàm này. */
 function seededRand(seed: number): () => number {
@@ -568,7 +573,7 @@ const GENERATED_TEAMS: Record<number, EnemyTeamDef[]> = {
   25: [{ key: 'loi-bao', grade: 3 }, { key: 'hoa-long', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
   26: [{ key: 'kiem-si-bang', grade: 2 }, { key: 'thuy-long', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
   27: [{ key: 'gau-bang', grade: 3 }, { key: 'phuong-hoang', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
-  28: [{ key: 'phuong-hoang', grade: 3 }, { key: 'thuy-long', grade: 3 }, { key: 'bang-ma', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'than-ho-loi', grade: 3 }],
+  28: [{ key: 'phuong-hoang', grade: 3 }, { key: 'thuy-long', grade: 3 }, { key: 'nu-hoang-bang', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'than-ho-loi', grade: 3 }],
   29: [{ key: 'phuong-hoang', grade: 3 }, { key: 'thuy-long', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
   30: [{ key: 'loi-bao', grade: 2 }, { key: 'phuong-hoang', grade: 2 }, { key: 'hoa-long', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }],
   31: [{ key: 'hac-trang', grade: 2 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'bang-ma', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }],
@@ -603,7 +608,7 @@ const GENERATED_TEAMS: Record<number, EnemyTeamDef[]> = {
   60: [{ key: 'hac-trang', grade: 2 }, { key: 'phuong-hoang', grade: 2 }, { key: 'thuy-long', grade: 2 }, { key: 'loi-bao', grade: 2 }, { key: 'thuy-than', grade: 2 }],
   61: [{ key: 'loi-bao', grade: 3 }, { key: 'hoa-long', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }],
   62: [{ key: 'phuong-hoang', grade: 3 }, { key: 'thuy-than', grade: 2 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }],
-  63: [{ key: 'phuong-hoang', grade: 3 }, { key: 'bang-ma', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }],
+  63: [{ key: 'phuong-hoang', grade: 3 }, { key: 'nu-hoang-bang', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }],
   64: [{ key: 'kiem-si-bang', grade: 3 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 2 }],
   65: [{ key: 'thuy-long', grade: 2 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }],
   66: [{ key: 'thuy-long', grade: 2 }, { key: 'ky-lan-bong-toi', grade: 3 }, { key: 'than-ho-loi', grade: 3 }, { key: 'thuy-than', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }],
@@ -752,7 +757,7 @@ export interface RivalDef {
 const RIVAL_POOL: RivalDef[] = [
   { name: 'Bóng Ma Rừng', title: 'Tân thủ', emoji: '🌲', team: [{ key: 'cua-da', grade: 1 }, { key: 'ong-vang', grade: 1 }, { key: 'kiem-si-bang', grade: 1 }, { key: 'thuy-phap-su', grade: 1 }, { key: 'gau-bang', grade: 1 }], honour: 10, coins: 60 },
   { name: 'Kỵ Sĩ Lửa', title: 'Lính mới', emoji: '🔥', team: [{ key: 'hoa-ho-ly', grade: 1 }, { key: 'thuy-long', grade: 1 }, { key: 'hoa-long', grade: 1 }, { key: 'loi-than', grade: 1 }, { key: 'thuy-phap-su', grade: 2 }], honour: 14, coins: 90 },
-  { name: 'Nữ Hoàng Băng', title: 'Pháp sư', emoji: '❄️', team: [{ key: 'thuy-long', grade: 2 }, { key: 'hoa-long', grade: 2 }, { key: 'loi-than', grade: 2 }, { key: 'quy-vuc-sau', grade: 1 }, { key: 'phuong-hoang', grade: 1 }], honour: 18, coins: 130 },
+  { name: 'Nữ Hoàng Băng', title: 'Pháp sư', emoji: '❄️', team: [{ key: 'thuy-long', grade: 2 }, { key: 'hoa-long', grade: 2 }, { key: 'loi-than', grade: 2 }, { key: 'quy-vuc-sau', grade: 1 }, { key: 'nu-hoang-bang', grade: 1 }], honour: 18, coins: 130 },
   { name: 'Lũy Bất Tử', title: 'Cao thủ', emoji: '⚡', team: [{ key: 'quy-vuc-sau', grade: 2 }, { key: 'phuong-hoang', grade: 2 }, { key: 'loi-than', grade: 2 }, { key: 'hoa-long', grade: 2 }, { key: 'than-ho-loi', grade: 1 }], honour: 22, coins: 180 },
   { name: 'Quỷ Vương', title: 'Bậc thầy', emoji: '👹', team: [{ key: 'than-ho-loi', grade: 2 }, { key: 'quy-vuc-sau', grade: 2 }, { key: 'phuong-hoang', grade: 2 }, { key: 'loi-than', grade: 3 }, { key: 'hoa-long', grade: 3 }], honour: 26, coins: 240 },
   { name: 'Ma Đế Bóng Tối', title: 'Huyền thoại', emoji: '👑', team: [{ key: 'than-ho-loi', grade: 3 }, { key: 'triet-huy-song-kiem', grade: 3 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'loi-than', grade: 3 }, { key: 'hoa-long', grade: 3 }], honour: 30, coins: 320 },

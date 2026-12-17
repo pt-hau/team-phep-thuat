@@ -247,6 +247,7 @@ const STAMP_MAIN_FX: Record<string, LayerDef> = {
   'phuong-hoang': L(featherBurst, 0, -46, 0, 3.0, 5, false, false), // holy/feather-burst
   'bang-ma': L(frostNova, 0, 0, 0, 2.2, 5, false, false), // ice/frost-nova (video tham khảo user 16/12)
   'ky-lan-bong-toi': L(portal, 0, -20, 0, 2.8, 5, false, false), // arcane/portal
+  'nu-hoang-bang': L(frostNova, 0, 0, 0, 2.2, 5, false, false), // ice/frost-nova (video tham khảo user 16/12)
   // SR
   'hoa-long': L(fireBreath, -72, -30, 0, 2.0, 5, false, false), // fire/fire-breath
   'loi-than': L(chainLightning, -44, -14, 0, 2.2, 5, false, false), // lightning/chain-lightning
@@ -274,6 +275,7 @@ const STAMP_MAIN_FX2: Record<string, LayerDef> = {
   'than-ho-loi': L(nuke, 0, -10, 0, 2.0, 5, false, false), // explosions/nuke (Trùm Nổ Tung)
   'thuy-than': L(starFall, 0, -20, 0, 2.4, 5, false, false), // arcane/star-fall (Top Giật Điện)
   'triet-huy-song-kiem': L(spinSlash, 0, -30, 0, 2.0, 5), // melee/spin-slash nhuộm sét (Song Kiếm Chém Sét)
+  'nu-hoang-bang': L(holySmite, 0, -10, 0, 2.2, 5, false, false), // holy/smite (Thánh Lôi Giáng Thế, video tham khảo user 16/12)
 }
 
 
@@ -299,6 +301,7 @@ const STAMP_NORMAL_FX: Record<string, LayerDef> = {
   'hac-trang': L(cherryBlossoms, 0, -30, 0, 2.6, 5, false, false), // weather/cherry-blossoms
   'ky-lan-bong-toi': L(voidOrb, 0, -40, 0, 2.4, 5, false, false), // shadow/void-orb
   'than-ho-loi': L(groundSlam, 0, -6, 0, 2.2, 5, false, false), // impacts/ground-slam
+  'nu-hoang-bang': L(iceShatter, 0, -30, 0, 2.4, 5, false, false), // ice/ice-shatter
 }
 const NORMAL_FALLBACK: Record<string, LayerDef> = {
   meteor: L(fireball, 20, -40, 0, 2.2, 5, false, false),
