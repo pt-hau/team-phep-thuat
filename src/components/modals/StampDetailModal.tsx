@@ -78,12 +78,12 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
                 {detailSwapOn ? (
                   <CardArtSwap faces={detailFaces} style={detailFx.swap} emojiClassName="text-6xl" />
                 ) : def.art ? <StampArtImg src={def.art} fallback={def.artFallback} alt={def.name} className="h-full w-full object-cover object-top" style={evolved ? { filter: 'saturate(1.5) brightness(1.08)' } : undefined} /> : <div className="flex h-full items-center justify-center text-6xl">{portraitEmoji}</div>}
-                {def.key === 'nu-hoang-bang' ? <IceQueenFx blink /> : null}
+                {def.key === 'nu-hoang-bang' ? <IceQueenFx art={def.art} ur={def.rarity === 'orange'} /> : null}
                 <span className={glossClassName(detailFx)} aria-hidden />
               </div>
             </div>
             <div className="min-w-0">
-              <p className="text-lg font-black leading-tight">{isLeader ? <Crown size={16} className="mr-1 inline text-amber-300" /> : null}{evolved ? '✦ ' : ''}{def.name}{enhanceLevel > 0 ? ` +${enhanceLevel}` : ''}</p>
+              <p className="text-lg font-black leading-tight">{isLeader ? <Crown size={16} className="mr-1 inline text-amber-300" /> : null}{evolved ? '✦ ' : ''}{def.name}{enhanceLevel > 0 ? ` · Cấp ${enhanceLevel}` : ''}</p>
               <p className="mt-1 flex flex-wrap items-center gap-1.5">
                 <span className="rounded bg-amber-300 px-1.5 py-0.5 text-[11px] font-black text-slate-900">{RANK_LABEL[def.rarity]}</span>
                 <span className="text-sm font-black text-yellow-200">{gradeStars(grade)}</span>
@@ -142,7 +142,7 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
               <p className="text-sm font-black">Tiến hóa lên bậc</p>
               {next && cost ? (
                 <p className="mt-0.5 text-xs leading-relaxed text-white/75">
-                  {RANK_LABEL[def.rarity]} → {RANK_LABEL[next]}: cường hóa +10, {cost.matSame} {materialFor(def.element).name} + {cost.matChaos} Ngọc Hỗn Mang
+                  {RANK_LABEL[def.rarity]} → {RANK_LABEL[next]}: tem cấp 10, {cost.matSame} {materialFor(def.element).name} + {cost.matChaos} Ngọc Hỗn Mang
                   {cost.coins ? ` + ${cost.coins.toLocaleString('vi-VN')} xu` : ''}{cost.gems ? ` + ${cost.gems} ngọc` : ''}.
                   Ngọc nguyên liệu săn ở Rừng huyền bí.
                 </p>
@@ -155,7 +155,7 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
             <p className="flex items-center gap-1.5 text-sm font-black"><Swords size={15} className="text-amber-300" />Trang bị đang gắn</p>
             {equipItems.map(({ slot, item }) => item ? (
               <p key={slot} className="mt-0.5 text-xs font-bold" style={{ color: EQUIP_RARITY_COLOR[item.rarity] }}>
-                {EQUIP_SLOT_ICON[slot]} {equipName(item)}{item.level ? ` +${item.level}` : ''} · {EQUIP_RARITY_LABEL[item.rarity]}
+                {EQUIP_SLOT_ICON[slot]} {equipName(item)}{item.level ? ` cấp ${item.level}` : ''} · {EQUIP_RARITY_LABEL[item.rarity]}
               </p>
             ) : null)}
             <p className="mt-0.5 text-xs font-bold text-emerald-300">
@@ -163,7 +163,7 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
             </p>
           </div>
         ) : null}
-        {enhanceLevel > 0 || evolved ? <p className="mt-2 text-center text-xs font-bold text-emerald-300">{evolved ? 'Đã tiến hóa ✦ · +30% chỉ số, kỹ năng + hình mới ' : ''}{enhanceLevel > 0 ? `Cường hóa +${enhanceLevel}/10` : ''}</p> : null}
+        {enhanceLevel > 0 || evolved ? <p className="mt-2 text-center text-xs font-bold text-emerald-300">{evolved ? 'Đã tiến hóa ✦ · +30% chỉ số, kỹ năng + hình mới ' : ''}{enhanceLevel > 0 ? `Tem cấp ${enhanceLevel}/10` : ''}</p> : null}
         </div>
         <button onClick={onClose} className="modal-footer mt-3 w-full nft-btn btn-primary">Đóng</button>
       </div>

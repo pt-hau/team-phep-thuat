@@ -147,6 +147,9 @@ export function getCardFaces(def: StampDef, evolved: boolean): CardFace[] {
   const normal: CardFace = def.art
     ? { kind: 'img', src: def.art, fallback: def.artFallback }
     : { kind: 'emoji', char: def.emoji }
+  // v112: Nữ Hoàng Băng Giá KHÔNG chuyển ảnh — ảnh thường là bậc SSR,
+  // ảnh VIP cánh băng là bậc UR, chỉ hiện khi tiến hóa lên UR (user chốt).
+  if (def.key === 'nu-hoang-bang') return [normal]
   if (def.art && def.artFallback && def.artFallback !== def.art) {
     return [normal, { kind: 'img', src: def.artFallback }]
   }

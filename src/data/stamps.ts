@@ -682,7 +682,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'a-stage-19', label: 'Vua Bóng Tối', desc: 'Qua màn 19 (boss).', rewardCoins: 500, rewardGems: 5 },
   { id: 'a-stage-70', label: 'Chinh phục màn 70', desc: 'Qua màn 70 (boss cuối).', rewardCoins: 1000, rewardGems: 10 },
   { id: 'a-honour-100', label: 'Danh vọng 100', desc: 'Đạt 100 danh vọng đấu trường.', rewardCoins: 300, rewardGems: 5 },
-  { id: 'a-enhance-10', label: 'Cường hóa tối đa', desc: 'Cường hóa 1 tem lên +10.', rewardCoins: 300, rewardGems: 3 },
+  { id: 'a-enhance-10', label: 'Cường hóa tối đa', desc: 'Nâng 1 tem lên cấp 10.', rewardCoins: 300, rewardGems: 3 },
   { id: 'a-evolve', label: 'Tiến hóa đầu tiên', desc: 'Tiến hóa 1 tem.', rewardCoins: 200, rewardGems: 2 },
 ]
 

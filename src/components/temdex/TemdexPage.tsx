@@ -102,7 +102,7 @@ export function TemdexPage({ state, allStamps, onDetail }: {
                 <p className="mt-1.5 text-center text-[11px] font-bold leading-snug text-white/65">
                   {owned > 0
                     ? (next && cost
-                      ? <>Lên {RANK_LABEL[next]}: cường hóa +10 · {cost.matSame} {materialFor(def.element).name} + {cost.matChaos} Ngọc Hỗn Mang</>
+                      ? <>Lên {RANK_LABEL[next]}: tem cấp 10 · {cost.matSame} {materialFor(def.element).name} + {cost.matChaos} Ngọc Hỗn Mang</>
                       : 'Đã ở bậc cao nhất')
                     : <>Chưa sở hữu · {howToGet(def)}</>}
                 </p>
