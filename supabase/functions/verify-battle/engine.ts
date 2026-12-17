@@ -1,4 +1,4 @@
-import { CUSTOM_BUDGET, LEADER_SKILLS, STAMP_MAP, classStatMult, elementMult, enhanceMult, gradeMult, quoteForStamp, quotePoolForStamp } from './stamps.ts'
+import { CUSTOM_BUDGET, LEADER_SKILLS, STAMP_MAP, atkSpeedOf, classStatMult, elementMult, enhanceMult, gradeMult, quoteForStamp, quotePoolForStamp, skillMetaOf } from './stamps.ts'
 import { activeUnit } from './types.ts'
 import type { BattleEvent, BattleUnit, Element, EquipBonus, EquipItem, EquippedPair, GameState, Grade, Rarity, StampDef, TeamSlot } from './types.ts'
 import { collKey } from './types.ts'
@@ -12,6 +12,42 @@ export const ENERGY_PER_ATTACK = 1
  *  với +1 của đòn đánh đó). Hạ địch bằng chiêu thì không cộng — tung chiêu
  *  xong năng lượng luôn reset về 0. */
 export const ENERGY_PER_KO = 2
+
+/* ---------- Chí mạng + đánh trượt (v99, cơ chế bản gốc) ----------
+ * Đánh thường: MISS_CHANCE trượt hẳn (không sát thương, không +năng
+ * lượng), CRIT_CHANCE chí mạng xCRIT_MULT sát thương. Chiêu thức không
+ * trượt, chí mạng thấp hơn (SKILL_CRIT_CHANCE xSKILL_CRIT_MULT, chỉ chiêu
+ * gây sát thương — hồi máu/khiên không chí mạng). Kỹ năng thủ lĩnh không
+ * chí mạng/trượt.
+ * Tất định theo hạt giống trận: mỗi nước đánh rút 1 số roll =
+ * rollForAction(seed, thứ tự nước đánh) — trận live 2 máy cùng seed
+ * (suy từ id trận), replay máy chủ chạy lại cùng seed + log nên kết quả
+ * giống hệt. Không truyền roll (log cũ trước v99) = không chí mạng/trượt,
+ * giữ tương thích replay cũ. */
+export const MISS_CHANCE = 0.08
+export const CRIT_CHANCE = 0.12
+export const CRIT_MULT = 2
+export const SKILL_CRIT_CHANCE = 0.08
+export const SKILL_CRIT_MULT = 1.5
+
+/** Hạt giống trận từ chuỗi bất kỳ (id trận live) — hash FNV-1a 32-bit. */
+export function battleSeedFromString(s: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return h >>> 0
+}
+
+/** Số rút tất định [0,1) cho nước đánh thứ `index` của trận `seed`
+ *  (trộn mulberry32) — cùng seed + index luôn ra cùng số ở mọi máy. */
+export function rollForAction(seed: number, index: number): number {
+  let t = (seed + Math.imul(index + 1, 0x6d2b79f5)) >>> 0
+  t = Math.imul(t ^ (t >>> 15), t | 1)
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+}
 
 let uid = 0
 const nid = () => `u${Date.now().toString(36)}${(uid++).toString(36)}`
@@ -80,6 +116,10 @@ export function createGame(): GameState {
     loginLastClaimDate: null,
     sweepDate: null,
     sweepUsed: 0,
+    forestDate: null,
+    forestUsed: 0,
+    forestCleared: 0,
+    enhanceBottles: 0,
     battleSpeed: 1,
     camp: {
       tower: { level: 0, lastCollected: now },
@@ -345,13 +385,17 @@ export function normalizeSave(raw: unknown): GameState | null {
         loginLastClaimDate: old.loginLastClaimDate ?? null,
         sweepDate: old.sweepDate ?? null,
         sweepUsed: old.sweepUsed ?? 0,
+        forestDate: old.forestDate ?? null,
+        forestUsed: Math.max(0, Math.floor(old.forestUsed ?? 0) || 0),
+        forestCleared: Math.max(0, Math.floor(old.forestCleared ?? 0) || 0),
+        enhanceBottles: Math.max(0, Math.floor(old.enhanceBottles ?? 0) || 0),
         battleSpeed: old.battleSpeed === 2 ? 2 : 1,
         eventClearedDate: (old as GameState).eventClearedDate ?? null,
       })
     }
     // Save v4 -> v6: giữ nguyên, thêm tem nguyên liệu khởi đầu + ngày sự kiện + mặc định v6.
     if (p.version === 4 && Array.isArray(p.team)) {
-      return migrateV8({ ...(p as unknown as GameState), version: 8, collection: { ...fresh.collection, ...p.collection }, eventClearedDate: null, camp: fresh.camp, honour: 0, honourRewards: [], defenseTeam: fresh.defenseTeam, dailyChestDate: null, pity: 0, packsOpened: 0, customStamps: [], muted: false, weeklyId: fresh.weeklyId, weeklyProgress: {}, weeklyClaimed: [], achievementClaimed: [], arenaCoinsDate: null, arenaCoinsClaimed: [], newbieGiftClaimed: false, giftcodeFullClaimed: false, giftcodeLuckyClaimed: false, shopDate: null, shopBought: {}, loginClaimedInCycle: 0, loginLastClaimDate: null, sweepDate: null, sweepUsed: 0, battleSpeed: 1, teams: [], teamNames: [], activeTeam: 0, equipment: [], equipped: {} })
+      return migrateV8({ ...(p as unknown as GameState), version: 8, collection: { ...fresh.collection, ...p.collection }, eventClearedDate: null, camp: fresh.camp, honour: 0, honourRewards: [], defenseTeam: fresh.defenseTeam, dailyChestDate: null, pity: 0, packsOpened: 0, customStamps: [], muted: false, weeklyId: fresh.weeklyId, weeklyProgress: {}, weeklyClaimed: [], achievementClaimed: [], arenaCoinsDate: null, arenaCoinsClaimed: [], newbieGiftClaimed: false, giftcodeFullClaimed: false, giftcodeLuckyClaimed: false, shopDate: null, shopBought: {}, loginClaimedInCycle: 0, loginLastClaimDate: null, sweepDate: null, sweepUsed: 0, forestDate: null, forestUsed: 0, forestCleared: 0, enhanceBottles: 0, battleSpeed: 1, teams: [], teamNames: [], activeTeam: 0, equipment: [], equipped: {} })
     }
     // Save v3 (đội 5 tem) -> v5: giữ nguyên, thêm mặc định cường hóa/tiến hóa/thủ lĩnh/đá + tem nguyên liệu.
     if (p.version === 3 && Array.isArray(p.team)) {
@@ -435,6 +479,7 @@ export function makeUnit(side: BattleUnit['side'], slot: TeamSlot, idx: number, 
         name: def.skill2Name, desc: def.skill2Desc ?? '', effect: def.skill2Effect,
         mult: def.skill2Mult + (opts.evolved ? 0.4 : 0),
         energyCost: def.energyCost ?? 3, element: def.element2,
+        meta: skillMetaOf(def, 2),
       }
     : undefined
   // Trang bị v41: cộng % sau mọi hệ số khác (trần +12% Công/HP, +9,6% Thủ).
@@ -445,6 +490,7 @@ export function makeUnit(side: BattleUnit['side'], slot: TeamSlot, idx: number, 
     side, key: slot.key, grade: slot.grade,
     name: opts.evolved ? `${def.name} ✦` : def.name, element: def.element, role: def.role, emoji: def.emoji, gradient: def.gradient, art: def.art, artFallback: def.artFallback,
     rarity: def.rarity, skillName: evolvedSkillName, quote: quoteForStamp(def), quotes: quotePoolForStamp(def), skillDesc: evolvedSkillDesc, skillEffect: evolvedSkillEffect, skillMult,
+    atkSpeed: atkSpeedOf(def), skillMeta: skillMetaOf(def, 1),
     skillEnergyCost: def.energyCost1 ?? def.energyCost ?? 3, skill2,
     evolvedEmoji: opts.evolved ? def.evolvedEmoji : undefined,
     enhanceLevel: opts.enhanceLevel ?? 0, evolved: !!opts.evolved, isLeader: !!opts.isLeader, isBoss: !!opts.boss,
@@ -454,6 +500,16 @@ export function makeUnit(side: BattleUnit['side'], slot: TeamSlot, idx: number, 
     def: Math.round(def.def * m * c.def * e * ev * boss * (1 + eq.defPct)), spd: def.spd,
     energy: 1, maxEnergy: def.energyCost ?? 3, shield: 0, stun: false, burn: 0, acted: false,
   }
+}
+
+/**
+ * Thứ tự lượt (v100): Tốc cao đánh trước; Tốc bằng nhau thì tốc độ đánh
+ * thường cao hơn đánh trước. Ở 5v5 tốc độ đánh quyết định nhịp đòn thường
+ * theo thời gian thực (docs/5v5-design.md), chế độ tuần tự chỉ dùng làm
+ * tiêu chí phụ để không phá cân bằng hiện tại.
+ */
+export function compareInitiative(a: BattleUnit, b: BattleUnit): number {
+  return b.spd - a.spd || b.atkSpeed - a.atkSpeed
 }
 
 function dealDamage(units: BattleUnit[], targetUid: string, raw: number, mult: number, attacker: BattleUnit, attackElement?: Element): { units: BattleUnit[]; dealt: number } {
@@ -476,8 +532,10 @@ function dealDamage(units: BattleUnit[], targetUid: string, raw: number, mult: n
 
 export interface ActionResult { units: BattleUnit[]; events: BattleEvent[] }
 
-/** Một lượt hành động: đánh thường (mult 1) hoặc kỹ năng (mult = skillMult). */
-export function applyAction(units: BattleUnit[], actorUid: string, targetUid: string | null, useSkill: boolean, skillIndex: 1 | 2 = 1): ActionResult {
+/** Một lượt hành động: đánh thường (mult 1) hoặc kỹ năng (mult = skillMult).
+ *  `roll` (v99): số rút tất định [0,1) từ rollForAction(seed, thứ tự nước)
+ *  quyết định trượt/chí mạng; bỏ trống = đòn thường như trước v99. */
+export function applyAction(units: BattleUnit[], actorUid: string, targetUid: string | null, useSkill: boolean, skillIndex: 1 | 2 = 1, roll?: number): ActionResult {
   const actor = units.find((u) => u.uid === actorUid)
   if (!actor || actor.hp <= 0) return { units, events: [] }
   const events: BattleEvent[] = []
@@ -518,14 +576,30 @@ export function applyAction(units: BattleUnit[], actorUid: string, targetUid: st
 
   const target = enemies.find((u) => u.uid === targetUid) ?? enemies[0]
   if (!target) return { units: next, events }
-  const mult = useSkill ? skillMult : 1
+  // v99: đánh thường có thể trượt hẳn; chí mạng nhân hệ số sát thương.
+  // Chiêu thức không trượt, chí mạng tỉ lệ thấp hơn. Hồi máu/khiên đã
+  // trả về sớm ở trên nên không chí mạng.
+  const miss = !useSkill && roll !== undefined && roll < MISS_CHANCE
+  if (miss) {
+    push({
+      kind: 'attack', actorUid, targetUid: target.uid, amount: 0, miss: true,
+      text: `${actorNow.name} tấn công ${target.name} nhưng đánh trượt!`,
+      element: actorNow.element,
+    })
+    return { units: next, events }
+  }
+  const crit = roll !== undefined && (useSkill
+    ? roll < SKILL_CRIT_CHANCE
+    : roll >= MISS_CHANCE && roll < MISS_CHANCE + CRIT_CHANCE)
+  const critMult = crit ? (useSkill ? SKILL_CRIT_MULT : CRIT_MULT) : 1
+  const mult = (useSkill ? skillMult : 1) * critMult
   const { units: after, dealt } = dealDamage(next, target.uid, actorNow.atk, mult, actorNow, useSkill ? skillElement : undefined)
   next = after
   push({
-    kind: useSkill ? 'skill' : 'attack', actorUid, targetUid: target.uid, amount: dealt,
+    kind: useSkill ? 'skill' : 'attack', actorUid, targetUid: target.uid, amount: dealt, crit: crit || undefined,
     text: useSkill
-      ? `${actorNow.name} tung ${skillName}: gây ${dealt} sát thương lên ${target.name}!`
-      : `${actorNow.name} tấn công ${target.name}: ${dealt} sát thương.`,
+      ? `${actorNow.name} tung ${skillName}: gây ${dealt} sát thương lên ${target.name}!${crit ? ' Chí mạng!' : ''}`
+      : `${actorNow.name} tấn công ${target.name}: ${dealt} sát thương.${crit ? ' Chí mạng!' : ''}`,
     element: useSkill ? skillElement : actorNow.element,
   })
   const targetNow = next.find((u) => u.uid === target.uid)

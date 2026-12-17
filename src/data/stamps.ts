@@ -1,4 +1,4 @@
-import type { Grade, Rarity, Role, SkillEffect, StampDef, Element, EquipBonus, EquipItem, EquipRarity, EquipSlot, EquippedPair } from '../game/types'
+import type { Grade, Rarity, Role, SkillChannelKind, SkillEffect, SkillMeta, StampDef, Element, EquipBonus, EquipItem, EquipRarity, EquipSlot, EquippedPair } from '../game/types'
 
 /**
  * 19 tem chiến đấu (toàn tem người), không dùng art/tên của game gốc.
@@ -39,6 +39,145 @@ export const STAMPS: StampDef[] = [
 ]
 
 export const STAMP_MAP: Record<string, StampDef> = Object.fromEntries(STAMPS.map((s) => [s.key, s]))
+
+/* ---------- v100: nền tảng chỉ số chiêu cho chế độ 5v5 ----------
+ * Mỗi tem có tốc độ đánh thường (đòn/giây) + chỉ số chiêu 1/chiêu 2:
+ * mục tiêu/phạm vi, thời gian rặn chiêu, số đợt + thời gian duy trì
+ * (channeling), miễn khống chế khi tung. Gán theo lớp/hệ/chiêu hiện có:
+ * Tanker chậm mà trâu, Quỷ đánh nhanh, Thần chiêu diện rộng rặn lâu,
+ * Hồi sức nhắm đồng đội yếu nhất/cả đội. Luật đầy đủ: docs/5v5-design.md.
+ * Chế độ tuần tự hiện tại: tốc độ đánh làm tiêu chí phụ thứ tự lượt khi
+ * Tốc bằng nhau; mục tiêu/rặn/channel chỉ hiển thị, chờ 5v5 (áp ngay sẽ
+ * phá cân bằng tuần tự: hồi/khiên trúng dự bị thay vì tem đang đánh). */
+export const SKILL_TARGET_LABEL: Record<SkillMeta['target'], string> = {
+  'single-enemy': '1 mục tiêu',
+  'multi-enemy': 'Nhiều mục tiêu',
+  'all-enemy': 'Cả đội địch',
+  'area-enemy': 'Vùng phạm vi',
+  self: 'Bản thân',
+  'weakest-ally': 'Đồng đội yếu nhất',
+  'all-ally': 'Cả đội',
+}
+/** Nhãn phân loại chiêu nhiều đợt (v101) hiện trong chi tiết thẻ. */
+export const SKILL_CHANNEL_LABEL: Record<SkillChannelKind, string> = {
+  caster: 'Duy trì · bị ngắt mất đợt còn lại',
+  deployed: 'Trận pháp tự hoạt động',
+}
+/** Phân loại chiêu nhiều đợt: trường khai báo thắng; thiếu (save cũ) thì
+ *  suy theo phạm vi — chiêu vùng/cả đội địch là trận pháp tự hoạt động,
+ *  chiêu 1/nhiều mục tiêu là tướng lao vào duy trì. */
+export function channelKindOf(meta: SkillMeta): SkillChannelKind | undefined {
+  if (!meta.hits || meta.hits <= 1) return undefined
+  return meta.channelKind
+    ?? (meta.target === 'area-enemy' || meta.target === 'all-enemy' ? 'deployed' : 'caster')
+}
+/** Khoảng cách giữa 2 đợt (giây): trường khai báo thắng; thiếu thì suy
+ *  tổng thời gian hoạt động chia số đợt. */
+export function hitIntervalOf(meta: SkillMeta): number | undefined {
+  if (!meta.hits || meta.hits <= 1) return undefined
+  return meta.hitInterval ?? (meta.channelTime ? meta.channelTime / meta.hits : undefined)
+}
+/** Hệ số sát thương mỗi đợt, suy từ tổng hệ số chiêu chia đều số đợt. */
+export function hitMultOf(totalMult: number, meta: SkillMeta): number {
+  return totalMult / Math.max(1, meta.hits ?? 1)
+}
+/** Tốc độ đánh thường (đòn/giây) của 19 tem. */
+const ATK_SPEED_BY_KEY: Record<string, number> = {
+  'thuy-phap-su': 1.0, 'hoa-long': 0.95, 'loi-than': 1.1, 'quy-vuc-sau': 0.9,
+  'phuong-hoang': 1.05, 'kiem-si-bang': 1.1, 'hoa-ho-ly': 1.2, 'thuy-long': 0.75,
+  'loi-bao': 1.25, 'triet-huy-song-kiem': 1.15, 'bang-ma': 0.85, 'thuy-than': 1.0,
+  'cua-da': 0.7, 'ong-vang': 1.3, 'ran-luc': 1.05, 'gau-bang': 0.7,
+  'hac-trang': 1.1, 'ky-lan-bong-toi': 1.1, 'than-ho-loi': 1.05,
+}
+/** Chỉ số chiêu 1 (+ chiêu 2 nếu có) của 19 tem cho 5v5.
+ *  Chiêu nhiều đợt (v101): lao vào chém/đánh liên tục/phun lửa là `caster`
+ *  (Phương Chiến, Huy Ăn Sập, Triết Huy Song Kiếm cả 2 chiêu — tướng duy
+ *  trì, bị khống chế mất đợt còn lại); bão/sóng/hồng thủy/vùng nổ là
+ *  `deployed` (Trang Máu Chiến, Khoa Boss, Phương Top Server, Triết Trùm
+ *  Server chiêu 2 — gọi ra là trận pháp tự hoạt động). */
+const SKILL_META_BY_KEY: Record<string, { skill: SkillMeta; skill2?: SkillMeta }> = {
+  'thuy-phap-su': { skill: { target: 'single-enemy', castTime: 0.6 } },
+  'hoa-long': { skill: { target: 'area-enemy', castTime: 0.8, hits: 3, channelTime: 1.5, channelKind: 'caster', hitInterval: 0.5 } },
+  'loi-than': { skill: { target: 'single-enemy', castTime: 0.5 } },
+  'quy-vuc-sau': {
+    skill: { target: 'single-enemy', castTime: 0.7 },
+    skill2: { target: 'multi-enemy', castTime: 0.8, ccImmune: true },
+  },
+  'phuong-hoang': {
+    skill: { target: 'all-ally', castTime: 0.9 },
+    skill2: { target: 'weakest-ally', castTime: 0.6 },
+  },
+  'kiem-si-bang': { skill: { target: 'single-enemy', castTime: 0.4 } },
+  'hoa-ho-ly': { skill: { target: 'single-enemy', castTime: 0.4, hits: 2, channelTime: 0.8, channelKind: 'caster', hitInterval: 0.4 } },
+  'thuy-long': { skill: { target: 'all-enemy', castTime: 1.2, hits: 2, channelTime: 1.6, channelKind: 'deployed', hitInterval: 0.8, ccImmune: true } },
+  'loi-bao': { skill: { target: 'single-enemy', castTime: 0.4 } },
+  'triet-huy-song-kiem': {
+    skill: { target: 'multi-enemy', castTime: 0.6, hits: 2, channelTime: 1.0, channelKind: 'caster', hitInterval: 0.5 },
+    skill2: { target: 'multi-enemy', castTime: 0.7, hits: 3, channelTime: 1.4, channelKind: 'caster', hitInterval: 0.47, ccImmune: true },
+  },
+  'bang-ma': {
+    skill: { target: 'all-enemy', castTime: 1.0, hits: 3, channelTime: 2.0, channelKind: 'deployed', hitInterval: 0.67, ccImmune: true },
+    skill2: { target: 'area-enemy', castTime: 0.8 },
+  },
+  'thuy-than': {
+    skill: { target: 'all-enemy', castTime: 1.1, hits: 3, channelTime: 2.0, channelKind: 'deployed', hitInterval: 0.67, ccImmune: true },
+    skill2: { target: 'multi-enemy', castTime: 0.7 },
+  },
+  'cua-da': { skill: { target: 'self', castTime: 0.5, ccImmune: true } },
+  'ong-vang': { skill: { target: 'single-enemy', castTime: 0.3 } },
+  'ran-luc': { skill: { target: 'single-enemy', castTime: 0.5 } },
+  'gau-bang': { skill: { target: 'weakest-ally', castTime: 0.7, ccImmune: true } },
+  'hac-trang': { skill: { target: 'weakest-ally', castTime: 0.6 } },
+  'ky-lan-bong-toi': {
+    skill: { target: 'single-enemy', castTime: 0.5 },
+    skill2: { target: 'area-enemy', castTime: 0.7 },
+  },
+  'than-ho-loi': {
+    skill: { target: 'multi-enemy', castTime: 0.8 },
+    skill2: { target: 'all-enemy', castTime: 1.0, hits: 2, channelTime: 1.6, channelKind: 'deployed', hitInterval: 0.8, ccImmune: true },
+  },
+}
+/** Tốc độ đánh mặc định theo lớp + Tốc (tem tự tạo / tem chưa gán). */
+export function defaultAtkSpeed(role: Role, spd: number): number {
+  const base = { tanker: 0.75, healer: 1.05, demon: 1.15, god: 0.95, human: 1.0, material: 0.8 }[role]
+  return Math.round(Math.min(1.4, Math.max(0.6, base + (spd - 11) * 0.01)) * 100) / 100
+}
+/** Tốc độ đánh thường của 1 tem (đòn/giây). */
+export function atkSpeedOf(def: Pick<StampDef, 'key' | 'role' | 'spd' | 'atkSpeed'>): number {
+  return def.atkSpeed ?? ATK_SPEED_BY_KEY[def.key] ?? defaultAtkSpeed(def.role, def.spd)
+}
+/** Chỉ số chiêu mặc định theo lớp + hiệu ứng (tem tự tạo, chiêu 2 mở khi
+ *  tiến hóa lên SSR/UR): Hồi sức hồi đồng đội yếu nhất, Tanker khiên đồng
+ *  đội yếu nhất, Thần đánh vùng, còn lại 1 mục tiêu/bản thân. */
+export function defaultSkillMeta(role: Role, effect: SkillEffect, rarity: Rarity): SkillMeta {
+  const target: SkillMeta['target'] = effect === 'heal'
+    ? (role === 'healer' ? 'weakest-ally' : 'self')
+    : effect === 'shield'
+      ? (role === 'tanker' ? 'weakest-ally' : 'self')
+      : role === 'god' ? 'area-enemy' : 'single-enemy'
+  const castTime = ({ heal: 0.7, shield: 0.6, stun: 0.6, burn: 0.7, drain: 0.7, damage: 0.5 } as Record<SkillEffect, number>)[effect]
+    + (rarity === 'purple' || rarity === 'orange' ? 0.2 : 0)
+  return {
+    target,
+    castTime: Math.round(castTime * 10) / 10,
+    ccImmune: role === 'tanker' || rarity === 'orange' ? true : undefined,
+  }
+}
+/** Chỉ số chiêu 1/chiêu 2 của 1 tem cho 5v5 (bảng gán → trường riêng →
+ *  mặc định theo lớp/hiệu ứng). */
+export function skillMetaOf(def: StampDef, which: 1 | 2): SkillMeta {
+  const table = SKILL_META_BY_KEY[def.key]
+  const meta = which === 1
+    ? def.skillMeta ?? table?.skill ?? defaultSkillMeta(def.role, def.skillEffect, def.rarity)
+    : def.skill2Meta ?? table?.skill2
+      ?? defaultSkillMeta(def.role, def.skill2Effect ?? def.skillEffect, def.rarity)
+  // Chiêu nhiều đợt từ save cũ chưa có phân loại/khoảng đợt (v101): suy bổ
+  // sung để hiển thị + engine 5v5 luôn đủ trường, không đổi save gốc.
+  if (meta.hits && meta.hits > 1 && (!meta.channelKind || !meta.hitInterval)) {
+    return { ...meta, channelKind: channelKindOf(meta), hitInterval: hitIntervalOf(meta) }
+  }
+  return meta
+}
 
 /* ---------- Kho câu nói theo nhân vật (v45) ----------
  * Thêm câu mới cho 1 người: chỉ cần thêm 1 dòng vào mảng của người đó trong
@@ -235,6 +374,51 @@ export interface StageDef {
   /** Sự kiện hằng ngày, không tính vào tiến trình mở màn. */
   event?: 'siege'
   map: { x: number; y: number }; icon: string
+}
+/* ---------- Rừng huyền bí (v102, đợt 3 theo cơ chế gốc) ----------
+ * Khu cày nguyên liệu riêng: 5 tầng độ khó tăng dần, mở dần theo màn đã
+ * qua, giới hạn lượt vào mỗi ngày. Thắng nhận Ngọc nguyên liệu (tem Ngọc
+ * để hiến/ép/tiến hóa bậc) + bình cường hóa (điểm ép tem) + xu. Đội hình
+ * dùng đội đang chọn, trận dùng engine tuần tự hiện tại. */
+export const FOREST_DAILY_LIMIT = 5
+/** Điểm kinh nghiệm 1 bình cường hóa khi ép vào tem (mọi hệ, miễn phí xu). */
+export const ENHANCE_BOTTLE_POINTS = 60
+export interface ForestFloorDef {
+  id: number; name: string; desc: string
+  /** Qua màn này thì mở tầng. */
+  unlockStage: number
+  team: EnemyTeamDef[]; enhance: number; evolved?: boolean
+  enemyHpMult: number; enemyAtkMult: number
+  rewardCoins: number
+  /** Ngọc nguyên liệu nhận được: key tem Ngọc -> số lượng. */
+  rewardMaterials: Record<string, number>
+  rewardBottles: number
+}
+export const FOREST_FLOORS: ForestFloorDef[] = [
+  { id: 1, name: 'Tầng 1 · Bìa Rừng Sương', desc: 'Quái rừng yếu, hợp đội mới.', unlockStage: 1,
+    team: [{ key: 'cua-da', grade: 1 }, { key: 'ong-vang', grade: 1 }, { key: 'ran-luc', grade: 1 }, { key: 'thuy-phap-su', grade: 1 }, { key: 'gau-bang', grade: 1 }],
+    enhance: 0, enemyHpMult: 0.55, enemyAtkMult: 0.7, rewardCoins: 120,
+    rewardMaterials: { 'ngoc-nuoc': 1, 'ngoc-lua': 1 }, rewardBottles: 1 },
+  { id: 2, name: 'Tầng 2 · Suối Ngọc', desc: 'Ngọc Nước và Ngọc Sét dồi dào.', unlockStage: 4,
+    team: [{ key: 'thuy-long', grade: 2 }, { key: 'loi-bao', grade: 1 }, { key: 'hac-trang', grade: 1 }, { key: 'kiem-si-bang', grade: 2 }, { key: 'hoa-ho-ly', grade: 2 }],
+    enhance: 2, enemyHpMult: 0.8, enemyAtkMult: 0.85, rewardCoins: 220,
+    rewardMaterials: { 'ngoc-nuoc': 2, 'ngoc-set': 1 }, rewardBottles: 2 },
+  { id: 3, name: 'Tầng 3 · Hang Lửa Ngủ', desc: 'Ngọc Lửa và bình cường hóa khá.', unlockStage: 8,
+    team: [{ key: 'hoa-long', grade: 2 }, { key: 'hoa-ho-ly', grade: 3 }, { key: 'loi-than', grade: 2 }, { key: 'quy-vuc-sau', grade: 1 }, { key: 'ran-luc', grade: 3 }],
+    enhance: 4, enemyHpMult: 0.95, enemyAtkMult: 0.95, rewardCoins: 360,
+    rewardMaterials: { 'ngoc-lua': 2, 'ngoc-set': 1, 'ngoc-hon-mang': 1 }, rewardBottles: 3 },
+  { id: 4, name: 'Tầng 4 · Rừng Cổ Thụ', desc: 'Quái cổ thụ giữ Ngọc Hỗn Mang.', unlockStage: 14,
+    team: [{ key: 'bang-ma', grade: 2 }, { key: 'thuy-than', grade: 1 }, { key: 'ky-lan-bong-toi', grade: 2 }, { key: 'loi-than', grade: 3 }, { key: 'hac-trang', grade: 3 }],
+    enhance: 6, enemyHpMult: 1.05, enemyAtkMult: 1.0, rewardCoins: 550,
+    rewardMaterials: { 'ngoc-nuoc': 2, 'ngoc-lua': 2, 'ngoc-hon-mang': 2 }, rewardBottles: 4 },
+  { id: 5, name: 'Tầng 5 · Lõi Rừng Huyền Bí', desc: 'Sâu nhất rừng, thưởng lớn nhất.', unlockStage: 20,
+    team: [{ key: 'than-ho-loi', grade: 2 }, { key: 'triet-huy-song-kiem', grade: 2 }, { key: 'quy-vuc-sau', grade: 3 }, { key: 'phuong-hoang', grade: 3 }, { key: 'hoa-long', grade: 3 }],
+    enhance: 8, evolved: true, enemyHpMult: 1.1, enemyAtkMult: 1.05, rewardCoins: 850,
+    rewardMaterials: { 'ngoc-nuoc': 2, 'ngoc-lua': 2, 'ngoc-set': 2, 'ngoc-hon-mang': 3 }, rewardBottles: 6 },
+]
+/** Lượt vào rừng còn lại hôm nay. */
+export function forestRunsLeft(forestDate: string | null, forestUsed: number, today: string): number {
+  return forestDate === today ? Math.max(0, FOREST_DAILY_LIMIT - forestUsed) : FOREST_DAILY_LIMIT
 }
 const HAND_STAGES: StageDef[] = [
   { id: 1, name: 'Màn 1 · Rừng Sương', team: [{ key: 'cua-da', grade: 1 }, { key: 'ong-vang', grade: 1 }, { key: 'kiem-si-bang', grade: 1 }, { key: 'thuy-phap-su', grade: 1 }, { key: 'gau-bang', grade: 1 }], rewardCoins: 80, rewardGems: 1, map: { x: 18, y: 72 }, icon: '🌲' },
@@ -774,6 +958,8 @@ export function effectiveDef(def: StampDef, rarityUp?: Rarity): StampDef {
     out.skill2Name = SECOND_SKILL_NAME[element2]
     out.skill2Effect = effect
     out.skill2Mult = mult
+    // v100: chiêu 2 mở khi tiến hóa cũng có đủ chỉ số 5v5 theo lớp/hiệu ứng.
+    out.skill2Meta = defaultSkillMeta(def.role, effect, rarityUp)
     out.skill2Desc = `Chiêu 2 · ${energyCost}⚡ hệ ${ELEMENT_LABEL[element2]}: ${customSkillDesc(effect, mult)}`
   }
   return out

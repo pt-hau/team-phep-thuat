@@ -1,11 +1,36 @@
-import { ELEMENT_LABEL, CLASS_DESC, EQUIP_RARITY_COLOR, EQUIP_RARITY_LABEL, EQUIP_SLOT_ICON, RANK_LABEL, RARITY_LABEL, ROLE_LABEL, enhanceMult, equipBonusFor, equipName, gradeMult, gradeStars } from '../../data/stamps'
-import type { EquipItem, EquippedPair, Grade, StampDef } from '../../game/types'
-import { Crown, Heart, Shield, Swords, Wind, X } from 'lucide-react'
+import { ELEMENT_LABEL, CLASS_DESC, EQUIP_RARITY_COLOR, EQUIP_RARITY_LABEL, EQUIP_SLOT_ICON, RANK_LABEL, RARITY_LABEL, ROLE_LABEL, NEXT_RARITY, RARITY_EVOLVE_COST, SKILL_CHANNEL_LABEL, SKILL_TARGET_LABEL, atkSpeedOf, channelKindOf, enhanceMult, equipBonusFor, equipName, gradeMult, gradeStars, hitIntervalOf, hitMultOf, materialFor, skillMetaOf } from '../../data/stamps'
+import type { EquipItem, EquippedPair, Grade, SkillMeta, StampDef } from '../../game/types'
+import { Crosshair, Crown, Gauge, Heart, Repeat, Shield, ShieldCheck, Swords, Timer, Wind, X } from 'lucide-react'
 import { CardArtSwap, borderClassName, getCardFaces, glossClassName, resolveCardFx } from '../cardFx'
 import { SkillIcon } from '../SkillIcon'
 import { ElementIcon } from '../ElementIcon'
 import { StampArtImg } from '../StampArt'
 import { skillIconSrc } from '../../data/skillAssets'
+
+/** Dòng chỉ số chiêu 5v5 gọn (v100/v101): mục tiêu · rặn chiêu · chiêu
+ *  nhiều đợt (số đợt, khoảng cách đợt, hệ số mỗi đợt, tướng duy trì hay
+ *  trận pháp tự hoạt động) · miễn khống chế. `totalMult` là tổng hệ số
+ *  chiêu thực tế để suy hệ số mỗi đợt. */
+function SkillMetaLine({ meta, totalMult }: { meta: SkillMeta; totalMult: number }) {
+  const fmt = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 2 })
+  const kind = channelKindOf(meta)
+  const interval = hitIntervalOf(meta)
+  return (
+    <p data-testid="detail-skill-meta" className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-bold text-white/65">
+      <span className="inline-flex items-center gap-1"><Crosshair size={12} className="text-amber-300" />{SKILL_TARGET_LABEL[meta.target]}</span>
+      <span className="inline-flex items-center gap-1"><Timer size={12} className="text-amber-300" />Rặn {fmt(meta.castTime)}s</span>
+      {meta.hits && meta.hits > 1 && kind ? (
+        <span data-testid="detail-skill-channel" data-channel-kind={kind} className="inline-flex items-center gap-1">
+          <Repeat size={12} className="text-amber-300" />
+          {meta.hits} đợt{interval ? ` · mỗi ${fmt(interval)}s` : ''} · x{fmt(hitMultOf(totalMult, meta))}/đợt · {SKILL_CHANNEL_LABEL[kind]}
+        </span>
+      ) : null}
+      {meta.ccImmune ? (
+        <span className="inline-flex items-center gap-1 text-emerald-300"><ShieldCheck size={12} />Miễn khống chế khi tung</span>
+      ) : null}
+    </p>
+  )
+}
 
 /** Modal chi tiết tem (v20): bấm vào thẻ bất kỳ để mở — đầy đủ chỉ số, kỹ năng, lớp. */
 export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isLeader, equipPair, equipment, onClose }: {
@@ -81,6 +106,10 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
               <span className="w-12 shrink-0 text-right">{r.value}</span>
             </div>
           ))}
+          <p data-testid="detail-atk-speed" className="flex items-center gap-1.5 pt-0.5 text-[13px] font-bold text-white/75">
+            <Gauge size={14} className="text-amber-300" />Tốc độ đánh thường
+            <span className="text-amber-200">{atkSpeedOf(def).toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} đòn/giây</span>
+          </p>
         </div>
         <div className="mt-3 rounded-xl bg-amber-400/10 px-3 py-2 ring-1 ring-amber-300/30">
           <div className="flex items-center gap-2.5">
@@ -88,6 +117,7 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
             <div className="min-w-0">
               <p className="text-sm font-black text-amber-200">{skillName} · {effectLabel} x{skillMult}</p>
               <p className="mt-0.5 text-xs leading-relaxed text-white/80">{skillDesc}</p>
+              <SkillMetaLine meta={skillMetaOf(def, 1)} totalMult={skillMult * (def.skill2Name ? 0.72 : 1)} />
             </div>
           </div>
         </div>
@@ -98,10 +128,27 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
               <div className="min-w-0">
                 <p className="text-sm font-black text-fuchsia-200">{def.skill2Name} · hệ {ELEMENT_LABEL[def.element2]}</p>
                 <p className="mt-0.5 text-xs leading-relaxed text-white/80">{def.skill2Desc}</p>
+                <SkillMetaLine meta={skillMetaOf(def, 2)} totalMult={(def.skill2Mult ?? 0) + (evolved ? 0.4 : 0)} />
               </div>
             </div>
           </div>
         ) : null}
+        {(() => {
+          const next = NEXT_RARITY[def.rarity]
+          const cost = next ? RARITY_EVOLVE_COST[next] : undefined
+          return (
+            <div data-testid="detail-rarity-evolve" className="mt-3 rounded-xl bg-white/5 px-3 py-2 ring-1 ring-white/15">
+              <p className="text-sm font-black">Tiến hóa lên bậc</p>
+              {next && cost ? (
+                <p className="mt-0.5 text-xs leading-relaxed text-white/75">
+                  {RANK_LABEL[def.rarity]} → {RANK_LABEL[next]}: cường hóa +10, {cost.matSame} {materialFor(def.element).name} + {cost.matChaos} Ngọc Hỗn Mang
+                  {cost.coins ? ` + ${cost.coins.toLocaleString('vi-VN')} xu` : ''}{cost.gems ? ` + ${cost.gems} ngọc` : ''}.
+                  Ngọc nguyên liệu săn ở Rừng huyền bí.
+                </p>
+              ) : <p className="mt-0.5 text-xs text-white/75">Đã ở bậc cao nhất (UR).</p>}
+            </div>
+          )
+        })()}
         {equipItems.some((e) => e.item) ? (
           <div data-testid="detail-equip" className="mt-3 rounded-xl bg-white/5 px-3 py-2 ring-1 ring-white/15">
             <p className="flex items-center gap-1.5 text-sm font-black"><Swords size={15} className="text-amber-300" />Trang bị đang gắn</p>

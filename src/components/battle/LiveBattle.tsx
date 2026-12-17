@@ -1,8 +1,8 @@
 import { BattleView } from './BattleView'
 import { PlayerAvatar } from '../PlayerAvatar'
 import { skillFxTotalMs, skillImpactMs } from './types'
-import type { BattleState, SkillFx } from './types'
-import { applyAction, applyLeaderSkill, applySwapUnits, battleWinner, leaderSkillInfo, startTurn } from '../../game/engine'
+import type { BattleFx, BattleState, SkillFx } from './types'
+import { applyAction, applyLeaderSkill, applySwapUnits, battleSeedFromString, battleWinner, compareInitiative, leaderSkillInfo, rollForAction, startTurn } from '../../game/engine'
 import { playAttack, playHit, playLose, playSkill, playWin } from '../../game/sound'
 import type { BattleUnit } from '../../game/types'
 import { activeUnit } from '../../game/types'
@@ -39,6 +39,9 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
       stageId: 0,
       units: buildLiveUnits(match, myTag),
       round: 1,
+      // v99: seed suy từ id trận — 2 máy + máy chủ replay cùng dãy roll.
+      seed: battleSeedFromString(match.id),
+      rollCount: 0,
       log: [`⚡ Trận trực tiếp với ${opponentName}!`, `Mỗi lượt ${TURN_SECONDS} giây — hết giờ tự đánh thường.`],
       winner: null,
       arena: { rivalIdx: -1, rivalName: opponentName, honour: LIVE_WIN_HONOUR, coins: ONLINE_WIN_COINS },
@@ -48,7 +51,7 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
   })
   const battleRef = useRef(battle)
   useEffect(() => { battleRef.current = battle }, [battle])
-  const [fx, setFx] = useState<{ uid: string; text: string; id: number } | null>(null)
+  const [fx, setFx] = useState<BattleFx>(null)
   const [skillFx, setSkillFx] = useState<SkillFx>(null)
   const [turnStarted, setTurnStarted] = useState('')
   const [secondsLeft, setSecondsLeft] = useState(TURN_SECONDS)
@@ -69,17 +72,17 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
 
   const aliveSorted = useMemo(() => {
     const actives = [activeUnit(battle.units, 'player'), activeUnit(battle.units, 'enemy')].filter(Boolean) as BattleUnit[]
-    return [...actives].sort((a, b) => b.spd - a.spd)
+    return [...actives].sort(compareInitiative)
   }, [battle])
   const currentActor = useMemo(() => {
     if (battle.winner) return null
     return aliveSorted.find((u) => !u.acted) ?? null
   }, [battle, aliveSorted])
 
-  function showFx(uid: string, text: string, delayMs = 0) {
+  function showFx(uid: string, text: string, delayMs = 0, kind: NonNullable<BattleFx>['kind'] = 'hit') {
     if (fxTimer.current) clearTimeout(fxTimer.current)
     const show = () => {
-      setFx({ uid, text, id: Date.now() })
+      setFx({ uid, text, id: Date.now(), kind })
       fxTimer.current = setTimeout(() => setFx(null), (delayMs > 0 ? 650 : 900) / speed)
     }
     if (delayMs > 0) fxTimer.current = setTimeout(show, delayMs / speed)
@@ -99,12 +102,14 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
     const actor = b.units.find((u) => u.uid === actorUid)
     if (!actor || actor.hp <= 0) return
     if (useSkill) playSkill(); else playAttack()
-    const res = applyAction(b.units, actorUid, targetUid, useSkill, skillIndex)
+    const res = applyAction(b.units, actorUid, targetUid, useSkill, skillIndex, rollForAction(b.seed, b.rollCount))
     if (useSkill && actor) { const eff = skillIndex === 2 && actor.skill2 ? actor.skill2.effect : actor.skillEffect; showSkillFx(actor, eff === 'heal' || eff === 'shield' ? actorUid : targetUid, skillIndex) }
     const dmgEvent = res.events.find((e) => e.kind === 'skill' || e.kind === 'attack' || e.kind === 'heal')
     if (dmgEvent) {
-      showFx(dmgEvent.targetUid ?? actorUid, dmgEvent.kind === 'heal' ? `+${dmgEvent.amount}` : `-${dmgEvent.amount}`, useSkill ? skillImpactMs() : 0)
-      if (dmgEvent.kind !== 'heal') {
+      const txt = dmgEvent.miss ? 'MISS' : dmgEvent.kind === 'heal' ? `+${dmgEvent.amount}` : dmgEvent.crit ? `CRIT -${dmgEvent.amount}` : `-${dmgEvent.amount}`
+      const fxKind = dmgEvent.miss ? 'miss' : dmgEvent.crit ? 'crit' : dmgEvent.kind === 'heal' ? 'heal' : 'hit'
+      showFx(dmgEvent.targetUid ?? actorUid, txt, useSkill ? skillImpactMs() : 0, fxKind)
+      if (dmgEvent.kind !== 'heal' && !dmgEvent.miss) {
         if (useSkill) window.setTimeout(playHit, skillImpactMs() / speed)
         else playHit()
       }
@@ -115,7 +120,7 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
       const after = activeUnit(res.units, side)
       return before && after && before.uid !== after.uid ? [`${after.name} ra trận thay ${before.name}!`] : []
     })
-    setBattle({ ...b, units: res.units, log: [...b.log, ...res.events.map((e) => e.text), ...enterLogs].slice(-30), winner: winner ?? b.winner })
+    setBattle({ ...b, units: res.units, rollCount: b.rollCount + 1, log: [...b.log, ...res.events.map((e) => e.text), ...enterLogs].slice(-30), winner: winner ?? b.winner })
     setTurnStarted('')
     setSecondsLeft(TURN_SECONDS)
   }

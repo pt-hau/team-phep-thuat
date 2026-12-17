@@ -15,6 +15,7 @@
  * Nước của đội thủ (async) do máy chủ tự tính bằng aiChoose, không tin log.
  */
 import { collKey } from './types.ts'
+import { battleSeedFromString } from './engine.ts'
 import { buildVerifiedUnits, leaderInfoOf, replayBattle } from './replay.ts'
 import type { TeamSnapshotInput, VerifiedAction } from './replay.ts'
 import type { EquipItem, GameState, TeamSlot } from './types.ts'
@@ -31,6 +32,10 @@ export interface VerifyInput {
   attackTeam?: (TeamSlot | null)[]
   /** Log nước đi theo thứ tự (async: chỉ nước của người tấn công). */
   actions: VerifiedAction[]
+  /** Hạt giống trận (v99, async): chạy lại rút cùng dãy chí mạng/trượt như
+   *  client. Live bỏ qua — máy chủ suy seed từ id trận. Thiếu (client cũ
+   *  trước v99) = replay không chí mạng/trượt như luật cũ. */
+  seed?: number
   /** live: thắng do đối thủ bỏ cuộc ('opponent') / mình bỏ cuộc ('me'). */
   forfeit?: 'opponent' | 'me'
 }
@@ -199,6 +204,7 @@ export async function verifyBattle(input: VerifyInput, deps: VerifyDeps): Promis
     const replay = replayBattle(attackerUnits, defenderUnits, input.actions, {
       aiSide: 'enemy',
       leaderSkill: { player: leaderInfoOf(mySnap), enemy: leaderInfoOf(defSnap) },
+      seed: Number.isFinite(input.seed) ? input.seed : undefined,
     })
     if (replay.error) return { ok: false, error: replay.error }
     const attackerWon = replay.winner === 'player'
@@ -254,6 +260,7 @@ export async function verifyBattle(input: VerifyInput, deps: VerifyDeps): Promis
       const replay = replayBattle(p1Units, p2Units, input.actions, {
         aiSide: null,
         leaderSkill: { player: leaderInfoOf(match.player1Snapshot), enemy: leaderInfoOf(match.player2Snapshot) },
+        seed: battleSeedFromString(match.id),
       })
       if (replay.winner) return { ok: false, error: 'Trận đã có người thắng trước khi bỏ cuộc.' }
       if (replay.error && !replay.error.startsWith('Thiếu nước đi')) {
@@ -269,6 +276,7 @@ export async function verifyBattle(input: VerifyInput, deps: VerifyDeps): Promis
     const replay = replayBattle(p1Units, p2Units, input.actions, {
       aiSide: null,
       leaderSkill: { player: leaderInfoOf(match.player1Snapshot), enemy: leaderInfoOf(match.player2Snapshot) },
+      seed: battleSeedFromString(match.id),
     })
     if (replay.error) return { ok: false, error: replay.error }
     const p1Won = replay.winner === 'player'

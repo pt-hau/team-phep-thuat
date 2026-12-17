@@ -26,6 +26,9 @@ export interface VerifyInput {
   winnerId: string
   attackTeam?: (TeamSlot | null)[]
   actions: VerifiedAction[]
+  /** Hạt giống trận (v99, async): máy chủ chạy lại rút cùng dãy chí mạng/
+   *  trượt. Live không cần gửi — máy chủ suy từ id trận như 2 client. */
+  seed?: number
   forfeit?: 'opponent' | 'me'
 }
 

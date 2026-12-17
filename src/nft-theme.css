@@ -385,6 +385,16 @@
   filter: drop-shadow(0 3px 0 #3b0764) drop-shadow(0 0 10px rgba(255, 60, 172, .9)); background-color: transparent !important; transform: skewX(-8deg);
 }
 .nft-root .nft-dmg--heal { background-image: linear-gradient(180deg, #fff 10%, #86efac 50%, #22d3ee 100%); }
+/* v99: chí mạng vàng rực to hơn, trượt xám mờ. */
+.nft-root .nft-dmg--crit {
+  font-size: 34px; background-image: linear-gradient(180deg, #fff7cc 5%, #facc15 45%, #f97316 90%);
+  filter: drop-shadow(0 3px 0 #7c2d12) drop-shadow(0 0 16px rgba(250, 204, 21, .95));
+}
+.nft-root .nft-dmg--miss {
+  font-size: 26px; background-image: linear-gradient(180deg, #ffffff 10%, #cbd5e1 55%, #94a3b8 100%);
+  -webkit-text-stroke: 1.5px #0f172a;
+  filter: drop-shadow(0 3px 0 #0f172a) drop-shadow(0 0 8px rgba(203, 213, 225, .85));
+}
 
 .nft-root .nft-flash { position: absolute; inset: 0; z-index: 19; pointer-events: none; background: #fff; animation: nft-flash .5s ease-out both; mix-blend-mode: screen; }
 @keyframes nft-flash { 0% { opacity: .85; } 100% { opacity: 0; } }

@@ -6,7 +6,7 @@ import { PixelfxCanvas } from './PixelfxCanvas'
 import { KoOverlay } from './KoOverlay'
 import { TeamRoster } from './TeamRoster'
 import { skillImpactMs } from './types'
-import type { BattleState, SkillFx } from './types'
+import type { BattleFx, BattleState, SkillFx } from './types'
 import { ELEMENT_ICON, LEADER_SKILLS, STAGES } from '../../data/stamps'
 import { aiChoose, aiShouldUseLeaderSkill } from '../../game/engine'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -18,7 +18,7 @@ import { SkillIcon } from '../SkillIcon'
 import { leaderSkillIconSrc, skillIconSrc } from '../../data/skillAssets'
 
 export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleSpeed, quoteFxOn, onToggleQuoteFx, onAct, onSwap, onLeaderSkill, onExit, onRematch }: {
-  battle: BattleState; currentActor: BattleUnit | null; fx: { uid: string; text: string; id: number } | null; skillFx: SkillFx;
+  battle: BattleState; currentActor: BattleUnit | null; fx: BattleFx; skillFx: SkillFx;
   /** Tốc độ trận (v40): 1 = thường, 2 = nhanh gấp đôi nhịp đánh + animation. */
   speed: 1 | 2; onToggleSpeed: () => void;
   /** v51: hiệu ứng câu nói (banner + giọng đọc) bật/tắt ngay trong trận, kế nút x2;
@@ -72,12 +72,15 @@ export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleS
   const fxTarget = fx ? battle.units.find((u) => u.uid === fx.uid) : null
   /** Rung sân theo quy mô chiêu v42: N/R không rung, SR nhẹ, SSR/UR/thủ lĩnh mạnh dần. */
   const shake = skillFx ? skillFxShake(skillFx, skillActor) : 0
-  /** Đòn thường gây sát thương (không phải hồi máu, không phải lúc tung chiêu): hiện đường tốc độ + lao tới + nhát chém. */
-  const isHitFx = !!fx && !skillFx && fx.text.startsWith('-')
+  /** Đòn thường trúng (kể cả chí mạng, không phải hồi máu/trượt/chiêu): hiện hiệu ứng + lao tới. */
+  const isHitFx = !!fx && !skillFx && (fx.kind === 'hit' || fx.kind === 'crit')
+  const isCritFx = fx?.kind === 'crit'
+  /** Tem tấn công lao tới cả khi trượt (mục tiêu né ở SoloUnit). */
+  const isAttackFx = !!fx && !skillFx && (fx.kind === 'hit' || fx.kind === 'crit' || fx.kind === 'miss')
   return (
     <section className="battle-shell flex min-h-0 flex-1 flex-col">
       <div className="battle-topbar mb-2 flex items-center justify-between gap-2">
-        <h2 className="battle-title min-w-0 font-black">Vòng {battle.round} · {battle.arena ? `Đấu trường · ${battle.arena.rivalName}` : STAGES.find((s) => s.id === battle.stageId)?.name} · 5 đấu 5 tuần tự</h2>
+        <h2 className="battle-title min-w-0 font-black">Vòng {battle.round} · {battle.forest ? `Rừng huyền bí · ${battle.forest.floorName}` : battle.arena ? `Đấu trường · ${battle.arena.rivalName}` : STAGES.find((s) => s.id === battle.stageId)?.name} · 5 đấu 5 tuần tự</h2>
         {/* v66: nút rời trận chuyển xuống thanh điều khiển dưới dạng icon out. */}
       </div>
 
@@ -89,7 +92,7 @@ export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleS
       </div>
 
       <motion.div className="battle-field nft-field relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl p-3 ring-2 ring-amber-300/60 sm:p-4"
-        animate={skillFx ? { x: [0, -shake, shake, -shake * 0.66, shake * 0.66, 0], y: [0, shake * 0.34, -shake * 0.34, shake * 0.22, 0] } : fx ? { x: [0, -5, 5, -3, 3, 0] } : { x: 0, y: 0 }}
+        animate={skillFx ? { x: [0, -shake, shake, -shake * 0.66, shake * 0.66, 0], y: [0, shake * 0.34, -shake * 0.34, shake * 0.22, 0] } : isCritFx ? { x: [0, -11, 11, -7, 7, 0], y: [0, 4, -4, 2, 0] } : fx && fx.kind !== 'miss' ? { x: [0, -5, 5, -3, 3, 0] } : { x: 0, y: 0 }}
         transition={{ duration: 0.45 / speed, delay: skillFx ? skillImpactMs() / 1000 / speed : 0 }}
         style={{ backgroundImage: `url(${bgIslandImg})`, backgroundSize: 'cover', backgroundPosition: 'center 42%' }}>
         <div className="nft-field-shade" aria-hidden />
@@ -102,16 +105,16 @@ export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleS
         {/* So le như ảnh mẫu: địch (phải) nằm trên, bạn (trái) nằm dưới. */}
         <div className="battle-units relative z-10 min-h-0 flex-1">
           <div className="battle-unit-slot battle-unit-slot--enemy absolute right-0 top-0 w-[46%]">
-            <SoloUnit unit={enemy} fx={fx} variant="enemy" speed={speed} isCurrent={currentActor?.uid === enemy.uid} skillActive={skillFx?.actorUid === enemy.uid} attacking={isHitFx && fx?.uid !== enemy.uid} skillOn={!!skillFx} />
+            <SoloUnit unit={enemy} fx={fx} variant="enemy" speed={speed} isCurrent={currentActor?.uid === enemy.uid} skillActive={skillFx?.actorUid === enemy.uid} attacking={isAttackFx && fx?.uid !== enemy.uid} skillOn={!!skillFx} />
           </div>
           <div className="battle-unit-slot battle-unit-slot--player absolute bottom-0 left-0 w-[46%]">
-            <SoloUnit unit={player} fx={fx} variant="player" speed={speed} isCurrent={currentActor?.uid === player.uid} skillActive={skillFx?.actorUid === player.uid} attacking={isHitFx && fx?.uid !== player.uid} skillOn={!!skillFx} />
+            <SoloUnit unit={player} fx={fx} variant="player" speed={speed} isCurrent={currentActor?.uid === player.uid} skillActive={skillFx?.actorUid === player.uid} attacking={isAttackFx && fx?.uid !== player.uid} skillOn={!!skillFx} />
           </div>
           <span className="battle-vs absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2" aria-hidden><span className="nft-vs">VS</span></span>
         </div>
         <KoOverlay winner={battle.winner} />
         <p className="battle-hint relative z-10 mx-auto mt-2 w-fit max-w-full rounded-full bg-black/35 px-3 py-0.5 text-center text-xs font-bold text-white">Nước khắc Lửa · Lửa khắc Sét · Sét khắc Nước · Hệ khắc gây 1.3x, hệ bị khắc chỉ 0.8x</p>
-        {isHitFx && fxTarget ? <PixelfxCanvas key={fx.id} kind={fxTarget.side === 'enemy' ? (player.element === 'fire' ? 'meteor' : player.element === 'water' ? 'wave' : 'lightning') : (enemy.element === 'fire' ? 'meteor' : enemy.element === 'water' ? 'wave' : 'lightning')} leader={false} scale={1} speed={speed} tx={fxTarget.side === 'enemy' ? 77 : 23} targetSide={fxTarget.side} compact={typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches} fxId={fx.id} stampKey={fxTarget.side === 'enemy' ? player.key : enemy.key} normal /> : null}
+        {isHitFx && fxTarget ? <PixelfxCanvas key={fx.id} kind={fxTarget.side === 'enemy' ? (player.element === 'fire' ? 'meteor' : player.element === 'water' ? 'wave' : 'lightning') : (enemy.element === 'fire' ? 'meteor' : enemy.element === 'water' ? 'wave' : 'lightning')} leader={false} scale={isCritFx ? 1.4 : 1} speed={speed} tx={fxTarget.side === 'enemy' ? 77 : 23} targetSide={fxTarget.side} compact={typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches} fxId={fx.id} stampKey={fxTarget.side === 'enemy' ? player.key : enemy.key} normal /> : null}
             {skillFx ? <SkillFxLayer key={skillFx.id} fx={skillFx} target={skillTarget} actor={skillActor} icon={skillIcon} speed={speed} /> : null}
         {/* v83: số sát thương/hồi máu lớp TRÊN CÙNG (z-30), trên cả canvas
             pixelfx z-20 phủ thẻ — trước đây nằm trong SoloUnit (cụm thẻ
@@ -119,9 +122,9 @@ export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleS
         <AnimatePresence>
           {fx && fxTarget ? (
             <motion.span key={fx.id} data-testid="battle-dmg"
-              initial={{ opacity: 0, y: 6, scale: 0.6 }} animate={{ opacity: 1, y: -30, scale: 1.15 }} exit={{ opacity: 0 }}
+              initial={{ opacity: 0, y: 6, scale: 0.6 }} animate={{ opacity: 1, y: fx.kind === 'crit' || fx.kind === 'miss' ? -48 : -30, scale: fx.kind === 'crit' ? 1.45 : 1.15 }} exit={{ opacity: 0 }}
               transition={{ duration: 0.85 / speed, ease: 'easeOut' }}
-              className={`nft-dmg battle-dmg-overlay battle-dmg-overlay--${fxTarget.side} ${fx.text.startsWith('+') ? 'nft-dmg--heal' : ''}`}>
+              className={`nft-dmg battle-dmg-overlay battle-dmg-overlay--${fxTarget.side} ${fx.kind === 'heal' ? 'nft-dmg--heal' : fx.kind === 'crit' ? 'nft-dmg--crit' : fx.kind === 'miss' ? 'nft-dmg--miss' : ''}`}>
               {fx.text}
             </motion.span>
           ) : null}

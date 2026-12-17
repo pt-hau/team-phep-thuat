@@ -1,12 +1,12 @@
 import FallingParticles from './components/FallingParticles'
 import { skillFxTotalMs, skillImpactMs } from './components/battle/types'
-import type { BattleState, SkillFx } from './components/battle/types'
+import type { BattleFx, BattleState, SkillFx } from './components/battle/types'
 import { LoginGate } from './components/layout/LoginGate'
 import { AppHeader } from './components/layout/Header'
 import { LobbyPage } from './components/lobby/LobbyPage'
 import { Page, PAGE_BG, SNOW_IMAGES, SNOW_SIZE, GUEST_KEY } from './components/shared'
-import { HONOUR_TO_UNLOCK_STAGE8, LEADER_SKILLS, STAMP_MAP, STAGES, allStampsWithRarity, chapterOf, equipBonusFor, equipBonusFromPair, loginRewardState, randomQuoteFromPool, rivalsForDay, stampMapWithRarity } from './data/stamps'
-import { aiChoose, aiShouldUseLeaderSkill, applyAction, applyLeaderSkill, applySwapUnits, battleWinner, leaderSkillInfo, makeUnit, startTurn, todayKey, SAVE_KEY } from './game/engine'
+import { FOREST_FLOORS, HONOUR_TO_UNLOCK_STAGE8, LEADER_SKILLS, STAMP_MAP, STAGES, allStampsWithRarity, chapterOf, equipBonusFor, equipBonusFromPair, loginRewardState, randomQuoteFromPool, rivalsForDay, stampMapWithRarity } from './data/stamps'
+import { aiChoose, aiShouldUseLeaderSkill, applyAction, applyLeaderSkill, applySwapUnits, battleWinner, compareInitiative, leaderSkillInfo, makeUnit, rollForAction, startTurn, todayKey, SAVE_KEY } from './game/engine'
 import { isMusicEnabled, isQuoteFxEnabled, isVoiceEnabled, playAttack, playClick, playHit, playLose, playSkill, playWin, setMusicDucked, setMusicEnabled, setQuoteFxEnabled, setSoundMuted, setVoiceEnabled, startMusic } from './game/sound'
 import type { BattleUnit, Grade, StampDef } from './game/types'
 import { activeUnit, collKey } from './game/types'
@@ -41,6 +41,8 @@ const AccountModal = lazy(() => import('./components/modals/AccountModal').then(
 const StampDetailModal = lazy(() => import('./components/modals/StampDetailModal').then((m) => ({ default: m.StampDetailModal })))
 const NewbieGiftModal = lazy(() => import('./components/modals/NewbieGiftModal').then((m) => ({ default: m.NewbieGiftModal })))
 const ShopPage = lazy(() => import('./components/shop/ShopPage').then((m) => ({ default: m.ShopPage })))
+const ForestPage = lazy(() => import('./components/forest/ForestPage').then((m) => ({ default: m.ForestPage })))
+const TemdexPage = lazy(() => import('./components/temdex/TemdexPage').then((m) => ({ default: m.TemdexPage })))
 const LoginRewardsModal = lazy(() => import('./components/modals/LoginRewardsModal').then((m) => ({ default: m.LoginRewardsModal })))
 
 export default function App() {
@@ -85,7 +87,7 @@ export default function App() {
   const [elementFilter, setElementFilter] = useState<string>('all')
   const [packResult, setPackResult] = useState<string[] | null>(null)
   const [battle, setBattle] = useState<BattleState | null>(null)
-  const [fx, setFx] = useState<{ uid: string; text: string; id: number } | null>(null)
+  const [fx, setFx] = useState<BattleFx>(null)
   const [skillFx, setSkillFx] = useState<SkillFx>(null)
   const skillFxRef = useRef<SkillFx>(null)
   useEffect(() => { skillFxRef.current = skillFx }, [skillFx])
@@ -455,7 +457,7 @@ export default function App() {
   const aliveSorted = useMemo(() => {
     if (!battle) return []
     const actives = [activeUnit(battle.units, 'player'), activeUnit(battle.units, 'enemy')].filter(Boolean) as BattleUnit[]
-    return [...actives].sort((a, b) => b.spd - a.spd)
+    return [...actives].sort(compareInitiative)
   }, [battle])
   const currentActor = useMemo(() => {
     if (!battle || battle.winner) return null
@@ -518,6 +520,7 @@ export default function App() {
             winnerId: won ? onlineUser?.id ?? '' : defenderId,
             attackTeam: stateRef.current.team,
             actions: actionLogRef.current,
+            seed: battle.seed,
           })
           if (v.ok) {
             g.applyOnlineArenaResult(won, v.honour, ONLINE_WIN_COINS, defenderName)
@@ -533,7 +536,8 @@ export default function App() {
             g.notify(`Kết quả chưa được xác minh: ${v.error} Danh vọng không thay đổi.`)
           }
         })()
-      } else if (battle.arena) g.applyArenaResult(w === 'player', battle.arena.honour, battle.arena.coins, battle.arena.rivalName)
+      } else if (battle.forest) g.applyForestResult(w === 'player', battle.forest.floorId)
+      else if (battle.arena) g.applyArenaResult(w === 'player', battle.arena.honour, battle.arena.coins, battle.arena.rivalName)
       else g.applyBattleResult(w === 'player', battle.stageId)
     }
   }, [battle, g])
@@ -564,10 +568,10 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [battle, currentActor, state.battleSpeed])
 
-  function showFx(uid: string, text: string, delayMs = 0) {
+  function showFx(uid: string, text: string, delayMs = 0, kind: NonNullable<BattleFx>['kind'] = 'hit') {
     if (fxTimer.current) clearTimeout(fxTimer.current)
     const show = () => {
-      setFx({ uid, text, id: Date.now() })
+      setFx({ uid, text, id: Date.now(), kind })
       fxTimer.current = setTimeout(() => setFx(null), (delayMs > 0 ? 650 : 900) / stateRef.current.battleSpeed)
     }
     if (delayMs > 0) fxTimer.current = setTimeout(show, delayMs / stateRef.current.battleSpeed)
@@ -587,15 +591,18 @@ export default function App() {
     if (!b) return
     const actor = b.units.find((u) => u.uid === actorUid)
     if (useSkill) playSkill(); else playAttack()
-    const res = applyAction(b.units, actorUid, targetUid, useSkill, skillIndex)
+    // v99: rút roll tất định theo seed trận + thứ tự nước đánh (cả 2 bên
+    // đều tính) — replay máy chủ rút cùng dãy nên chí mạng/trượt khớp.
+    const res = applyAction(b.units, actorUid, targetUid, useSkill, skillIndex, rollForAction(b.seed, b.rollCount))
     if (useSkill && actor) { const eff = skillIndex === 2 && actor.skill2 ? actor.skill2.effect : actor.skillEffect; showSkillFx(actor, eff === 'heal' || eff === 'shield' ? actorUid : targetUid, skillIndex) }
     const dmgEvent = res.events.find((e) => e.kind === 'skill' || e.kind === 'attack' || e.kind === 'heal')
     if (dmgEvent) {
-      const txt = dmgEvent.kind === 'heal' ? `+${dmgEvent.amount}` : `-${dmgEvent.amount}`
+      const txt = dmgEvent.miss ? 'MISS' : dmgEvent.kind === 'heal' ? `+${dmgEvent.amount}` : dmgEvent.crit ? `CRIT -${dmgEvent.amount}` : `-${dmgEvent.amount}`
+      const fxKind = dmgEvent.miss ? 'miss' : dmgEvent.crit ? 'crit' : dmgEvent.kind === 'heal' ? 'heal' : 'hit'
       // v43: số sát thương của chiêu hiện khi hiệu ứng chạm mục tiêu,
       // sau khi banner câu nói chạy xong.
-      showFx(dmgEvent.targetUid ?? actorUid, txt, useSkill ? skillImpactMs() : 0)
-      if (dmgEvent.kind !== 'heal') {
+      showFx(dmgEvent.targetUid ?? actorUid, txt, useSkill ? skillImpactMs() : 0, fxKind)
+      if (dmgEvent.kind !== 'heal' && !dmgEvent.miss) {
         if (useSkill) window.setTimeout(playHit, skillImpactMs() / stateRef.current.battleSpeed)
         else playHit()
       }
@@ -607,7 +614,7 @@ export default function App() {
       const after = activeUnit(res.units, side)
       return before && after && before.uid !== after.uid ? [`${after.name} ra trận thay ${before.name}!`] : []
     })
-    setBattle({ ...b, units: res.units, log: [...b.log, ...res.events.map((e) => e.text), ...enterLogs].slice(-30), winner: winner ?? b.winner })
+    setBattle({ ...b, units: res.units, rollCount: b.rollCount + 1, log: [...b.log, ...res.events.map((e) => e.text), ...enterLogs].slice(-30), winner: winner ?? b.winner })
     setTurnStarted('')
   }
 
@@ -688,11 +695,41 @@ export default function App() {
     resultApplied.current = false
     actionLogRef.current = []
     const foe0 = units.find((u) => u.side === 'enemy')
-    setBattle({ stageId, units, round: 1, log: [`Trận 5 đấu 5 bắt đầu! ${stage.name}.`, 'Mỗi bên 5 tem, đánh tuần tự — hết máu thì tem tiếp theo ra trận.', 'Tem tốc độ cao đánh trước.'], winner: null,
+    setBattle({ stageId, units, round: 1, seed: Math.floor(Math.random() * 0xffffffff), rollCount: 0, log: [`Trận 5 đấu 5 bắt đầu! ${stage.name}.`, 'Mỗi bên 5 tem, đánh tuần tự — hết máu thì tem tiếp theo ra trận.', 'Tem tốc độ cao đánh trước.'], winner: null,
       leaderSkill: { player: myLeaderInfo(), enemy: foe0 ? { element: foe0.element, atk: foe0.atk, name: foe0.name.replace(/ ✦$/, ''), quote: foe0.quote, quotes: foe0.quotes, rarity: foe0.rarity } : null },
       leaderSkillUsed: { player: false, enemy: false } })
     setTurnStarted('')
     setPage('map')
+  }
+
+  /** Trận Rừng huyền bí (v102): đội đang chọn đánh quái rừng theo tầng,
+   *  trừ 1 lượt vào rừng hôm nay; thắng nhận nguyên liệu ở applyForestResult. */
+  function startForestBattle(floorId: number) {
+    if (teamSlotsOwned.length === 0) return
+    const floor = FOREST_FLOORS.find((f) => f.id === floorId)
+    if (!floor || state.clearedStage < floor.unlockStage) return
+    if (!g.consumeForestRun()) { g.notify('Hết lượt vào Rừng huyền bí hôm nay, mai quay lại nhé!'); return }
+    const leaderElement = state.leader ? defsMap[state.leader.key].element : null
+    const rawUnits = [
+      ...teamSlotsOwned.map((s, i) => makeUnit('player', s, i, {
+        enhanceLevel: state.enhance[collKey(s.key, s.grade)] ?? 0,
+        evolved: !!state.evolved[collKey(s.key, s.grade)],
+        leaderElement,
+        isLeader: !!state.leader && state.leader.key === s.key && state.leader.grade === s.grade,
+        equip: equipOf(s.key),
+      }, defsMap)),
+      ...floor.team.map((s, i) => makeUnit('enemy', s, i, { enhanceLevel: floor.enhance, evolved: !!floor.evolved, hpMult: floor.enemyHpMult, atkMult: floor.enemyAtkMult })),
+    ]
+    const firstUids = new Set([activeUnit(rawUnits, 'player')?.uid, activeUnit(rawUnits, 'enemy')?.uid].filter(Boolean))
+    const units = rawUnits.map((u) => firstUids.has(u.uid) ? u : { ...u, acted: true })
+    resultApplied.current = false
+    actionLogRef.current = []
+    const foe0 = units.find((u) => u.side === 'enemy')
+    setBattle({ stageId: 0, units, round: 1, seed: Math.floor(Math.random() * 0xffffffff), rollCount: 0, log: [`Rừng huyền bí! ${floor.name}.`, 'Thắng nhận Ngọc nguyên liệu + bình cường hóa + xu.'], winner: null, forest: { floorId: floor.id, floorName: floor.name },
+      leaderSkill: { player: myLeaderInfo(), enemy: foe0 ? { element: foe0.element, atk: foe0.atk, name: foe0.name.replace(/ ✦$/, ''), quote: foe0.quote, quotes: foe0.quotes, rarity: foe0.rarity } : null },
+      leaderSkillUsed: { player: false, enemy: false } })
+    setTurnStarted('')
+    setPage('forest')
   }
 
   /** Trận đấu trường với đối thủ giả lập: đội bạn đánh đội thủ của đối thủ. */
@@ -721,7 +758,7 @@ export default function App() {
     resultApplied.current = false
     actionLogRef.current = []
     const foe0 = units.find((u) => u.side === 'enemy')
-    setBattle({ stageId: 0, units, round: 1, log: [`Đấu trường! Bạn thách đấu ${rival.name} (${rival.title}).`, 'Thắng để nhận danh vọng, đủ 100 danh vọng mở Tử Thần Trận.'], winner: null, arena: { rivalIdx, rivalName: rival.name, honour: rival.honour, coins: rival.coins },
+    setBattle({ stageId: 0, units, round: 1, seed: Math.floor(Math.random() * 0xffffffff), rollCount: 0, log: [`Đấu trường! Bạn thách đấu ${rival.name} (${rival.title}).`, 'Thắng để nhận danh vọng, đủ 100 danh vọng mở Tử Thần Trận.'], winner: null, arena: { rivalIdx, rivalName: rival.name, honour: rival.honour, coins: rival.coins },
       leaderSkill: { player: myLeaderInfo(), enemy: foe0 ? { element: foe0.element, atk: foe0.atk, name: foe0.name.replace(/ ✦$/, ''), quote: foe0.quote, quotes: foe0.quotes, rarity: foe0.rarity } : null },
       leaderSkillUsed: { player: false, enemy: false } })
     setTurnStarted('')
@@ -763,7 +800,7 @@ export default function App() {
     const units = units0.map((u) => firstUids.has(u.uid) ? u : { ...u, acted: true })
     resultApplied.current = false
     actionLogRef.current = []
-    setBattle({ stageId: 0, units, round: 1, log: [`Đấu trường online! Bạn thách đấu ${opp.displayName} (${opp.honour} danh vọng).`, 'Đội thủ là đội thật của người chơi đó, đã đồng bộ từ đám mây. Thắng +10 danh vọng (máy chủ cộng).'], winner: null, arena: { rivalIdx: -1, rivalName: opp.displayName, honour: ONLINE_WIN_HONOUR, coins: ONLINE_WIN_COINS, online: { defenderId: opp.id, defenderName: opp.displayName } },
+    setBattle({ stageId: 0, units, round: 1, seed: Math.floor(Math.random() * 0xffffffff), rollCount: 0, log: [`Đấu trường online! Bạn thách đấu ${opp.displayName} (${opp.honour} danh vọng).`, 'Đội thủ là đội thật của người chơi đó, đã đồng bộ từ đám mây. Thắng +10 danh vọng (máy chủ cộng).'], winner: null, arena: { rivalIdx: -1, rivalName: opp.displayName, honour: ONLINE_WIN_HONOUR, coins: ONLINE_WIN_COINS, online: { defenderId: opp.id, defenderName: opp.displayName } },
       leaderSkill: { player: myLeaderInfo(), enemy: leaderSkillInfo(opp.defenseTeam, opp.leader, opp.enhance, opp.evolved, (k) => equipBonusFromPair(opp.equipment?.[k]), enemyDefs) },
       leaderSkillUsed: { player: false, enemy: false } })
     setTurnStarted('')
@@ -817,7 +854,7 @@ export default function App() {
       <AppHeader state={state} onlineUser={onlineUser} onlineName={onlineName} onHome={() => { playClick(); setPage('lobby'); setBattle(null) }} onToggleMute={() => g.toggleMute()} onOpenAccount={() => { setSyncNote(''); setShowAccount(true) }} />
 
       {!battle && !liveSession && toastPhase !== 'hide' ? (
-        <p data-testid="toast" className="pointer-events-none relative z-[54] mx-3 overflow-hidden rounded-full bg-slate-900/70 px-4 text-center text-sm text-white/90 ring-1 ring-amber-300/30 transition-all duration-300"
+        <p data-testid="toast" className="pointer-events-none relative z-[60] mx-3 overflow-hidden rounded-full bg-slate-900/70 px-4 text-center text-sm text-white/90 ring-1 ring-amber-300/30 transition-all duration-300"
           style={toastPhase === 'fade'
             ? { opacity: 0, maxHeight: 0, marginTop: 0, paddingTop: 0, paddingBottom: 0 }
             : { opacity: 1, maxHeight: 80, marginTop: 8, paddingTop: 6, paddingBottom: 6 }}>{state.toast}</p>
@@ -834,7 +871,7 @@ export default function App() {
             onRematch={() => { setLiveSession(null); setLiveQueueing(true) }}
             onDetail={(u) => setDetailStamp({ def: defsMap[u.key] ?? STAMP_MAP[u.key], grade: u.grade })} />
         ) : battle ? (
-          <BattleView battle={battle} currentActor={currentActor} fx={fx} skillFx={skillFx} speed={state.battleSpeed} onToggleSpeed={() => g.setBattleSpeed(state.battleSpeed === 2 ? 1 : 2)} quoteFxOn={quoteFxOn} onToggleQuoteFx={toggleQuoteFx} onAct={playerAct} onSwap={swapActive} onLeaderSkill={() => { if (currentActor?.side === 'player') doLeaderSkill('player') }} onExit={() => setBattle(null)} onRematch={() => battle.arena?.online && lastOnlineOppRef.current ? startOnlineArenaBattle(lastOnlineOppRef.current) : battle.arena ? startArenaBattle(battle.arena.rivalIdx) : startBattle(battle.stageId)} onDetail={(u) => setDetailStamp({ def: defsMap[u.key] ?? STAMP_MAP[u.key], grade: u.grade })} />
+          <BattleView battle={battle} currentActor={currentActor} fx={fx} skillFx={skillFx} speed={state.battleSpeed} onToggleSpeed={() => g.setBattleSpeed(state.battleSpeed === 2 ? 1 : 2)} quoteFxOn={quoteFxOn} onToggleQuoteFx={toggleQuoteFx} onAct={playerAct} onSwap={swapActive} onLeaderSkill={() => { if (currentActor?.side === 'player') doLeaderSkill('player') }} onExit={() => setBattle(null)} onRematch={() => battle.forest ? startForestBattle(battle.forest.floorId) : battle.arena?.online && lastOnlineOppRef.current ? startOnlineArenaBattle(lastOnlineOppRef.current) : battle.arena ? startArenaBattle(battle.arena.rivalIdx) : startBattle(battle.stageId)} onDetail={(u) => setDetailStamp({ def: defsMap[u.key] ?? STAMP_MAP[u.key], grade: u.grade })} />
         ) : page === 'lobby' ? (
           <LobbyPage state={state} onGo={(p) => setPage(p)} onReset={() => g.resetGame()}
             loggedIn={!!onlineUser} loginClaimable={loginClaimable} onOpenLogin={() => setLoginOpen(true)} />
@@ -857,6 +894,10 @@ export default function App() {
           <MakerSection state={state} g={g} onDetail={(def, grade) => setDetailStamp({ def, grade })} />
         ) : page === 'shop' ? (
           <ShopPage state={state} g={g} />
+        ) : page === 'forest' ? (
+          <ForestPage state={state} defsMap={defsMap} teamReady={teamSlotsOwned.length > 0} onStart={startForestBattle} />
+        ) : page === 'temdex' ? (
+          <TemdexPage state={state} allStamps={allStamps} onDetail={(def, grade) => setDetailStamp({ def, grade })} />
         ) : (
           <MapPage state={state} teamSlotsOwned={teamSlotsOwned} mapChapter={mapChapter} onChapterChange={setMapChapter} eventClearedToday={eventClearedToday} onSelect={(id) => startBattle(id)} onSweep={(id, times) => g.sweepStage(id, times)} />
         )}

@@ -10,6 +10,7 @@ import { resolveBattleFx, sigilSpec } from '../battleFx'
 import { NftSlot } from '../NftSlot'
 import { glossClassName, resolveCardFx } from '../cardFx'
 import { skillBannerMs, skillImpactMs } from './types'
+import type { BattleFx } from './types'
 
 /**
  * Một bên trong trận: tem đang đánh hiện ĐÚNG diện mạo thẻ Bộ tem
@@ -23,7 +24,7 @@ import { skillBannerMs, skillImpactMs } from './types'
  * xoay, đầy năng lượng chuyển vàng).
  */
 export function SoloUnit({ unit, fx, variant, isCurrent, skillActive = false, attacking = false, skillOn = false, speed = 1 }: {
-  unit: BattleUnit; fx: { uid: string; text: string; id: number } | null; variant: 'player' | 'enemy'; isCurrent: boolean; skillActive?: boolean
+  unit: BattleUnit; fx: BattleFx; variant: 'player' | 'enemy'; isCurrent: boolean; skillActive?: boolean
   /** Đang tung đòn thường (lao tới đối thủ) / có chiêu cuối đang chạy (trễ nhát chém cho khớp tia sáng). */
   attacking?: boolean; skillOn?: boolean
   /** Tốc độ trận (v40): 2 = animation nhanh gấp đôi. */
@@ -31,6 +32,9 @@ export function SoloUnit({ unit, fx, variant, isCurrent, skillActive = false, at
 }) {
   const dead = unit.hp <= 0
   const isFx = fx?.uid === unit.uid
+  /** v99: bị đánh trượt thì né sang bên; chí mạng rung mạnh hơn đòn thường. */
+  const isMissFx = isFx && fx?.kind === 'miss'
+  const isCritFx = isFx && fx?.kind === 'crit'
   const pct = Math.max(0, (unit.hp / unit.maxHp) * 100)
   const isPlayer = variant === 'player'
   /** Hiệu ứng trận đấu theo từng tem (registry battleFx): vòng phép dưới chân + hiệu ứng full. */
@@ -41,7 +45,7 @@ export function SoloUnit({ unit, fx, variant, isCurrent, skillActive = false, at
   const cardFx = resolveCardFx(unit.rarity)
   return (
     <motion.div className={`battle-unit battle-unit--${variant} w-full`} data-testid={`battle-${unit.side}-${unit.key}`}
-      animate={isFx ? { x: [0, -7, 7, -4, 0] } : skillActive || attacking ? { x: [0, isPlayer ? 42 : -42, 0] } : { x: 0 }} transition={{ duration: (skillActive ? 0.55 : 0.4) / speed, delay: skillActive ? skillBannerMs() / 1000 / speed : 0 }}>
+      animate={isMissFx ? { x: [0, isPlayer ? -38 : 38, 0], y: [0, -10, 0] } : isCritFx ? { x: [0, -13, 13, -8, 8, 0] } : isFx ? { x: [0, -7, 7, -4, 0] } : skillActive || attacking ? { x: [0, isPlayer ? 42 : -42, 0] } : { x: 0 }} transition={{ duration: (skillActive ? 0.55 : 0.4) / speed, delay: skillActive ? skillBannerMs() / 1000 / speed : 0 }}>
       <div className="battle-unit-stage relative">
         <motion.div className="battle-unit-aura unit-aura absolute left-1/2 top-1/2 -z-0 h-32 w-32 -translate-x-1/2 -translate-y-1/2 rounded-full sm:h-36 sm:w-36"
           animate={{ opacity: skillActive ? [0.6, 1, 0.6] : 0.85, scale: skillActive ? [1, 1.25, 1] : 1 }} transition={{ duration: 0.7 / speed }}

@@ -16,7 +16,7 @@
  * - Trang bị (v41): snapshot mang món đang gắn theo key tem, dựng unit
  *   cộng bonus y hệt client.
  */
-import { aiChoose, aiShouldUseLeaderSkill, applyAction, applyLeaderSkill, applySwapUnits, battleWinner, leaderSkillInfo, makeUnit, startTurn } from './engine.ts'
+import { aiChoose, aiShouldUseLeaderSkill, applyAction, applyLeaderSkill, applySwapUnits, battleWinner, leaderSkillInfo, makeUnit, rollForAction, startTurn } from './engine.ts'
 import type { LeaderSkillInfo } from './engine.ts'
 import { activeUnit, collKey } from './types.ts'
 import { equipBonusFromPair, stampMapWithRarity } from './stamps.ts'
@@ -96,10 +96,16 @@ export function replayBattle(
   opts: {
     aiSide: 'enemy' | null
     leaderSkill?: Record<'player' | 'enemy', LeaderSkillInfo | null>
+    /** Hạt giống trận (v99): mỗi nước đánh (cả AI lẫn người) rút
+     *  rollForAction(seed, thứ tự) — cùng dãy với client. Thiếu = luật cũ
+     *  không chí mạng/trượt (log trước v99). */
+    seed?: number
   },
 ): { winner: 'player' | 'enemy' | null; error?: string } {
   let units = [...playerUnits, ...enemyUnits]
   const queue = [...actions]
+  let rollCount = 0
+  const nextRoll = () => (opts.seed === undefined ? undefined : rollForAction(opts.seed, rollCount++))
   const leaderUsed: Record<'player' | 'enemy', boolean> = { player: false, enemy: false }
   // Tem đã chạy startTurn trong lượt hiện tại: nước thủ lĩnh không tốn lượt
   // nên sau khi dùng, cùng tem đó đánh tiếp — không được đốt/choáng 2 lần.
@@ -145,7 +151,7 @@ export function replayBattle(
         continue // không tốn lượt: vòng lặp sau vẫn lượt tem này (startedUid giữ nguyên)
       }
       const choice = aiChoose(units, actor.uid)
-      units = applyAction(units, actor.uid, choice.targetUid, choice.useSkill, choice.skillIndex).units
+      units = applyAction(units, actor.uid, choice.targetUid, choice.useSkill, choice.skillIndex, nextRoll()).units
       startedUid = null
       continue
     }
@@ -189,7 +195,7 @@ export function replayBattle(
         return { winner: null, error: 'Mục tiêu không hợp lệ.' }
       }
     }
-    units = applyAction(units, actor.uid, next.targetUid, next.useSkill, next.skillIndex ?? 1).units
+    units = applyAction(units, actor.uid, next.targetUid, next.useSkill, next.skillIndex ?? 1, nextRoll()).units
     startedUid = null
   }
   return { winner: null, error: 'Trận đấu quá dài (vượt 500 lượt).' }
