@@ -6,6 +6,18 @@ mỗi đội ra sân cùng lúc, không thay chế độ tuần tự hiện tạ
 `src/game/types.ts`, bảng gán 19 tem + mặc định tem tự tạo ở
 `src/data/stamps.ts`); tài liệu này chốt luật để khi làm 5v5 chỉ việc áp.
 
+**Đã triển khai v105 (17/12/2026):** engine tick riêng
+`src/game/battle5v5.ts`, trang `src/components/battle5v5/Battle5v5Page.tsx`
+(vào từ rail sảnh "Đấu 5v5"). Đội hình 3 hàng kiểu LoL Truyền Kỳ: Tanker
+hàng đầu, Hồi sức/Người hàng giữa, Quỷ/Thần hàng sau; người chơi bấm đổi
+hàng trước trận, địch xếp tự động theo lớp. Địch lấy đội của màn đã mở
+khóa (chọn độ khó), thắng nhận 30% xu màn, thua 10 xu. Máu nhân 6 và
+hồi/khiên nhân 3 trong 5v5 để trận kéo dài ~10–25s (mô phỏng đội khởi
+đầu: màn 1–5 thắng, màn 6–7 ~30–48%, boss 8 là tường). Đánh thường nhắm
+địch hàng trước nhất; chiêu theo metadata mục tiêu; rặn chiêu/ngắt chiêu/
+miễn khống chế/2 trường hợp chiêu nhiều đợt áp đúng luật dưới đây.
+Online 5v5 chưa làm (đánh máy theo màn trước).
+
 ## Vòng lặp trận
 
 - Trận chạy theo thời gian thực (tick 0,1s), không theo vòng luân phiên.

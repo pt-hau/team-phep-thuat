@@ -43,6 +43,7 @@ const NewbieGiftModal = lazy(() => import('./components/modals/NewbieGiftModal')
 const ShopPage = lazy(() => import('./components/shop/ShopPage').then((m) => ({ default: m.ShopPage })))
 const ForestPage = lazy(() => import('./components/forest/ForestPage').then((m) => ({ default: m.ForestPage })))
 const TemdexPage = lazy(() => import('./components/temdex/TemdexPage').then((m) => ({ default: m.TemdexPage })))
+const Battle5v5Page = lazy(() => import('./components/battle5v5/Battle5v5Page').then((m) => ({ default: m.Battle5v5Page })))
 const LoginRewardsModal = lazy(() => import('./components/modals/LoginRewardsModal').then((m) => ({ default: m.LoginRewardsModal })))
 
 export default function App() {
@@ -898,6 +899,8 @@ export default function App() {
           <ForestPage state={state} defsMap={defsMap} teamReady={teamSlotsOwned.length > 0} onStart={startForestBattle} />
         ) : page === 'temdex' ? (
           <TemdexPage state={state} allStamps={allStamps} onDetail={(def, grade) => setDetailStamp({ def, grade })} />
+        ) : page === 'battle5v5' ? (
+          <Battle5v5Page state={state} defsMap={defsMap} teamSlots={teamSlotsOwned} equipOf={equipOf} quoteFxOn={quoteFxOn} onReward={(win, coins) => g.applyBattle5v5Result(win, coins)} onExit={() => setPage('lobby')} />
         ) : (
           <MapPage state={state} teamSlotsOwned={teamSlotsOwned} mapChapter={mapChapter} onChapterChange={setMapChapter} eventClearedToday={eventClearedToday} onSelect={(id) => startBattle(id)} onSweep={(id, times) => g.sweepStage(id, times)} />
         )}

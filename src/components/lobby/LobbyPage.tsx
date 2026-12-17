@@ -1,7 +1,7 @@
 import { PAGE_BG, type Page } from '../shared'
 import { SceneFx } from '../SceneFx'
 import { playClick } from '../../game/sound'
-import { BookOpen, CalendarCheck, Hammer, Layers, Map as MapIcon, ShoppingBag, TreePine, Users, Wand2, type LucideIcon } from 'lucide-react'
+import { BookOpen, CalendarCheck, Hammer, Layers, Map as MapIcon, ShoppingBag, Swords, TreePine, Users, Wand2, type LucideIcon } from 'lucide-react'
 import type { GameState } from '../../game/types'
 
 /**
@@ -34,6 +34,7 @@ export function LobbyPage({ state, onGo, onReset, loggedIn, loginClaimable, onOp
     { id: 'shop', icon: ShoppingBag, label: 'Cửa hàng' },
     { id: 'forest', icon: TreePine, label: 'Rừng huyền bí' },
     { id: 'temdex', icon: BookOpen, label: 'Temdex' },
+    { id: 'battle5v5', icon: Swords, label: 'Đấu 5v5' },
     { id: 'friends', icon: Users, label: 'Bạn bè' },
   ]
   return (

@@ -1026,12 +1026,23 @@ export function useGame() {
     update((p) => (p.battleSpeed === speed ? null : { ...p, battleSpeed: speed }))
   }, [update])
 
+  /** Kết quả đấu 5v5 (v105): cộng xu thưởng + đếm thắng/thua, toast rõ. */
+  const applyBattle5v5Result = useCallback((win: boolean, coins: number) => {
+    update((p) => ({
+      ...p,
+      coins: p.coins + coins,
+      wins: p.wins + (win ? 1 : 0),
+      losses: p.losses + (win ? 0 : 1),
+      ...toastOf(p, win ? `Thắng 5v5! +${coins} xu.` : `Thua 5v5, nhận ${coins} xu an ủi.`),
+    }))
+  }, [update])
+
   const resetGame = useCallback(() => {
     const fresh = createGame()
     setState(fresh)
     saveGame(fresh)
   }, [])
 
-  return { state, replaceState, notify, merge, setTeamSlot, switchTeam, renameTeam, equipItem, unequipItem, enhanceEquip, sellEquip, openPack, applyBattleResult, applyForestResult, consumeForestRun, resetGame, setLeader, enhance, evolve, feedEnhance, evolveRarity, dismantle, sacrificeEnhance, buildBuilding, upgradeBuilding, collectBuilding, setDefenseSlot, applyArenaResult, applyOnlineArenaResult, claimDailyChest, claimWeeklyMission, claimAchievement, dismantleAll, createCustomStamp, buyCustomCopy, deleteCustomStamp, toggleMute, claimNewbieGift, redeemGiftcode, buyShopItem, claimLoginReward, sweepStage, setBattleSpeed }
+  return { state, replaceState, notify, merge, setTeamSlot, switchTeam, renameTeam, equipItem, unequipItem, enhanceEquip, sellEquip, openPack, applyBattleResult, applyForestResult, consumeForestRun, resetGame, setLeader, enhance, evolve, feedEnhance, evolveRarity, dismantle, sacrificeEnhance, buildBuilding, upgradeBuilding, collectBuilding, setDefenseSlot, applyArenaResult, applyOnlineArenaResult, claimDailyChest, claimWeeklyMission, claimAchievement, dismantleAll, createCustomStamp, buyCustomCopy, deleteCustomStamp, toggleMute, claimNewbieGift, redeemGiftcode, buyShopItem, claimLoginReward, sweepStage, setBattleSpeed, applyBattle5v5Result }
 }
 export type GameApi = ReturnType<typeof useGame>
