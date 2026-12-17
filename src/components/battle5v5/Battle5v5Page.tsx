@@ -14,6 +14,14 @@ import { skillIconSrc } from '../../data/skillAssets'
 import { StampArtImg } from '../StampArt'
 import { PixelfxCanvas, type SkillFxKind } from '../battle/PixelfxCanvas'
 import { playClick } from '../../game/sound'
+import bgArenaImg from '../../assets/scenes/bg-arena.webp'
+
+/** v107: nền chiến trường phép tràn viền hiện rõ toàn sân, chỉ phủ mờ nhẹ để thẻ/số vẫn đọc rõ. */
+const FIELD_BG = {
+  backgroundImage: `linear-gradient(180deg, rgba(18,8,38,.16) 0%, rgba(18,8,38,.05) 42%, rgba(10,4,28,.42) 100%), url(${bgArenaImg})`,
+  backgroundSize: 'cover',
+  backgroundPosition: 'center 62%',
+} as const
 
 /**
  * v105 — Chế độ 5v5 thật (kiểu LoL Truyền Kỳ): 2 đội đứng 2 bên đối đầu,
@@ -193,13 +201,13 @@ export function Battle5v5Page({ state, defsMap, teamSlots, equipOf, quoteFxOn, o
 
   if (!battle) {
     return (
-      <section data-testid="page-battle5v5" className="nft-panel p-3">
+      <section data-testid="page-battle5v5" className="relative overflow-hidden rounded-2xl p-3 ring-1 ring-amber-300/30" style={FIELD_BG}>
         <div className="mb-1 flex flex-wrap items-center gap-2">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-500/20 text-rose-200 ring-1 ring-rose-300/35"><Swords size={19} /></span>
           <h2 className="wizard-title text-lg font-black text-amber-200">Đấu 5v5</h2>
           <span className="rounded-full bg-rose-500/20 px-2.5 py-1 text-xs font-black text-rose-200 ring-1 ring-rose-300/40">Cả đội ra sân · thời gian thực</span>
         </div>
-        <p className="mb-3 text-xs leading-relaxed text-white/70">
+        <p className="mb-3 rounded-xl bg-black/45 px-3 py-2 text-xs leading-relaxed text-white/85">
           Hai đội đứng hai bên đối đầu: Tanker chắn hàng đầu, Hồi sức/sát thương tầm trung ở giữa, dame chính/pháp sư phía sau.
           Tem tự đánh theo tốc độ đánh, đủ năng lượng thì bấm icon chiêu — chiêu rặn lâu bị khống chế là mất chiêu, trận pháp gọi ra thì tự hoạt động.
         </p>
@@ -221,7 +229,7 @@ export function Battle5v5Page({ state, defsMap, teamSlots, equipOf, quoteFxOn, o
             const def = defsMap[slot.key]
             if (!def) return null
             return (
-              <article key={`${slot.key}-${i}`} data-testid={`b5-setup-${i}`} className="flex items-center gap-2 rounded-2xl bg-white/5 p-2 ring-1 ring-white/15">
+              <article key={`${slot.key}-${i}`} data-testid={`b5-setup-${i}`} className="flex items-center gap-2 rounded-2xl bg-black/50 p-2 ring-1 ring-white/20 backdrop-blur-[2px]">
                 <span className={`relative h-14 w-11 shrink-0 overflow-hidden rounded-lg bg-gradient-to-b ${def.gradient} ring-2 ${RARITY_RING[def.rarity]}`}>
                   {def.art ? <StampArtImg src={def.art} fallback={def.artFallback} alt={def.name} className="h-full w-full object-cover object-top" /> : <span className="flex h-full items-center justify-center text-xl">{def.emoji}</span>}
                 </span>
@@ -255,7 +263,7 @@ export function Battle5v5Page({ state, defsMap, teamSlots, equipOf, quoteFxOn, o
   const winner = battle.winner
   return (
     <section data-testid="battle5v5-field" className="relative overflow-hidden rounded-2xl ring-1 ring-amber-300/30"
-      style={{ background: 'linear-gradient(180deg,#1b1040 0%,#2a1660 45%,#120826 100%)' }}>
+      style={FIELD_BG}>
       <style>{`@keyframes b5float{0%{opacity:0;transform:translate(-50%,0)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-34px)}}@keyframes b5bob{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,calc(-50% - 4px))}}`}</style>
       <div className="relative h-[64vh] min-h-[420px] w-full sm:min-h-[480px]">
         <div className="absolute left-1/2 top-2 z-30 -translate-x-1/2 rounded-full bg-black/45 px-3 py-1 text-xs font-black text-amber-100 ring-1 ring-amber-300/40">
@@ -291,7 +299,10 @@ export function Battle5v5Page({ state, defsMap, teamSlots, equipOf, quoteFxOn, o
                 transition: 'left .16s ease-out, top .16s ease-out',
                 animation: dead ? undefined : 'b5bob 2.2s ease-in-out infinite', transform: 'translate(-50%,-50%)',
               }}>
-              <div className="mb-0.5 h-1.5 overflow-hidden rounded-full bg-black/60 ring-1 ring-white/25">
+              {/* Bóng/vòng chân nhẹ: tem đứng trên nền cảnh như chiến trường thật. */}
+              <span aria-hidden className="pointer-events-none absolute -bottom-1 left-1/2 h-[16%] w-[118%] -translate-x-1/2 rounded-[50%] bg-black/45 blur-[3px]" />
+              <span aria-hidden className={`pointer-events-none absolute -bottom-1 left-1/2 h-[16%] w-[118%] -translate-x-1/2 rounded-[50%] ring-1 ${u.unit.side === 'player' ? 'ring-sky-300/50' : 'ring-rose-300/50'}`} />
+              <div className="relative mb-0.5 h-1.5 overflow-hidden rounded-full bg-black/60 ring-1 ring-white/25">
                 <div className="h-full bg-rose-500 transition-all duration-150" style={{ width: `${(u.unit.hp / u.unit.maxHp) * 100}%` }} />
               </div>
               <div className="mb-0.5 h-1 overflow-hidden rounded-full bg-black/60">
@@ -313,8 +324,8 @@ export function Battle5v5Page({ state, defsMap, teamSlots, equipOf, quoteFxOn, o
                   <div className="h-full bg-amber-300" style={{ width: `${castPct}%` }} />
                 </div>
               ) : null}
-              <p className="mt-0.5 truncate text-center text-[9px] font-black leading-tight text-white drop-shadow sm:text-[10px]">{u.unit.name.replace(/ ✦$/, '')}</p>
-              <p className="text-center text-[8px] font-bold leading-tight text-white/70">{u.unit.hp}/{u.unit.maxHp}</p>
+              <p className="relative mt-0.5 truncate rounded bg-black/50 px-0.5 text-center text-[9px] font-black leading-tight text-white sm:text-[10px]">{u.unit.name.replace(/ ✦$/, '')}</p>
+              <p className="relative text-center text-[8px] font-bold leading-tight text-white [text-shadow:0_1px_3px_rgba(0,0,0,.9)]">{u.unit.hp}/{u.unit.maxHp}</p>
             </div>
           )
         })}
