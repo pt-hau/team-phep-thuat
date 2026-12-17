@@ -21,8 +21,8 @@ export const PAGE_BG: Record<Page, string | null> = {
   shop: bgCampImg,
   // v102: rung huyen bi dung chung canh quan trai, Temdex canh bo tem.
   forest: bgCampImg, temdex: bgCollectionImg,
-  // v105: đấu 5v5 dùng chung cảnh đấu trường.
-  battle5v5: bgArenaImg,
+  // v108: đấu 5v5 dùng cảnh sân đá vòng phép (bg-team) khớp nền sân trận.
+  battle5v5: bgTeamImg,
 }
 /** Anh bong tuyet cho hieu ung roi phu toan game (FallingParticles boc o App va LoginGate). */
 export const SNOW_IMAGES = [snowflake1, snowflake2, snowflake3]

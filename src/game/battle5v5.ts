@@ -103,6 +103,10 @@ export function defaultRows(units: BattleUnit[]): Row5[] {
  *  2–4s (mô phỏng v105); hồi máu/khiên nhân theo một phần. */
 export const BATTLE5_HP_MULT = 6
 export const BATTLE5_HEAL_MULT = 3
+/** v108: nhịp đánh thường trong 5v5 chậm lại 45% so với v105 (user
+ *  phản hồi đánh nhanh quá) — khoảng cách 2 đòn = 1/(atkSpeed × hệ số
+ *  này). Chỉ áp trong 5v5, chỉ số tốc độ đánh gốc của tem không đổi. */
+export const BATTLE5_ATTACK_RATE_MULT = 0.55
 
 export function createBattle5(
   playerUnits: BattleUnit[],
@@ -117,7 +121,7 @@ export function createBattle5(
       row: rows[i] ?? roleRow(unit.role),
       lane: i,
       // Tốc cao ra đòn đầu sớm hơn; lệch nhẹ theo vị trí để đòn không dồn 1 lúc.
-      nextAttackAt: Math.max(0.35, 1.25 - unit.spd * 0.045) + i * 0.08,
+      nextAttackAt: (Math.max(0.35, 1.25 - unit.spd * 0.045) + i * 0.08) * 1.4,
       stunUntil: 0,
       burnUntil: 0,
       nextBurnAt: 0,
@@ -424,7 +428,7 @@ export function stepBattle5(s: Battle5State, dt: number, commands: Command5[] = 
       if (!alive(u) || u.casting || u.channel || s.time < u.stunUntil) continue
       if (s.time < u.nextAttackAt) continue
       normalAttack(s, fx, u)
-      u.nextAttackAt = s.time + 1 / Math.max(0.2, u.unit.atkSpeed)
+      u.nextAttackAt = s.time + 1 / (Math.max(0.2, u.unit.atkSpeed) * BATTLE5_ATTACK_RATE_MULT)
     }
     if (!s.units.some((u) => u.unit.side === 'enemy' && alive(u))) s.winner = 'player'
     else if (!s.units.some((u) => u.unit.side === 'player' && alive(u))) s.winner = 'enemy'

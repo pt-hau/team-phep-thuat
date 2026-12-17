@@ -14,13 +14,19 @@ import { skillIconSrc } from '../../data/skillAssets'
 import { StampArtImg } from '../StampArt'
 import { PixelfxCanvas, type SkillFxKind } from '../battle/PixelfxCanvas'
 import { playClick } from '../../game/sound'
-import bgArenaImg from '../../assets/scenes/bg-arena.webp'
+import bgTeamImg from '../../assets/scenes/bg-team.webp'
 
-/** v107: nền chiến trường phép tràn viền hiện rõ toàn sân, chỉ phủ mờ nhẹ để thẻ/số vẫn đọc rõ. */
+/**
+ * v108: nền sân đấu bg-team — mặt đất đá phẳng + vòng phép tím giữa sân,
+ * cột lửa hai bên, trời sao phía sau. So với bg-arena cũ (nhật thực, đảo
+ * đá nhiều tầng) cảnh này phẳng và rõ mặt sân hơn hẳn nên tem đứng nổi,
+ * không bị chi tiết nền nuốt. Chỉ phủ sáng rất nhẹ ở giữa + tối nhẹ hai
+ * mép để thẻ/số sát thương đọc rõ, không panel tối.
+ */
 const FIELD_BG = {
-  backgroundImage: `linear-gradient(180deg, rgba(18,8,38,.16) 0%, rgba(18,8,38,.05) 42%, rgba(10,4,28,.42) 100%), url(${bgArenaImg})`,
+  backgroundImage: `radial-gradient(ellipse 72% 58% at 50% 58%, rgba(167,139,250,.14) 0%, transparent 70%), linear-gradient(180deg, rgba(10,6,32,.10) 0%, transparent 34%, transparent 72%, rgba(8,4,26,.30) 100%), url(${bgTeamImg})`,
   backgroundSize: 'cover',
-  backgroundPosition: 'center 62%',
+  backgroundPosition: 'center 58%',
 } as const
 
 /**
@@ -40,6 +46,9 @@ const BATTLE_TIME_LIMIT = 150
 
 interface Float5 { id: number; uid: string; text: string; cls: string; born: number }
 interface Lunge5 { dx: number; dy: number; born: number }
+/** Đạn hiệu ứng đòn thường bay từ tem đánh tới mục tiêu (v108: tem đứng
+ *  yên một chỗ, chỉ hiệu ứng đi về phía mục tiêu). */
+interface Shot5 { id: number; x1: number; y1: number; x2: number; y2: number; element: Fx5['element']; crit: boolean; born: number }
 interface PixFx5 { id: number; tx: number; side: 'player' | 'enemy'; kind: SkillFxKind; stampKey: string; skillIndex: 1 | 2; normal: boolean; scale: number; born: number }
 interface Banner5 { quote: string; skillName: string; element: Fx5['element']; born: number }
 
@@ -95,6 +104,7 @@ export function Battle5v5Page({ state, defsMap, teamSlots, equipOf, quoteFxOn, o
   const [speed, setSpeed] = useState<1 | 2>(state.battleSpeed)
   const [floats, setFloats] = useState<Float5[]>([])
   const [lunges, setLunges] = useState<Record<string, Lunge5>>({})
+  const [shots, setShots] = useState<Shot5[]>([])
   const [pixFx, setPixFx] = useState<PixFx5[]>([])
   const [banner, setBanner] = useState<Banner5 | null>(null)
   const commandsRef = useRef<Command5[]>([])
@@ -123,7 +133,7 @@ export function Battle5v5Page({ state, defsMap, teamSlots, equipOf, quoteFxOn, o
     }))
     rewardedRef.current = false
     commandsRef.current = []
-    setFloats([]); setPixFx([]); setBanner(null); setLunges({})
+    setFloats([]); setPixFx([]); setBanner(null); setLunges({}); setShots([])
     setBattle(createBattle5(playerUnits, enemyUnits, rows, defaultRows(enemyUnits), Math.floor(Math.random() * 0xffffffff)))
   }
 
@@ -139,17 +149,28 @@ export function Battle5v5Page({ state, defsMap, teamSlots, equipOf, quoteFxOn, o
       const newFloats: Float5[] = []
       const newPix: PixFx5[] = []
       const newLunges: Record<string, Lunge5> = {}
+      const newShots: Shot5[] = []
       for (const e of events) {
         const actor = battle.units.find((u) => u.unit.uid === e.actorUid)
-        // Lao tới mục tiêu khi đánh thường/tung chiêu rồi về chỗ so le.
-        if (actor && e.targetUid && e.targetUid !== e.actorUid && (e.kind === 'attack' || e.kind === 'miss' || e.kind === 'skill')) {
+        // v108: đánh thường tem ĐỨNG YÊN một chỗ so le — chỉ đạn hiệu ứng
+        // bay về phía mục tiêu. Tung chiêu chỉ nhích rất nhẹ về phía địch.
+        if (actor && e.targetUid && e.targetUid !== e.actorUid && (e.kind === 'attack' || e.kind === 'miss')) {
           const a = pos.get(e.actorUid)
           const t = pos.get(e.targetUid)
           if (a && t) {
-            const k = e.kind === 'skill' ? 0.12 : 0.22
+            newShots.push({
+              id: e.id, x1: a.x, y1: a.y, x2: t.x, y2: t.y,
+              element: e.element, crit: !!e.crit, born: now,
+            })
+          }
+        }
+        if (actor && e.targetUid && e.targetUid !== e.actorUid && e.kind === 'skill') {
+          const a = pos.get(e.actorUid)
+          const t = pos.get(e.targetUid)
+          if (a && t) {
             newLunges[e.actorUid] = {
-              dx: Math.max(-7, Math.min(7, (t.x - a.x) * k)),
-              dy: Math.max(-6, Math.min(6, (t.y - a.y) * k)),
+              dx: Math.max(-2.2, Math.min(2.2, (t.x - a.x) * 0.05)),
+              dy: Math.max(-1.6, Math.min(1.6, (t.y - a.y) * 0.05)),
               born: now,
             }
           }
@@ -184,6 +205,7 @@ export function Battle5v5Page({ state, defsMap, teamSlots, equipOf, quoteFxOn, o
           return { ...fresh, ...newLunges }
         })
       }
+      if (newShots.length) setShots((f) => [...f.filter((x) => now - x.born < 380), ...newShots].slice(-14))
       if (newPix.length) setPixFx((f) => [...f.filter((x) => now - x.born < 950), ...newPix].slice(-4))
       setBanner((b) => (b && now - b.born > 1400 ? null : b))
       setTick((t) => t + 1)
@@ -264,12 +286,13 @@ export function Battle5v5Page({ state, defsMap, teamSlots, equipOf, quoteFxOn, o
   return (
     <section data-testid="battle5v5-field" className="relative overflow-hidden rounded-2xl ring-1 ring-amber-300/30"
       style={FIELD_BG}>
-      <style>{`@keyframes b5float{0%{opacity:0;transform:translate(-50%,0)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-34px)}}@keyframes b5bob{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,calc(-50% - 4px))}}`}</style>
+      <style>{`@keyframes b5float{0%{opacity:0;transform:translate(-50%,0)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-34px)}}@keyframes b5bob{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,calc(-50% - 2px))}}@keyframes b5shot{0%{left:var(--x1);top:var(--y1);opacity:0;transform:translate(-50%,-50%) scale(.6)}16%{opacity:1}84%{opacity:1}100%{left:var(--x2);top:var(--y2);opacity:0;transform:translate(-50%,-50%) scale(1.2)}}`}</style>
       <div className="relative h-[64vh] min-h-[420px] w-full sm:min-h-[480px]">
         <div className="absolute left-1/2 top-2 z-30 -translate-x-1/2 rounded-full bg-black/45 px-3 py-1 text-xs font-black text-amber-100 ring-1 ring-amber-300/40">
           {Math.floor(battle.time)}s · {playerUnits.filter((u) => u.unit.hp > 0).length}v{battle.units.filter((u) => u.unit.side === 'enemy' && u.unit.hp > 0).length}
         </div>
-        <div className="absolute inset-y-8 left-1/2 w-px bg-amber-200/25" aria-hidden />
+        {/* Quầng sáng giữa sân trên vòng phép của nền, thay vạch chia cũ. */}
+        <div aria-hidden className="pointer-events-none absolute left-1/2 top-[58%] h-[46%] w-[56%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] bg-violet-400/10 blur-2xl" />
         {battle.zones.map((z) => {
           const caster = battle.units.find((u) => u.unit.uid === z.casterUid)
           const p = caster ? pos.get(caster.unit.uid) : undefined
@@ -329,6 +352,19 @@ export function Battle5v5Page({ state, defsMap, teamSlots, equipOf, quoteFxOn, o
             </div>
           )
         })}
+        {shots.map((sh) => (
+          <span key={sh.id} data-testid="b5-shot" aria-hidden
+            className={`pointer-events-none absolute z-[35] rounded-full ${sh.crit ? 'h-3.5 w-3.5' : 'h-2.5 w-2.5'} ${
+              sh.element === 'fire' ? 'bg-orange-300 shadow-[0_0_12px_4px_rgba(249,115,22,.75)]'
+                : sh.element === 'water' ? 'bg-cyan-300 shadow-[0_0_12px_4px_rgba(34,211,238,.75)]'
+                  : 'bg-yellow-200 shadow-[0_0_12px_4px_rgba(250,204,21,.8)]'}`}
+            style={{
+              ['--x1' as string]: `${sh.x1}%`, ['--y1' as string]: `${sh.y1}%`,
+              ['--x2' as string]: `${sh.x2}%`, ['--y2' as string]: `${sh.y2}%`,
+              left: `${sh.x1}%`, top: `${sh.y1}%`,
+              animation: `b5shot ${speed === 2 ? 190 : 340}ms ease-in forwards`,
+            }} />
+        ))}
         {pixFx.map((f) => (
           <PixelfxCanvas key={f.id} kind={f.kind} leader={false} scale={f.scale} speed={speed} tx={f.tx}
             targetSide={f.side} compact={typeof window !== 'undefined' && window.innerWidth <= 640}
