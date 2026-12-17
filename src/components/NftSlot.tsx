@@ -38,7 +38,8 @@ function useInView() {
   return { ref, inView }
 }
 
-export function NftSlot({ rarity, fx, children }: { rarity: Rarity; fx?: Partial<CardFx>; children: ReactNode }) {
+export function NftSlot({ rarity, fx, children, frameless = false }: { rarity: Rarity; fx?: Partial<CardFx>; children: ReactNode; /** v134: tem GIF trong trận — không vẽ viền khung. */ frameless?: boolean }) {
+  if (frameless) return <div data-animated-frameless>{children}</div>
   const resolved = resolveCardFx(rarity, fx)
   const { ref, inView } = useInView()
   return (

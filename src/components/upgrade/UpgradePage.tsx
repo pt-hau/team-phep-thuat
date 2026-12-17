@@ -1,14 +1,21 @@
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { StampCard } from '../StampCard'
 import { NftSlot } from '../NftSlot'
 import { fmt } from '../shared'
-import { ELEMENT_LABEL, ENHANCE_BOTTLE_POINTS, ENHANCE_MAX, EVOLVE_MAT_CHAOS, EVOLVE_MAT_SAME, EVOLVE_MIN_ENHANCE, FEED_COINS_PER_STAMP, MATERIAL_LABEL, MATERIAL_STAMPS, MATERIAL_STAMP_MAP, NEXT_RARITY, RANK_LABEL, RARITY_EVOLVE_COST, SACRIFICE_COINS, effectiveDef, enhanceCost, enhanceMult, enhanceXpNeeded, evolveCost, feedMaterialPoints, feedPoints, gradeMult, gradeStars, matKey, materialFor, EQUIP_ENHANCE_MAX, EQUIP_INVENTORY_MAX, EQUIP_RARITY_COLOR, EQUIP_RARITY_LABEL, EQUIP_SLOT_ICON, EQUIP_SLOT_LABEL, equipBonusFor, equipEnhanceCost, equipItemBonus, equipName, equipSellCoins } from '../../data/stamps'
+import { ELEMENT_LABEL, ENHANCE_BOTTLE_POINTS, ENHANCE_MAX, EVOLVE_MAT_CHAOS, EVOLVE_MAT_SAME, EVOLVE_MIN_ENHANCE, FEED_COINS_PER_STAMP, MATERIAL_LABEL, MATERIAL_STAMPS, MATERIAL_STAMP_MAP, NEXT_RARITY, RANK_LABEL, RARITY_EVOLVE_COST, SACRIFICE_COINS, effectiveDef, enhanceCost, hasAnimatedArt, enhanceMult, enhanceXpNeeded, evolveCost, feedMaterialPoints, feedPoints, gradeMult, gradeStars, matKey, materialFor, EQUIP_ENHANCE_MAX, EQUIP_INVENTORY_MAX, EQUIP_RARITY_COLOR, EQUIP_RARITY_LABEL, EQUIP_SLOT_ICON, EQUIP_SLOT_LABEL, equipBonusFor, equipEnhanceCost, equipItemBonus, equipName, equipSellCoins } from '../../data/stamps'
 import type { EquipItem, GameState, Grade, StampDef } from '../../game/types'
 import { collKey } from '../../game/types'
 import type { GameApi } from '../../game/useGame'
 import { ArrowRight, ArrowUp, CheckCircle2, Coins, FlaskConical, Gem, Hammer, Layers, Minus, Plus, Sparkles, Star, Swords, Wand2, X } from 'lucide-react'
 import { reservedStampCounts } from '../../game/engine'
 import { ElementIcon, MaterialIcon } from '../ElementIcon'
+
+/** Thẻ trong ngữ cảnh nâng cấp (v134): tem có GIF hiện nhân vật idle
+ *  chuyển động không viền (bỏ NftSlot), tem thường giữ thẻ tĩnh có viền. */
+function UpgradeStampCard(props: ComponentProps<typeof StampCard>) {
+  if (hasAnimatedArt(props.def.key)) return <StampCard {...props} framelessAnimated />
+  return <NftSlot rarity={props.def.rarity}><StampCard {...props} /></NftSlot>
+}
 
 export function UpgradePage({ state, g, defsMap, ownedGroups, upgradeSub, onSubChange, onDetail }: {
   state: GameState; g: GameApi; defsMap: Record<string, StampDef>
@@ -36,7 +43,7 @@ export function UpgradePage({ state, g, defsMap, ownedGroups, upgradeSub, onSubC
           const can = gr.count >= 3
           return (
             <div key={collKey(gr.key, gr.grade)} className="nft-inner nft-inner-sm">
-              <NftSlot rarity={def.rarity}><StampCard def={def} grade={gr.grade} count={gr.count} compact onClick={() => onDetail(def, gr.grade)} /></NftSlot>
+              <UpgradeStampCard def={def} grade={gr.grade} count={gr.count} compact onClick={() => onDetail(def, gr.grade)} />
               <p className="my-2 text-center text-xs text-white/70">→ Bậc {gr.grade + 1} · {gradeStars((gr.grade + 1) as Grade)}</p>
               <button data-testid={`merge-${gr.key}-${gr.grade}`} disabled={!can} onClick={() => g.merge(gr.key, gr.grade)}
                 className="w-full nft-btn btn-primary disabled:opacity-40">
@@ -50,7 +57,7 @@ export function UpgradePage({ state, g, defsMap, ownedGroups, upgradeSub, onSubC
       <h3 className="mb-2 mt-6 font-black">Tem bậc 3 (tối đa)</h3>
       <div className="nft-grid nft-grid--upgrade">
         {ownedGroups.filter((gr) => gr.grade === 3).map((gr) => (
-          <NftSlot key={collKey(gr.key, gr.grade)} rarity={defsMap[gr.key].rarity}><StampCard def={defsMap[gr.key]} grade={gr.grade} count={gr.count} onClick={() => onDetail(defsMap[gr.key], gr.grade)} /></NftSlot>
+          <UpgradeStampCard key={collKey(gr.key, gr.grade)} def={defsMap[gr.key]} grade={gr.grade} count={gr.count} onClick={() => onDetail(defsMap[gr.key], gr.grade)} />
         ))}
         {ownedGroups.filter((gr) => gr.grade === 3).length === 0 ? <p className="text-sm text-white/60">Chưa có tem bậc 3 nào.</p> : null}
       </div>
@@ -93,7 +100,7 @@ export function UpgradePage({ state, g, defsMap, ownedGroups, upgradeSub, onSubC
           const evCost = evolveCost()
           return (
             <div key={k} className="nft-inner nft-inner-sm">
-              <NftSlot rarity={def.rarity}><StampCard def={def} grade={gr.grade} count={gr.count} compact enhanceLevel={level} evolved={evolved} onClick={() => onDetail(def, gr.grade)} /></NftSlot>
+              <UpgradeStampCard def={def} grade={gr.grade} count={gr.count} compact enhanceLevel={level} evolved={evolved} onClick={() => onDetail(def, gr.grade)} />
               <p className="my-1.5 text-center text-xs text-white/70">Tem cấp {level}/{ENHANCE_MAX}{evolved ? ' · Tiến hóa chiêu ✦' : ''}</p>
               <div className="mb-1.5" data-testid={`xp-bar-${gr.key}-${gr.grade}`}>
                 <div className="h-2.5 overflow-hidden rounded-full bg-white/10 ring-1 ring-white/10">
@@ -322,12 +329,12 @@ function BeforeAfterCards({ before, after, grade, beforeLevel, afterLevel, befor
     <div>
       <div className="flex items-center justify-center gap-2 sm:gap-3">
         <div className="w-24 shrink-0 sm:w-28">
-          <NftSlot rarity={before.rarity}><StampCard def={before} grade={grade} compact enhanceLevel={beforeLevel} evolved={beforeEvolved} /></NftSlot>
+          <UpgradeStampCard def={before} grade={grade} compact enhanceLevel={beforeLevel} evolved={beforeEvolved} />
           <p className="mt-1 text-center text-[11px] font-black text-white/70">{beforeLabel}</p>
         </div>
         <ArrowRight size={22} className="shrink-0 text-amber-300" />
         <div className="w-24 shrink-0 sm:w-28">
-          <NftSlot rarity={after.rarity}><StampCard def={after} grade={grade} compact enhanceLevel={afterLevel} evolved={afterEvolved} /></NftSlot>
+          <UpgradeStampCard def={after} grade={grade} compact enhanceLevel={afterLevel} evolved={afterEvolved} />
           <p className="mt-1 text-center text-[11px] font-black text-emerald-300">{afterLabel}</p>
         </div>
       </div>

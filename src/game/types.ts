@@ -61,6 +61,11 @@ export interface StampDef {
   artByRarity?: Partial<Record<Rarity, string>>
   /** Ảnh dự phòng khi ảnh bậc tiến hóa chưa có file (effectiveDef gán). */
   artFallback?: string
+  /** Tem đã có bộ GIF hoạt ảnh (v134, mẫu user chốt): card bình thường
+   *  hiện ảnh bìa tĩnh; chi tiết/nâng cấp hiện GIF idle không viền; trận
+   *  idle → attack khi đánh thường → skill khi tung chiêu, không viền.
+   *  File theo quy ước animatedArtPath; thiếu file rơi về ảnh bìa. */
+  animated?: boolean
   hp: number
   atk: number
   def: number

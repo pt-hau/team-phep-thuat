@@ -1,10 +1,10 @@
-import { ELEMENT_LABEL, CLASS_DESC, EQUIP_RARITY_COLOR, EQUIP_RARITY_LABEL, EQUIP_SLOT_ICON, RANK_LABEL, RARITY_LABEL, ROLE_LABEL, NEXT_RARITY, RARITY_EVOLVE_COST, SKILL_CHANNEL_LABEL, SKILL_TARGET_LABEL, atkSpeedOf, channelKindOf, enhanceMult, equipBonusFor, equipName, gradeMult, gradeStars, hitIntervalOf, hitMultOf, materialFor, skillMetaOf } from '../../data/stamps'
+import { ELEMENT_LABEL, CLASS_DESC, EQUIP_RARITY_COLOR, EQUIP_RARITY_LABEL, EQUIP_SLOT_ICON, RANK_LABEL, RARITY_LABEL, ROLE_LABEL, NEXT_RARITY, RARITY_EVOLVE_COST, SKILL_CHANNEL_LABEL, SKILL_TARGET_LABEL, atkSpeedOf, channelKindOf, enhanceMult, equipBonusFor, equipName, gradeMult, gradeStars, hitIntervalOf, hitMultOf, materialFor, hasAnimatedArt, skillMetaOf } from '../../data/stamps'
 import type { EquipItem, EquippedPair, Grade, SkillMeta, StampDef } from '../../game/types'
 import { Crosshair, Crown, Gauge, Heart, Repeat, Shield, ShieldCheck, Swords, Timer, Wind, X } from 'lucide-react'
 import { CardArtSwap, borderClassName, getCardFaces, glossClassName, resolveCardFx } from '../cardFx'
 import { SkillIcon } from '../SkillIcon'
 import { ElementIcon } from '../ElementIcon'
-import { IceQueenFx, StampArtImg } from '../StampArt'
+import { AnimatedStampArt, StampArtImg } from '../StampArt'
 import { skillIconSrc } from '../../data/skillAssets'
 
 /** Dòng chỉ số chiêu 5v5 gọn (v100/v101): mục tiêu · rặn chiêu · chiêu
@@ -57,6 +57,8 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
   const detailFx = resolveCardFx(def.rarity)
   const detailFaces = getCardFaces(def, evolved)
   const detailSwapOn = detailFx.swap !== 'none' && detailFaces.length > 1
+  // v134: tem có GIF — chi tiết hiện nhân vật idle chuyển động, không viền.
+  const animated = hasAnimatedArt(def.key)
   const effectLabel = { damage: 'Sát thương', heal: 'Hồi máu', shield: 'Khiên', stun: 'Choáng', burn: 'Đốt', drain: 'Hút máu' }[def.skillEffect]
   const rows = [
     { label: 'Công', icon: Swords, value: atk, max: 120 },
@@ -71,6 +73,11 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
           <div className="flex gap-3">
             {/* v92: khung ảnh dùng viền chạy 2 cung theo bậc như thẻ Bộ tem
                 (NftSlot classes + .cfx-line), ôm sát ảnh, không khoảng xám. */}
+            {animated ? (
+              <div data-testid="detail-portrait-frame" data-animated-frameless className="relative h-28 w-28 shrink-0 overflow-hidden">
+                <AnimatedStampArt testId="detail-animated-idle" stampKey={def.key} rarity={def.rarity} kind="idle" fallback={def.art} alt={def.name} className="h-full w-full object-cover object-top" />
+              </div>
+            ) : (
             <div data-testid="detail-portrait-frame" className={`nft-slot nft-slot--${def.rarity} ${borderClassName(detailFx)} detail-portrait-frame relative h-28 w-28 shrink-0`}>
               <span className="cfx-line-glow" aria-hidden><span className="cfx-line-rot" aria-hidden /></span>
               <span className="cfx-line" aria-hidden><span className="cfx-line-rot" aria-hidden /></span>
@@ -78,10 +85,10 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
                 {detailSwapOn ? (
                   <CardArtSwap faces={detailFaces} style={detailFx.swap} emojiClassName="text-6xl" />
                 ) : def.art ? <StampArtImg src={def.art} fallback={def.artFallback} alt={def.name} className="h-full w-full object-cover object-top" style={evolved ? { filter: 'saturate(1.5) brightness(1.08)' } : undefined} /> : <div className="flex h-full items-center justify-center text-6xl">{portraitEmoji}</div>}
-                {def.key === 'nu-hoang-bang' ? <IceQueenFx art={def.art} ur={def.rarity === 'orange'} /> : null}
                 <span className={glossClassName(detailFx)} aria-hidden />
               </div>
             </div>
+            )}
             <div className="min-w-0">
               <p className="text-lg font-black leading-tight">{isLeader ? <Crown size={16} className="mr-1 inline text-amber-300" /> : null}{evolved ? '✦ ' : ''}{def.name}{enhanceLevel > 0 ? ` · Cấp ${enhanceLevel}` : ''}</p>
               <p className="mt-1 flex flex-wrap items-center gap-1.5">

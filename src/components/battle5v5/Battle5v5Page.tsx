@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Bot, DoorOpen, FastForward, RotateCcw, Swords, Trophy } from 'lucide-react'
-import { ELEMENT_LABEL, STAGES } from '../../data/stamps'
+import { ELEMENT_LABEL, STAGES, hasAnimatedArt } from '../../data/stamps'
 import { makeUnit } from '../../game/engine'
 import {
   ROW_LABEL, canCast5, createBattle5, defaultRows, roleRow, stepBattle5, timeoutWinner5,
@@ -11,7 +11,7 @@ import { collKey } from '../../game/types'
 import { ElementIcon } from '../ElementIcon'
 import { SkillIcon } from '../SkillIcon'
 import { skillIconSrc } from '../../data/skillAssets'
-import { IceQueenFx, StampArtImg } from '../StampArt'
+import { AnimatedStampArt, StampArtImg } from '../StampArt'
 import { PixelfxCanvas, type SkillFxKind } from '../battle/PixelfxCanvas'
 import { playClick } from '../../game/sound'
 import bgTeamImg from '../../assets/scenes/bg-team.webp'
@@ -104,6 +104,9 @@ export function Battle5v5Page({ state, defsMap, teamSlots, equipOf, quoteFxOn, o
   const [speed, setSpeed] = useState<1 | 2>(state.battleSpeed)
   const [floats, setFloats] = useState<Float5[]>([])
   const [lunges, setLunges] = useState<Record<string, Lunge5>>({})
+  // v134: mốc đánh thường gần nhất theo uid — tem GIF đổi sang attack GIF
+  // trong cửa sổ này rồi về idle (đánh thường 5v5 đứng yên, chỉ đạn bay).
+  const [attackFx, setAttackFx] = useState<Record<string, number>>({})
   const [shots, setShots] = useState<Shot5[]>([])
   const [pixFx, setPixFx] = useState<PixFx5[]>([])
   const [banner, setBanner] = useState<Banner5 | null>(null)
@@ -133,7 +136,7 @@ export function Battle5v5Page({ state, defsMap, teamSlots, equipOf, quoteFxOn, o
     }))
     rewardedRef.current = false
     commandsRef.current = []
-    setFloats([]); setPixFx([]); setBanner(null); setLunges({}); setShots([])
+    setFloats([]); setPixFx([]); setBanner(null); setLunges({}); setAttackFx({}); setShots([])
     setBattle(createBattle5(playerUnits, enemyUnits, rows, defaultRows(enemyUnits), Math.floor(Math.random() * 0xffffffff)))
   }
 
@@ -154,6 +157,9 @@ export function Battle5v5Page({ state, defsMap, teamSlots, equipOf, quoteFxOn, o
         const actor = battle.units.find((u) => u.unit.uid === e.actorUid)
         // v108: đánh thường tem ĐỨNG YÊN một chỗ so le — chỉ đạn hiệu ứng
         // bay về phía mục tiêu. Tung chiêu chỉ nhích rất nhẹ về phía địch.
+        if (actor && (e.kind === 'attack' || e.kind === 'miss')) {
+          setAttackFx((prev) => ({ ...prev, [e.actorUid]: now }))
+        }
         if (actor && e.targetUid && e.targetUid !== e.actorUid && (e.kind === 'attack' || e.kind === 'miss')) {
           const a = pos.get(e.actorUid)
           const t = pos.get(e.targetUid)
@@ -312,6 +318,8 @@ export function Battle5v5Page({ state, defsMap, teamSlots, equipOf, quoteFxOn, o
           const dead = u.unit.hp <= 0
           const stunned = battle.time < u.stunUntil
           const castPct = u.casting ? Math.max(0, Math.min(100, (1 - (u.casting.endsAt - battle.time) / u.casting.castTime) * 100)) : 0
+          // v134: tem GIF 5v5 không viền, idle/attack/skill theo hành động.
+          const animated = hasAnimatedArt(u.unit.key)
           return (
             <div key={u.unit.uid} data-testid={`b5-unit-${u.unit.uid}`} data-row={u.row}
               className="absolute min-w-[38px] max-w-[76px]"
@@ -331,13 +339,14 @@ export function Battle5v5Page({ state, defsMap, teamSlots, equipOf, quoteFxOn, o
               <div className="mb-0.5 h-1 overflow-hidden rounded-full bg-black/60">
                 <div className="h-full bg-amber-300 transition-all duration-150" style={{ width: `${(u.unit.energy / u.unit.maxEnergy) * 100}%` }} />
               </div>
-              <div className={`relative aspect-[3/4] overflow-hidden rounded-lg bg-gradient-to-b ${u.unit.gradient} ring-2 ${RARITY_RING[u.unit.rarity]} ${dead ? 'opacity-35 grayscale' : ''} ${u.casting ? 'shadow-[0_0_18px_rgba(251,191,36,.85)]' : ''}`}>
-                {u.unit.art ? (
-                  <StampArtImg src={u.unit.art} fallback={u.unit.artFallback} alt={u.unit.name} className={`h-full w-full object-cover object-top ${u.unit.key === 'nu-hoang-bang' && !dead ? 'ice-queen-float' : ''}`} />
+              <div data-animated-frameless={animated || undefined} className={`relative aspect-[3/4] overflow-hidden ${animated ? '' : `rounded-lg bg-gradient-to-b ${u.unit.gradient} ring-2 ${RARITY_RING[u.unit.rarity]}`} ${dead ? 'opacity-35 grayscale' : ''} ${u.casting ? 'shadow-[0_0_18px_rgba(251,191,36,.85)]' : ''}`}>
+                {animated ? (
+                  <AnimatedStampArt stampKey={u.unit.key} rarity={u.unit.rarity} kind={u.casting || u.channel ? 'skill' : attackFx[u.unit.uid] && performance.now() - attackFx[u.unit.uid] < 550 ? 'attack' : 'idle'} fallback={u.unit.art} alt={u.unit.name} className="h-full w-full object-cover object-top" />
+                ) : u.unit.art ? (
+                  <StampArtImg src={u.unit.art} fallback={u.unit.artFallback} alt={u.unit.name} className="h-full w-full object-cover object-top" />
                 ) : (
                   <span className="flex h-full items-center justify-center text-2xl">{u.unit.evolvedEmoji ?? u.unit.emoji}</span>
                 )}
-                {u.unit.key === 'nu-hoang-bang' && !dead ? <IceQueenFx art={u.unit.art} ur={u.unit.rarity === 'orange'} /> : null}
                 <span className="absolute left-0.5 top-0.5"><ElementIcon element={u.unit.element} size={14} /></span>
                 {stunned && !dead ? <span className="absolute right-0.5 top-0.5 rounded bg-sky-500/85 px-1 text-[9px] font-black text-white">CHOÁNG</span> : null}
                 {u.channel ? <span className="absolute bottom-0.5 right-0.5 rounded bg-fuchsia-600/85 px-1 text-[9px] font-black text-white">{u.channel.hitsLeft} đợt</span> : null}
