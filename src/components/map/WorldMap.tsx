@@ -5,15 +5,16 @@ import { SceneFx } from '../SceneFx'
 /**
  * v85 — bản đồ đảo phép đồng bộ theme phù thủy tím-vàng (bỏ đảo xanh lá
  * + emoji lâu đài/núi lửa phong cách cũ): nền cảnh đấu trường phủ tím,
- * đường đi phát sáng, nút màn rõ trạng thái, cổng chiến trường pixelfx
- * tại màn hiện tại (hoặc boss của chương). Logic mở màn giữ nguyên.
+ * đường đi phát sáng, nút màn rõ trạng thái. v93: hiệu ứng cổng chiến
+ * trường pixelfx chỉ gắn ô sự kiện Chinh Phạt; nút màn hiện tại/boss
+ * gọn, chỉ giữ trạng thái màu/vương miện/dấu tích/khóa.
+ * Logic mở màn giữ nguyên.
  */
 export function WorldMap({ chapter, teamReady, unlockedStage, clearedStage, eventClearedToday, honour, onSelect }: {
   chapter: number; teamReady: boolean; unlockedStage: number; clearedStage: number; eventClearedToday: boolean; honour: number; onSelect: (id: number) => void
 }) {
   const stages = STAGES.filter((stage) => stage.event === 'siege' || chapterOf(stage.id) === chapter)
-  const current = stages.find((s) => !s.event && s.id === unlockedStage && s.id > clearedStage)
-  const portalStage = current ?? stages.find((s) => s.boss && !s.event) ?? stages[stages.length - 1]
+  const eventStage = stages.find((s) => s.event === 'siege')
   return (
     <div className="world-map relative aspect-[4/3] w-full overflow-hidden rounded-3xl ring-2 ring-amber-300/40 sm:aspect-[16/8]">
       {PAGE_BG.arena ? (
@@ -25,20 +26,15 @@ export function WorldMap({ chapter, teamReady, unlockedStage, clearedStage, even
         <path d="M18,72 C28,60 30,52 38,52 C48,52 50,68 58,62 C66,56 68,44 74,38 C80,32 82,48 86,58" fill="none" stroke="#a855f7" strokeWidth="2.6" strokeDasharray="2.2 2" strokeLinecap="round" opacity="0.45" />
         <path d="M18,72 C28,60 30,52 38,52 C48,52 50,68 58,62 C66,56 68,44 74,38 C80,32 82,48 86,58" fill="none" stroke="#fde68a" strokeWidth="1.1" strokeDasharray="2.2 2" strokeLinecap="round" opacity="0.95" />
       </svg>
-      {/* Cổng chiến trường tại màn hiện tại/boss — to rõ, đệm trong suốt
-          của SceneFx (v84) nên không bị cắt ở cạnh. */}
-      {portalStage ? (
-        <div className="pointer-events-none absolute z-[1] w-[150px] max-w-[42vw] -translate-x-1/2 -translate-y-[68%]" style={{ left: `${portalStage.map.x}%`, top: `${portalStage.map.y}%` }} aria-hidden>
+      {/* v93: cổng chiến trường chỉ ở ô sự kiện Chinh Phạt — to rõ, lặp
+          liên tục, dịch lên trên nút nên không che nhãn; đệm trong suốt
+          của SceneFx (v84) nên không bị cắt ở cạnh. Màn hiện tại/boss
+          không còn hiệu ứng. */}
+      {eventStage ? (
+        <div className="pointer-events-none absolute z-[1] w-[150px] max-w-[42vw] -translate-x-1/2 -translate-y-[102%]" style={{ left: `${eventStage.map.x}%`, top: `${eventStage.map.y}%` }} aria-hidden>
           <SceneFx variant="map" size={150} />
         </div>
       ) : null}
-
-      {/* v86: màn đặc biệt (boss) có hiệu ứng riêng nổi bật, màn thường gọn */}
-      {stages.filter((st) => st.boss && !st.event && st.id !== portalStage?.id).map((st) => (
-        <div key={`bossfx-${st.id}`} className="pointer-events-none absolute z-[1] w-[104px] max-w-[30vw] -translate-x-1/2 -translate-y-[68%]" style={{ left: `${st.map.x}%`, top: `${st.map.y}%` }} aria-hidden>
-          <SceneFx variant="arena" size={104} />
-        </div>
-      ))}
 
       {stages.map((stage) => {
         const isEvent = stage.event === 'siege'

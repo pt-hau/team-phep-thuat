@@ -287,7 +287,7 @@ function seededRand(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
-const RARITY_RANK: Record<Rarity, number> = { white: 0, green: 1, blue: 2, purple: 3, orange: 4 }
+export const RARITY_RANK: Record<Rarity, number> = { white: 0, green: 1, blue: 2, purple: 3, orange: 4 }
 const LATER_THEMES: { name: string; icon: string }[] = [
   { name: 'Rừng Ma Thuật', icon: '🌲' }, { name: 'Hồ Nguyệt', icon: '🌙' }, { name: 'Núi Lửa Ngủ', icon: '🌋' },
   { name: 'Thành Cát', icon: '🏜️' }, { name: 'Đầm Lầy Độc', icon: '🐸' }, { name: 'Hang Pha Lê', icon: '💎' },
@@ -669,6 +669,126 @@ export function stampMapWith(customs: StampDef[]): Record<string, StampDef> {
 }
 export function allStampsWith(customs: StampDef[]): StampDef[] {
   return [...STAMPS, ...customs]
+}
+
+/* ---------- v97: Cường hóa ăn tem + tiến hóa lên bậc (cơ chế game gốc) ----------
+ * Cường hóa: ép tem khác (hoặc tem Ngọc nguyên liệu) vào tem chính để nhận
+ * điểm kinh nghiệm; cùng hệ +50% điểm, bậc nguyên liệu càng cao điểm càng
+ * nhiều, lớp Tanker/Quỷ nhỉnh hơn. Đủ điểm thì lên cấp cường hóa (+7%/cấp
+ * như cũ, tối đa +10), điểm thừa tràn sang cấp tiếp theo. Cách cường hóa
+ * xu + đá và hiến Ngọc cũ vẫn giữ song song.
+ * Tiến hóa lên bậc: tem cường hóa tối đa +10, tốn Ngọc nguyên liệu theo hệ
+ * + Ngọc Hỗn Mang + xu (+ ngọc ở bậc cao) thì lên bậc độ hiếm thật
+ * (N→R→SR→SSR→UR), không xác suất thất bại. Giữ nguyên sao ghép, cấp
+ * cường hóa và trang bị; chỉ số nhân theo hệ số bậc; lên SSR/UR mở hệ phụ
+ * + chiêu 2 nếu tem gốc chưa có. Bậc đã tiến hóa lưu theo key tem
+ * (`rarityUp` trong save) và áp vào mọi bản của tem đó qua effectiveDef. */
+export const NEXT_RARITY: Partial<Record<Rarity, Rarity>> = { white: 'green', green: 'blue', blue: 'purple', purple: 'orange' }
+/** Hệ số chỉ số theo bậc độ hiếm (chuẩn hóa theo chỉ số trung bình từng bậc
+ *  của roster hiện tại): mỗi bậc lên nhân thêm ~16–17%. */
+export const RARITY_STAT_MULT: Record<Rarity, number> = { white: 1, green: 1.16, blue: 1.34, purple: 1.56, orange: 1.82 }
+/** Điểm cần để lên cấp cường hóa tiếp theo từ `level` (0→1: 30 … 9→10: 210). */
+export function enhanceXpNeeded(level: number): number {
+  return level >= ENHANCE_MAX ? 0 : 30 + 20 * level
+}
+/** Điểm kinh nghiệm 1 tem nguyên liệu cho tem chính (chưa tính phí xu). */
+export function feedPoints(main: Pick<StampDef, 'element'>, fodder: Pick<StampDef, 'element' | 'role' | 'rarity'>, fodderGrade: Grade): number {
+  const base = { white: 10, green: 18, blue: 32, purple: 55, orange: 90 }[fodder.rarity]
+  const gradeBonus = fodderGrade === 3 ? 4.5 : fodderGrade === 2 ? 2.2 : 1
+  const roleBonus = fodder.role === 'tanker' || fodder.role === 'demon' ? 1.25 : 1
+  const elementBonus = fodder.element === main.element ? 1.5 : 1
+  return Math.round(base * gradeBonus * roleBonus * elementBonus)
+}
+/** Điểm khi ép 1 tem Ngọc nguyên liệu: cùng hệ 40, Hỗn Mang 55, khác hệ 25. */
+export function feedMaterialPoints(main: Pick<StampDef, 'element'>, mat: MaterialStampDef): number {
+  if (mat.materialElement === 'chaos') return 55
+  return mat.materialElement === main.element ? 40 : 25
+}
+/** Phí xu mỗi tem nguyên liệu ép vào (tem Ngọc miễn phí như hiến cũ có phí riêng). */
+export const FEED_COINS_PER_STAMP = 10
+export interface RarityEvolveCost { coins: number; gems: number; matSame: number; matChaos: number }
+/** Chi phí tiến hóa LÊN bậc đích: Ngọc cùng hệ + Ngọc Hỗn Mang + xu (+ ngọc). */
+export const RARITY_EVOLVE_COST: Partial<Record<Rarity, RarityEvolveCost>> = {
+  green: { coins: 300, gems: 0, matSame: 3, matChaos: 1 },
+  blue: { coins: 800, gems: 0, matSame: 5, matChaos: 2 },
+  purple: { coins: 2000, gems: 5, matSame: 8, matChaos: 3 },
+  orange: { coins: 5000, gems: 15, matSame: 12, matChaos: 5 },
+}
+/** Hệ phụ gán khi tem lên SSR/UR mà gốc chưa có: hệ mà hệ chính khắc
+ *  (Nước→Lửa, Lửa→Sét, Sét→Nước) để chiêu 2 đánh vào điểm yếu của địch
+ *  khắc hệ chính. */
+const SECOND_ELEMENT: Record<Element, Element> = { water: 'fire', fire: 'lightning', lightning: 'water' }
+const SECOND_SKILL_NAME: Record<Element, string> = { water: 'Thủy Triều Song Hệ', fire: 'Hỏa Diệm Song Hệ', lightning: 'Lôi Đình Song Hệ' }
+/**
+ * Đường dẫn ảnh của tem ở 1 bậc độ hiếm (v97). Quy ước đặt tên file để user
+ * tự đẩy ảnh lên repo sau: `public/placeholders/<key>-<bậc>.jpg` với bậc
+ * viết thường n/r/sr/ssr/ur — vd Phương Chiến (key hoa-long) lên SSR thì
+ * thêm file `public/placeholders/hoa-long-ssr.jpg`, lên UR thêm
+ * `hoa-long-ur.jpg`. Muốn đường dẫn khác thì khai báo `artByRarity` trong
+ * data của tem. Chưa có file thì UI tự rơi về ảnh hiện tại, không vỡ hình.
+ */
+export function rarityArtPath(def: Pick<StampDef, 'key' | 'art' | 'artByRarity' | 'isCustom'>, rarity: Rarity): string | undefined {
+  if (def.artByRarity?.[rarity]) return def.artByRarity[rarity]
+  if (def.isCustom || !def.art) return def.art
+  return `placeholders/${def.key}-${RANK_LABEL[rarity].toLowerCase()}.jpg`
+}
+/**
+ * Tem ở bậc độ hiếm đã tiến hóa: chỉ số nhân theo tỉ lệ hệ số bậc (tem tự
+ * tạo kẹp trong ngân sách điểm của bậc mới), lên SSR/UR mở hệ phụ + chiêu 2
+ * theo lớp (Tanker khiên, Hồi sức hồi máu, Quỷ đốt, Thần choáng, Người sát
+ * thương). Ảnh đổi sang ảnh bậc mới theo quy ước rarityArtPath, kèm
+ * `artFallback` là ảnh hiện tại để chưa có file vẫn hiện ảnh cũ.
+ * Bậc đích không cao hơn bậc gốc thì trả nguyên def.
+ */
+export function effectiveDef(def: StampDef, rarityUp?: Rarity): StampDef {
+  if (!rarityUp || RARITY_RANK[rarityUp] <= RARITY_RANK[def.rarity]) return def
+  let ratio = RARITY_STAT_MULT[rarityUp] / RARITY_STAT_MULT[def.rarity]
+  if (def.isCustom) {
+    // Tem tự tạo: không vượt ngân sách điểm của bậc đích.
+    ratio = Math.min(ratio, CUSTOM_BUDGET[rarityUp].points / CUSTOM_BUDGET[def.rarity].points)
+  }
+  const tierArt = rarityArtPath(def, rarityUp)
+  const out: StampDef = {
+    ...def,
+    rarity: rarityUp,
+    hp: Math.round(def.hp * ratio),
+    atk: Math.round(def.atk * ratio),
+    def: Math.round(def.def * ratio),
+    art: tierArt,
+    artFallback: tierArt && tierArt !== def.art ? def.art : undefined,
+  }
+  if ((rarityUp === 'purple' || rarityUp === 'orange') && !out.skill2Name) {
+    const element2 = SECOND_ELEMENT[def.element]
+    const ur = rarityUp === 'orange'
+    const effect: SkillEffect = def.role === 'tanker' ? 'shield'
+      : def.role === 'healer' ? 'heal'
+      : def.role === 'demon' ? 'burn'
+      : def.role === 'god' ? 'stun' : 'damage'
+    const mult = effect === 'shield' ? (ur ? 1.8 : 1.6)
+      : effect === 'heal' ? (ur ? 2.0 : 1.8)
+      : (ur ? 2.6 : 2.4)
+    const energyCost = Math.max(def.energyCost ?? 3, ur ? 5 : 4)
+    out.element2 = element2
+    out.energyCost = energyCost
+    out.energyCost1 = energyCost - 2
+    out.skill2Name = SECOND_SKILL_NAME[element2]
+    out.skill2Effect = effect
+    out.skill2Mult = mult
+    out.skill2Desc = `Chiêu 2 · ${energyCost}⚡ hệ ${ELEMENT_LABEL[element2]}: ${customSkillDesc(effect, mult)}`
+  }
+  return out
+}
+/** Bảng tra cứu tem đã áp bậc tiến hóa (v97) — dùng khắp UI/trận đấu. */
+export function stampMapWithRarity(customs: StampDef[], rarityUp: Record<string, Rarity> | undefined): Record<string, StampDef> {
+  const map = stampMapWith(customs)
+  if (!rarityUp) return map
+  for (const [key, rarity] of Object.entries(rarityUp)) {
+    if (map[key]) map[key] = effectiveDef(map[key], rarity)
+  }
+  return map
+}
+export function allStampsWithRarity(customs: StampDef[], rarityUp: Record<string, Rarity> | undefined): StampDef[] {
+  return allStampsWith(customs).map((d) => effectiveDef(d, rarityUp?.[d.key]))
 }
 
 /* ---------- Trang bị (v41): 2 ô/tem, bonus khống chế trần ~+12% ----------

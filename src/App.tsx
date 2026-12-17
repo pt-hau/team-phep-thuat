@@ -5,7 +5,7 @@ import { LoginGate } from './components/layout/LoginGate'
 import { AppHeader } from './components/layout/Header'
 import { LobbyPage } from './components/lobby/LobbyPage'
 import { Page, PAGE_BG, SNOW_IMAGES, SNOW_SIZE, GUEST_KEY } from './components/shared'
-import { HONOUR_TO_UNLOCK_STAGE8, LEADER_SKILLS, STAMP_MAP, STAGES, allStampsWith, chapterOf, equipBonusFor, equipBonusFromPair, loginRewardState, randomQuoteFromPool, rivalsForDay, stampMapWith } from './data/stamps'
+import { HONOUR_TO_UNLOCK_STAGE8, LEADER_SKILLS, STAMP_MAP, STAGES, allStampsWithRarity, chapterOf, equipBonusFor, equipBonusFromPair, loginRewardState, randomQuoteFromPool, rivalsForDay, stampMapWithRarity } from './data/stamps'
 import { aiChoose, aiShouldUseLeaderSkill, applyAction, applyLeaderSkill, applySwapUnits, battleWinner, leaderSkillInfo, makeUnit, startTurn, todayKey, SAVE_KEY } from './game/engine'
 import { isMusicEnabled, isQuoteFxEnabled, isVoiceEnabled, playAttack, playClick, playHit, playLose, playSkill, playWin, setMusicDucked, setMusicEnabled, setQuoteFxEnabled, setSoundMuted, setVoiceEnabled, startMusic } from './game/sound'
 import type { BattleUnit, Grade, StampDef } from './game/types'
@@ -426,8 +426,8 @@ export default function App() {
   /** Đã nhận thưởng sự kiện hôm nay chưa (1 lần/ngày). */
   const eventClearedToday = state.eventClearedDate === todayKey()
   /** Tem gốc + tem tự tạo: tra cứu và hiển thị chung một bảng. */
-  const allStamps = useMemo(() => allStampsWith(state.customStamps), [state.customStamps])
-  const defsMap = useMemo(() => stampMapWith(state.customStamps), [state.customStamps])
+  const allStamps = useMemo(() => allStampsWithRarity(state.customStamps, state.rarityUp), [state.customStamps, state.rarityUp])
+  const defsMap = useMemo(() => stampMapWithRarity(state.customStamps, state.rarityUp), [state.customStamps, state.rarityUp])
   /** Đồng hồ cho số tài nguyên chờ thu hoạch ở tab Quân trại (làm mới mỗi 10 giây). */
   const [nowTick, setNowTick] = useState(() => Date.now())
   useEffect(() => {
@@ -734,7 +734,7 @@ export default function App() {
     lastOnlineOppRef.current = opp
     const leaderElement = state.leader ? defsMap[state.leader.key].element : null
     const defenseFull = state.defenseTeam.filter(Boolean).length >= 5
-    const enemyDefs = stampMapWith(opp.customStamps)
+    const enemyDefs = stampMapWithRarity(opp.customStamps, opp.rarityUp)
     const enemyLeaderElement = opp.leader && enemyDefs[opp.leader.key] ? enemyDefs[opp.leader.key].element : null
     // v52: đội thủ của người chơi chưa cập nhật có thể chứa tem đã gỡ khỏi roster.
     const enemyTeam = opp.defenseTeam.filter((s): s is NonNullable<typeof s> => !!s && !!enemyDefs[s.key])
@@ -865,7 +865,7 @@ export default function App() {
 
 
       <Suspense fallback={null}>
-{packResult ? <PackResultModal packResult={packResult} pity={state.pity} onClose={() => setPackResult(null)} /> : null}
+{packResult ? <PackResultModal packResult={packResult} pity={state.pity} rarityUp={state.rarityUp} onClose={() => setPackResult(null)} /> : null}
 
       {detailStamp ? (
         <StampDetailModal def={detailStamp.def} grade={detailStamp.grade}

@@ -79,7 +79,7 @@ export function TeamPage({ state, g, defsMap, ownedGroups, onDetail }: {
                     className="mt-1.5 w-full nft-btn btn-ghost btn-sm">Gỡ khỏi đội</button>
                 </>
               ) : (
-                <div className="mt-1 flex h-28 items-center justify-center rounded-xl border-2 border-dashed border-white/20 text-center text-xs font-bold text-white/50">Ô trống<br />Chọn tem bên dưới</div>
+                <div className="mt-1 flex h-28 items-center justify-center rounded-xl border-2 border-dashed border-white/20 text-center text-xs font-bold text-white/70">Ô trống<br />Chọn tem bên dưới</div>
               )}
             </div>
           )

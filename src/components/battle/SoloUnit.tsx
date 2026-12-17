@@ -1,6 +1,7 @@
 import { Crown, Flame, Heart, Shield, Sparkle, Zap } from 'lucide-react'
 import { ELEMENT_COLOR, RANK_LABEL, gradeStars } from '../../data/stamps'
 import { ElementIcon } from '../ElementIcon'
+import { StampArtImg } from '../StampArt'
 import { motion } from 'framer-motion'
 import type { CSSProperties } from 'react'
 import type { BattleUnit } from '../../game/types'
@@ -63,7 +64,7 @@ export function SoloUnit({ unit, fx, variant, isCurrent, skillActive = false, at
               </div>
               <div className={`battle-card-portrait relative mx-1.5 mb-1.5 mt-1 aspect-square overflow-hidden rounded-md bg-gradient-to-br ${unit.gradient}`}>
                 {unit.art ? (
-                  <img src={unit.art} alt={unit.name} className={`h-full w-full object-cover object-top ${dead ? 'grayscale opacity-50' : ''}`} style={unit.evolved ? { filter: 'saturate(1.5) brightness(1.08)' } : undefined} />
+                  <StampArtImg src={unit.art} fallback={unit.artFallback} alt={unit.name} className={`h-full w-full object-cover object-top ${dead ? 'grayscale opacity-50' : ''}`} style={unit.evolved ? { filter: 'saturate(1.5) brightness(1.08)' } : undefined} />
                 ) : (
                   <div className={`battle-card-emoji flex h-full items-center justify-center drop-shadow-lg ${dead ? 'grayscale opacity-50' : ''}`}>{unit.evolved && unit.evolvedEmoji ? unit.evolvedEmoji : unit.emoji}</div>
                 )}

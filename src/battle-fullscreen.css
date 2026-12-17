@@ -18,7 +18,7 @@
 .nft-root .battle-shell,
 .nft-root .live-battle-shell {
   --bc-card: clamp(164px, min(16.5vw, 33vh), 256px);
-  --bc-roster: 46px;
+  --bc-roster: 56px;
   --bc-enemy-top: 122px;
   --bc-player-bottom: 122px;
   --bc-btn-h: 40px;
@@ -28,7 +28,7 @@
   .nft-root .battle-shell,
   .nft-root .live-battle-shell {
     --bc-card: clamp(140px, min(16.5vw, 33vh), 200px);
-    --bc-roster: 40px;
+    --bc-roster: 48px;
     --bc-enemy-top: 112px;
     --bc-player-bottom: 116px;
     --bc-btn-h: 37px;
@@ -140,9 +140,12 @@
   pointer-events: auto;
 }
 .nft-root .battle-roster-portrait {
-  height: calc(var(--bc-roster) - 8px);
+  height: calc(var(--bc-roster) * 1.14);
   font-size: 1.35rem;
 }
+.nft-root .battle-roster-rank { font-size: 8.5px; }
+.nft-root .battle-roster-stars { font-size: 9px; }
+.nft-root .battle-roster-crown { width: 12px; height: 12px; }
 .nft-root .battle-roster-card > div:last-child { height: 5px; }
 
 /* ---------- Hai tem đang đánh so le trong sân full-screen ---------- */
@@ -367,4 +370,119 @@
 /* Live có thêm chip đồng hồ nên tem địch hạ xuống tránh đè. */
 .nft-root .live-battle-shell .battle-unit-slot--enemy {
   top: calc(var(--bc-enemy-top) + 52px + env(safe-area-inset-top, 0px));
+}
+
+/* ---------- v96: điều khiển trận gọn icon ----------
+   4 nút hệ thống (thoát/tốc độ/câu nói/tự động) dọc bên trái sân;
+   thanh dưới thu về cụm icon đánh thường + chiêu + thủ lĩnh ở giữa,
+   không avatar/chữ. Badge nhỏ góc dưới phải icon = năng lượng. */
+.nft-root .battle-side-controls {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  top: 50%;
+  z-index: 47;
+  display: flex;
+  flex-direction: column;
+  gap: .45rem;
+  transform: translateY(-50%);
+}
+.nft-root .battle-side-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 1rem;
+  background: linear-gradient(180deg, rgba(51, 65, 85, .82), rgba(15, 23, 42, .88));
+  color: rgba(255, 255, 255, .78);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .2), 0 6px 18px rgba(0, 0, 0, .35);
+  -webkit-backdrop-filter: blur(8px) saturate(1.25);
+  backdrop-filter: blur(8px) saturate(1.25);
+  transition: filter .15s ease, color .15s ease;
+}
+.nft-root .battle-side-btn svg { width: 20px; height: 20px; flex: none; }
+.nft-root .battle-side-btn:hover:not(:disabled) { filter: brightness(1.18); color: #fff; }
+.nft-root .battle-side-btn:disabled { opacity: .45; }
+.nft-root .battle-side-btn--exit:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(244, 63, 94, .9), rgba(159, 18, 57, .92));
+}
+.nft-root .battle-side-btn.is-on {
+  background: linear-gradient(180deg, #6ee7b7, #10b981);
+  color: #0f172a;
+  box-shadow: 0 0 0 2px rgba(167, 243, 208, .9), 0 6px 18px rgba(16, 185, 129, .4);
+}
+.nft-root .battle-side-btn--speed.is-on {
+  background: linear-gradient(180deg, #7dd3fc, #0ea5e9);
+  box-shadow: 0 0 0 2px rgba(186, 230, 253, .9), 0 6px 18px rgba(14, 165, 233, .4);
+}
+.nft-root .battle-side-btn-state {
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+}
+/* Thanh dưới: cụm icon vừa khít ở giữa, nền mờ xuyên thấu như v72. */
+.nft-root .battle-actionbar {
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  padding: .5rem .6rem;
+}
+.nft-root .battle-controls {
+  flex-wrap: nowrap;
+  gap: .55rem;
+  justify-content: center;
+}
+.nft-root .battle-icon-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border-radius: 1.15rem;
+  background: linear-gradient(180deg, rgba(71, 85, 105, .9), rgba(30, 41, 59, .94));
+  color: rgba(255, 255, 255, .72);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .2), 0 8px 20px rgba(0, 0, 0, .35);
+  transition: filter .15s ease;
+}
+.nft-root .battle-icon-btn:hover:not(:disabled) { filter: brightness(1.15); }
+.nft-root .battle-icon-btn:disabled { opacity: .48; }
+.nft-root .battle-icon-btn--attack {
+  background: linear-gradient(180deg, #f43f5e, #be123c);
+  color: #fff;
+  box-shadow: 0 0 0 1px rgba(253, 164, 175, .65), 0 8px 20px rgba(225, 29, 72, .4);
+}
+.nft-root .battle-icon-btn--attack svg { width: 27px; height: 27px; }
+.nft-root .battle-icon-btn--skill.is-ready {
+  background: linear-gradient(180deg, #fcd34d, #eab308);
+  color: #0f172a;
+  box-shadow: 0 0 0 2px rgba(254, 240, 138, .95), 0 0 22px rgba(250, 204, 21, .55);
+}
+.nft-root .battle-icon-btn--skill2.is-ready {
+  background: linear-gradient(180deg, #e879f9, #7c3aed);
+  color: #fff;
+  box-shadow: 0 0 0 2px rgba(245, 208, 254, .95), 0 0 22px rgba(192, 38, 211, .55);
+}
+.nft-root .battle-icon-btn--leader.is-ready {
+  background: linear-gradient(180deg, #a78bfa, #7c3aed);
+  color: #fff;
+  box-shadow: 0 0 0 2px rgba(221, 214, 254, .8), 0 8px 20px rgba(124, 58, 237, .45);
+}
+.nft-root .battle-icon-btn-badge {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  padding: .1rem .34rem;
+  border-radius: 999px;
+  background: rgba(2, 6, 23, .92);
+  color: #fde68a;
+  font-size: 10.5px;
+  font-weight: 900;
+  line-height: 1.15;
+  box-shadow: 0 0 0 1px rgba(253, 224, 71, .45);
+  pointer-events: none;
 }

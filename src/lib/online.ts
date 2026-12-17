@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { EquipItem, GameState, StampDef, TeamSlot } from '../game/types'
+import type { EquipItem, GameState, Rarity, StampDef, TeamSlot } from '../game/types'
 
 /** Thưởng danh vọng/xu khi thắng một trận PvP online (phía máy chủ cộng danh vọng). */
 export const ONLINE_WIN_HONOUR = 10
@@ -23,6 +23,8 @@ export interface OpponentProfile {
   customStamps: StampDef[]
   /** Trang bị đang gắn của đội thủ theo key tem (v41, cột profiles.equipment). */
   equipment?: Record<string, { weapon?: EquipItem; armor?: EquipItem }>
+  /** Bậc độ hiếm đã tiến hóa (v97, cột profiles.rarity_up). */
+  rarityUp?: Record<string, Rarity>
 }
 
 export interface LeaderboardRow {
@@ -55,6 +57,7 @@ interface ProfileRow {
   leader: TeamSlot | null
   custom_stamps: StampDef[] | null
   equipment?: Record<string, { weapon?: EquipItem; armor?: EquipItem }> | null
+  rarity_up?: Record<string, Rarity> | null
   save_data: GameState | null
 }
 
@@ -71,6 +74,7 @@ function toOpponent(row: ProfileRow): OpponentProfile {
     leader: row.leader ?? null,
     customStamps: Array.isArray(row.custom_stamps) ? row.custom_stamps : [],
     equipment: row.equipment && typeof row.equipment === 'object' ? row.equipment : undefined,
+    rarityUp: row.rarity_up && typeof row.rarity_up === 'object' ? row.rarity_up : undefined,
   }
 }
 
@@ -97,6 +101,7 @@ function defenseSnapshot(state: GameState) {
     leader: state.leader,
     custom_stamps: state.customStamps,
     equipment,
+    rarity_up: state.rarityUp,
   }
 }
 
@@ -161,13 +166,22 @@ export async function uploadSave(userId: string, displayName: string, state: Gam
   }
   const { error } = await supabase.from('profiles').update(payload).eq('id', userId)
   if (!error) return null
-  // Chưa chạy schema-equipment.sql (thiếu cột equipment): tải lại không kèm
-  // trang bị đội thủ để đồng bộ save không bị chặn; trang bị vẫn nằm trong
-  // save_data nên không mất.
-  if (/equipment/.test(error.message)) {
-    const { equipment: _omit, ...rest } = payload
+  // Chưa chạy schema-equipment.sql / schema-rarity.sql (thiếu cột
+  // equipment / rarity_up): tải lại không kèm cột thiếu để đồng bộ save
+  // không bị chặn; dữ liệu vẫn nằm trong save_data nên không mất.
+  if (/equipment|rarity_up/.test(error.message)) {
+    const rest: Record<string, unknown> = { ...payload }
+    if (/equipment/.test(error.message)) delete rest.equipment
+    if (/rarity_up/.test(error.message)) delete rest.rarity_up
     const retry = await supabase.from('profiles').update(rest).eq('id', userId)
-    return retry.error ? retry.error.message : null
+    if (!retry.error) return null
+    if (/equipment|rarity_up/.test(retry.error.message)) {
+      delete rest.equipment
+      delete rest.rarity_up
+      const retry2 = await supabase.from('profiles').update(rest).eq('id', userId)
+      return retry2.error ? retry2.error.message : null
+    }
+    return retry.error.message
   }
   return error.message
 }
@@ -196,12 +210,13 @@ export async function fetchOpponents(myId: string, myHonour: number): Promise<Op
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let res: { data: any[] | null; error: { message: string } | null } = await supabase
     .from('profiles')
-    .select('id, display_name, honour, arena_wins, arena_losses, defense_team, enhance, evolved, leader, custom_stamps, equipment')
+    .select('id, display_name, honour, arena_wins, arena_losses, defense_team, enhance, evolved, leader, custom_stamps, equipment, rarity_up')
     .neq('id', myId)
     .order('honour', { ascending: false })
     .limit(50)
-  if (res.error && /equipment/.test(res.error.message)) {
-    // Chưa chạy schema-equipment.sql: lấy danh sách không kèm trang bị.
+  if (res.error && /equipment|rarity_up/.test(res.error.message)) {
+    // Chưa chạy schema-equipment.sql / schema-rarity.sql: lấy danh sách
+    // không kèm cột thiếu (đội thủ hiện bậc gốc/trang bị trống, không vỡ).
     res = await supabase
       .from('profiles')
       .select('id, display_name, honour, arena_wins, arena_losses, defense_team, enhance, evolved, leader, custom_stamps')

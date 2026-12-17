@@ -39,3 +39,32 @@ export function ElementIcon({ element, size = 18, className = '' }: {
     />
   )
 }
+
+/**
+ * v94 — icon tem nguyên liệu Ngọc Nước/Lửa/Sét/Hỗn Mang: khung gradient
+ * theo hệ + viền vàng + ElementIcon bobkingg bên trong, cùng chuẩn
+ * khung cửa hàng. Thay emoji 💧🔥⚡🌀 ở bộ tem/nâng cấp/modal.
+ */
+const MAT_GRADIENT: Record<Element | 'chaos', string> = {
+  water: 'from-sky-400 to-blue-600',
+  fire: 'from-orange-400 to-red-600',
+  lightning: 'from-yellow-300 to-amber-500',
+  chaos: 'from-violet-500 to-fuchsia-600',
+}
+
+export function MaterialIcon({ element, size = 64, className = '' }: {
+  element: Element | 'chaos'
+  size?: number
+  className?: string
+}) {
+  return (
+    <span
+      data-testid={`material-icon-${element}`}
+      className={`mx-auto flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br shadow ring-1 ring-amber-300/50 ${MAT_GRADIENT[element]} ${className}`}
+      style={{ width: size, height: size }}
+      aria-hidden
+    >
+      <ElementIcon element={element} size={Math.round(size * 0.72)} />
+    </span>
+  )
+}

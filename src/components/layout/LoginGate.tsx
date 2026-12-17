@@ -31,7 +31,7 @@ export function LoginGate({ onLoginDone, onLogout, onUpload, onDownload, onGuest
         <button data-testid="enter-guest" onClick={onGuest} className="mt-1 w-full nft-btn btn-ghost">
           {ONLINE_ENABLED ? 'Chơi thử không cần tài khoản' : 'Vào chơi ngoại tuyến (khách)'}
         </button>
-        <p className="mt-2 text-[11px] text-white/50">
+        <p className="mt-2 text-[11px] text-white/70">
           {ONLINE_ENABLED ? 'Chơi thử vẫn lưu tiến trình trên máy này; đăng nhập để đồng bộ đám mây và đấu với người thật.' : 'Chưa kết nối máy chủ Supabase nên đăng nhập chưa dùng được — vào chơi khách để chơi ngay.'}
         </p>
       </div>

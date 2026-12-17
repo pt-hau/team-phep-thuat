@@ -19,8 +19,8 @@
 import { aiChoose, aiShouldUseLeaderSkill, applyAction, applyLeaderSkill, applySwapUnits, battleWinner, leaderSkillInfo, makeUnit, startTurn } from './engine.ts'
 import type { LeaderSkillInfo } from './engine.ts'
 import { activeUnit, collKey } from './types.ts'
-import { equipBonusFromPair, stampMapWith } from './stamps.ts'
-import type { BattleUnit, EquipItem, StampDef, TeamSlot } from './types.ts'
+import { equipBonusFromPair, stampMapWithRarity } from './stamps.ts'
+import type { BattleUnit, EquipItem, Rarity, StampDef, TeamSlot } from './types.ts'
 
 /** Một nước đi trong log trận đấu (client gửi lên để xác minh). */
 export type VerifiedAction =
@@ -36,6 +36,8 @@ export interface TeamSnapshotInput {
   leader: TeamSlot | null
   customStamps: StampDef[]
   equipment?: Record<string, { weapon?: EquipItem; armor?: EquipItem }>
+  /** Bậc độ hiếm đã tiến hóa (v97) theo key tem. Snapshot cũ thiếu = {}. */
+  rarityUp?: Record<string, Rarity>
 }
 
 /**
@@ -48,7 +50,7 @@ export function buildVerifiedUnits(
   tag: string,
   defenseFullHpBuff = false,
 ): BattleUnit[] {
-  const defs = stampMapWith(snap.customStamps)
+  const defs = stampMapWithRarity(snap.customStamps, snap.rarityUp)
   const leaderElement = snap.leader ? defs[snap.leader.key]?.element ?? null : null
   const team = snap.team.filter((s): s is NonNullable<typeof s> => !!s)
   const raw = team.map((slot, i) =>
@@ -75,7 +77,7 @@ export function leaderInfoOf(snap: TeamSnapshotInput): LeaderSkillInfo | null {
   return leaderSkillInfo(
     snap.team, snap.leader, snap.enhance, snap.evolved,
     (k) => equipBonusFromPair(snap.equipment?.[k]),
-    stampMapWith(snap.customStamps),
+    stampMapWithRarity(snap.customStamps, snap.rarityUp),
   )
 }
 

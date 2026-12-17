@@ -1,10 +1,10 @@
-import { ELEMENT_LABEL, CLASS_DESC, EQUIP_RARITY_COLOR, EQUIP_RARITY_LABEL, EQUIP_SLOT_ICON, RANK_LABEL, RARITY_BORDER, RARITY_LABEL, ROLE_LABEL, enhanceMult, equipBonusFor, equipName, gradeMult, gradeStars } from '../../data/stamps'
+import { ELEMENT_LABEL, CLASS_DESC, EQUIP_RARITY_COLOR, EQUIP_RARITY_LABEL, EQUIP_SLOT_ICON, RANK_LABEL, RARITY_LABEL, ROLE_LABEL, enhanceMult, equipBonusFor, equipName, gradeMult, gradeStars } from '../../data/stamps'
 import type { EquipItem, EquippedPair, Grade, StampDef } from '../../game/types'
-import type { CSSProperties } from 'react'
 import { Crown, Heart, Shield, Swords, Wind, X } from 'lucide-react'
-import { CardArtSwap, getCardFaces, resolveCardFx } from '../cardFx'
+import { CardArtSwap, borderClassName, getCardFaces, glossClassName, resolveCardFx } from '../cardFx'
 import { SkillIcon } from '../SkillIcon'
 import { ElementIcon } from '../ElementIcon'
+import { StampArtImg } from '../StampArt'
 import { skillIconSrc } from '../../data/skillAssets'
 
 /** Modal chi tiết tem (v20): bấm vào thẻ bất kỳ để mở — đầy đủ chỉ số, kỹ năng, lớp. */
@@ -44,10 +44,17 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
       <div className="modal-card modal-pop nft-panel nft-panel-roomy w-full max-w-md" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header flex items-start justify-between">
           <div className="flex gap-3">
-            <div className={`nft-portrait relative h-28 w-28 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br ${def.gradient} shadow-lg`} style={{ border: `3px solid ${RARITY_BORDER[def.rarity]}`, '--c': RARITY_BORDER[def.rarity] } as CSSProperties}>
-              {detailSwapOn ? (
-                <CardArtSwap faces={detailFaces} style={detailFx.swap} emojiClassName="text-6xl" />
-              ) : def.art ? <img src={def.art} alt={def.name} className="h-full w-full object-cover object-top" style={evolved ? { filter: 'saturate(1.5) brightness(1.08)' } : undefined} /> : <div className="flex h-full items-center justify-center text-6xl">{portraitEmoji}</div>}
+            {/* v92: khung ảnh dùng viền chạy 2 cung theo bậc như thẻ Bộ tem
+                (NftSlot classes + .cfx-line), ôm sát ảnh, không khoảng xám. */}
+            <div data-testid="detail-portrait-frame" className={`nft-slot nft-slot--${def.rarity} ${borderClassName(detailFx)} detail-portrait-frame relative h-28 w-28 shrink-0`}>
+              <span className="cfx-line-glow" aria-hidden><span className="cfx-line-rot" aria-hidden /></span>
+              <span className="cfx-line" aria-hidden><span className="cfx-line-rot" aria-hidden /></span>
+              <div className={`relative h-full w-full overflow-hidden rounded-[13px] bg-gradient-to-br ${def.gradient}`}>
+                {detailSwapOn ? (
+                  <CardArtSwap faces={detailFaces} style={detailFx.swap} emojiClassName="text-6xl" />
+                ) : def.art ? <StampArtImg src={def.art} fallback={def.artFallback} alt={def.name} className="h-full w-full object-cover object-top" style={evolved ? { filter: 'saturate(1.5) brightness(1.08)' } : undefined} /> : <div className="flex h-full items-center justify-center text-6xl">{portraitEmoji}</div>}
+                <span className={glossClassName(detailFx)} aria-hidden />
+              </div>
             </div>
             <div className="min-w-0">
               <p className="text-lg font-black leading-tight">{isLeader ? <Crown size={16} className="mr-1 inline text-amber-300" /> : null}{evolved ? '✦ ' : ''}{def.name}{enhanceLevel > 0 ? ` +${enhanceLevel}` : ''}</p>

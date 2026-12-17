@@ -7,7 +7,7 @@ import { playAttack, playHit, playLose, playSkill, playWin } from '../../game/so
 import type { BattleUnit } from '../../game/types'
 import { activeUnit } from '../../game/types'
 import type { GameApi } from '../../game/useGame'
-import { LEADER_SKILLS, equipBonusFromPair, randomQuoteFromPool, stampMapWith } from '../../data/stamps'
+import { LEADER_SKILLS, equipBonusFromPair, randomQuoteFromPool, stampMapWithRarity } from '../../data/stamps'
 import type { TeamSnapshot } from '../../lib/live'
 import { DISCONNECT_GRACE_SECONDS, LIVE_WIN_HONOUR, TURN_SECONDS, buildLiveUnits, openLiveChannel, recordLiveResult, sendLiveAction } from '../../lib/live'
 import type { LiveActionMsg, LiveMatchRow, LiveTag } from '../../lib/live'
@@ -34,7 +34,7 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
   const [battle, setBattle] = useState<BattleState>(() => {
     const mySnap = myTag === 'p1' ? match.player1_snapshot : match.player2_snapshot
     const foeSnap = myTag === 'p1' ? match.player2_snapshot : match.player1_snapshot
-    const infoOf = (snap: TeamSnapshot) => leaderSkillInfo(snap.team, snap.leader, snap.enhance, snap.evolved, (k) => equipBonusFromPair(snap.equipment?.[k]), stampMapWith(snap.customStamps))
+    const infoOf = (snap: TeamSnapshot) => leaderSkillInfo(snap.team, snap.leader, snap.enhance, snap.evolved, (k) => equipBonusFromPair(snap.equipment?.[k]), stampMapWithRarity(snap.customStamps, snap.rarityUp))
     return {
       stageId: 0,
       units: buildLiveUnits(match, myTag),

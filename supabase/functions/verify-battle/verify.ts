@@ -49,6 +49,8 @@ export interface DefenderProfile {
   /** Trang bị đội thủ (v41) — CHỈ lấy từ cột profiles.equipment, cùng nguồn
    *  client nhìn thấy khi thách đấu; không lấy từ save_data để 2 bên không lệch. */
   equipment?: TeamSnapshotInput['equipment']
+  /** Bậc tiến hóa đội thủ (v97) — lấy từ cột profiles.rarity_up như trang bị. */
+  rarityUp?: TeamSnapshotInput['rarityUp']
 }
 
 export interface LiveMatchRowInput {
@@ -100,6 +102,7 @@ function snapshotMatchesSave(snap: TeamSnapshotInput, save: GameState): string |
     if ((save.collection[ck] ?? 0) <= 0) return `Không sở hữu tem ${slot.key} bậc ${slot.grade}.`
     if ((snap.enhance[ck] ?? 0) !== (save.enhance[ck] ?? 0)) return 'Cấp cường hóa không khớp dữ liệu đã lưu.'
     if (!!snap.evolved[ck] !== !!save.evolved[ck]) return 'Trạng thái tiến hóa không khớp dữ liệu đã lưu.'
+    if ((snap.rarityUp?.[slot.key] ?? null) !== ((save.rarityUp ?? {})[slot.key] ?? null)) return 'Bậc tiến hóa không khớp dữ liệu đã lưu.'
   }
   const leaderSame =
     (!snap.leader && !save.leader) ||
@@ -148,6 +151,7 @@ function toSnapshot(state: GameState): TeamSnapshotInput {
     leader: state.leader,
     customStamps: state.customStamps,
     equipment,
+    rarityUp: state.rarityUp ?? {},
   }
 }
 
@@ -159,6 +163,7 @@ function defenderToSnapshot(d: DefenderProfile): TeamSnapshotInput {
     leader: d.leader,
     customStamps: d.customStamps,
     equipment: d.equipment,
+    rarityUp: d.rarityUp,
   }
 }
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ONLINE_WIN_HONOUR } from '../lib/online'
-import { ACHIEVEMENTS, BUILDING_MAP, CUSTOM_BUDGET, CUSTOM_MAX, CUSTOM_SPD_MIN, ENHANCE_MAX, EQUIP_ENHANCE_MAX, EQUIP_INVENTORY_MAX, EQUIP_RARITY_LABEL, EQUIP_SLOT_LABEL, EVOLVE_MAT_CHAOS, EVOLVE_MAT_SAME, EVOLVE_MIN_ENHANCE, HONOUR_MILESTONES, LOGIN_REWARDS, MATERIAL_STAMPS, MAX_STAGE_ID, PACK_COST, PITY_THRESHOLD, RANK_LABEL, SACRIFICE_COINS, SHOP_ITEM_MAP, STAMP_MAP, STAMPS, STAGES, WEEKLY_MISSIONS, bossEquipWeights, buildingPending, buildingRate, buildingUpgradeCost, customPoints, customSkillCap, customSkillDesc, DEFAULT_ELEMENT_QUOTES, enhanceCost, equipEnhanceCost, equipName, equipSellCoins, evolveCost, loginRewardState, materialFor, matKey, rollEquip, rollNewbieGift, rollPackItem, rollRareStamp, shopBoughtToday, stampMapWith, sweepCoins, sweepsLeftToday } from '../data/stamps'
-import { achievementDone, createGame, loadGame, normalizeSave, saveGame, todayKey, weekKey } from './engine'
+import { ACHIEVEMENTS, BUILDING_MAP, CUSTOM_BUDGET, CUSTOM_MAX, CUSTOM_SPD_MIN, ENHANCE_MAX, EQUIP_ENHANCE_MAX, EQUIP_INVENTORY_MAX, EQUIP_RARITY_LABEL, EQUIP_SLOT_LABEL, EVOLVE_MAT_CHAOS, EVOLVE_MAT_SAME, EVOLVE_MIN_ENHANCE, FEED_COINS_PER_STAMP, HONOUR_MILESTONES, LOGIN_REWARDS, MATERIAL_STAMP_MAP, MATERIAL_STAMPS, MAX_STAGE_ID, NEXT_RARITY, PACK_COST, PITY_THRESHOLD, RANK_LABEL, RARITY_EVOLVE_COST, SACRIFICE_COINS, SHOP_ITEM_MAP, STAMP_MAP, STAMPS, STAGES, WEEKLY_MISSIONS, bossEquipWeights, buildingPending, buildingRate, buildingUpgradeCost, customPoints, customSkillCap, customSkillDesc, DEFAULT_ELEMENT_QUOTES, effectiveDef, enhanceCost, enhanceXpNeeded, equipEnhanceCost, equipName, equipSellCoins, evolveCost, feedMaterialPoints, feedPoints, loginRewardState, materialFor, matKey, rollEquip, rollNewbieGift, rollPackItem, rollRareStamp, shopBoughtToday, stampMapWith, sweepCoins, sweepsLeftToday } from '../data/stamps'
+import { achievementDone, createGame, loadGame, normalizeSave, reservedStampCounts, saveGame, todayKey, weekKey } from './engine'
 import type { BuildingKey, Element, EquipItem, EquipRarity, EquipSlot, GameState, Grade, Rarity, Role, SkillEffect, StampDef, TeamSlot } from './types'
 import { collKey } from './types'
 
@@ -258,6 +258,7 @@ export function useGame() {
         coins: p.coins - cost.coins,
         materials: { ...p.materials, [element]: p.materials[element] - 1, chaos: p.materials.chaos - cost.chaos },
         enhance: { ...p.enhance, [k]: level + 1 },
+        enhanceXp: { ...p.enhanceXp, [k]: 0 },
       }, 'w-enhance')
     }, 'Cường hóa thành công! +7% chỉ số.')
   }, [update])
@@ -280,6 +281,7 @@ export function useGame() {
         coins: p.coins - SACRIFICE_COINS,
         collection: { ...p.collection, [matKey(useKey)]: p.collection[matKey(useKey)] - 1 },
         enhance: { ...p.enhance, [k]: level + 1 },
+        enhanceXp: { ...p.enhanceXp, [k]: 0 },
       }, 'w-enhance')
     }, 'Đã hiến tem Nguyên liệu! +1 cấp cường hóa.')
   }, [update])
@@ -304,6 +306,106 @@ export function useGame() {
         evolved: { ...p.evolved, [k]: true },
       }
     }, 'Tiến hóa thành công! Kỹ năng mới + hình mới đã mở.')
+  }, [update])
+
+  /**
+   * Cường hóa ăn tem (v97, cơ chế game gốc): ép các tem nguyên liệu đã chọn
+   * (`picks`: khóa collection `key|bậc` hoặc `mat|key` + số lượng) vào tem
+   * chính để nhận điểm kinh nghiệm; cùng hệ +50%, bậc/lớp nguyên liệu càng
+   * cao điểm càng nhiều. Không ép được số bản đang giữ chỗ trong đội/thủ
+   * lĩnh/đội thủ, và luôn giữ lại ít nhất 1 bản của chính nhóm tem chính.
+   * Phí FEED_COINS_PER_STAMP xu mỗi tem chiến đấu (tem Ngọc miễn phí).
+   * Điểm thừa tràn sang cấp tiếp theo; chạm +10 thì điểm thừa bỏ.
+   */
+  const feedEnhance = useCallback((key: string, grade: Grade, picks: { collKey: string; count: number }[]) => {
+    update((p) => {
+      const k = collKey(key, grade)
+      const level0 = p.enhance[k] ?? 0
+      if (level0 >= ENHANCE_MAX || (p.collection[k] ?? 0) <= 0 || picks.length === 0) return null
+      const main = lookupDef(p, key)
+      const defs = stampMapWith(p.customStamps)
+      const reserve = reservedStampCounts(p)
+      const collection = { ...p.collection }
+      let points = 0
+      let stampCount = 0
+      for (const pick of picks) {
+        const n = Math.floor(pick.count)
+        if (n <= 0) return null
+        if (pick.collKey.startsWith('mat|')) {
+          const mat = MATERIAL_STAMP_MAP[pick.collKey.slice(4)]
+          if (!mat || (collection[pick.collKey] ?? 0) < n) return null
+          points += feedMaterialPoints(main, mat) * n
+          collection[pick.collKey] -= n
+        } else {
+          const [fKey, fGradeRaw] = pick.collKey.split('|')
+          const fGrade = Number(fGradeRaw) as Grade
+          const fodder = defs[fKey]
+          if (!fodder || ![1, 2, 3].includes(fGrade)) return null
+          // Số bản ép được: trừ số đang giữ chỗ; nhóm của chính tem chính
+          // luôn giữ lại ít nhất 1 bản.
+          const keep = Math.max(reserve[pick.collKey] ?? 0, pick.collKey === k ? 1 : 0)
+          if ((collection[pick.collKey] ?? 0) - keep < n) return null
+          points += feedPoints(main, effectiveDef(fodder, p.rarityUp[fKey]), fGrade) * n
+          collection[pick.collKey] -= n
+          stampCount += n
+        }
+      }
+      const coinsCost = stampCount * FEED_COINS_PER_STAMP
+      if (points <= 0 || p.coins < coinsCost) return null
+      let level = level0
+      let xp = (p.enhanceXp[k] ?? 0) + points
+      while (level < ENHANCE_MAX && xp >= enhanceXpNeeded(level)) {
+        xp -= enhanceXpNeeded(level)
+        level += 1
+      }
+      if (level >= ENHANCE_MAX) xp = 0
+      const gained = level - level0
+      return bumpWeekly({
+        ...p,
+        coins: p.coins - coinsCost,
+        collection,
+        enhance: { ...p.enhance, [k]: level },
+        enhanceXp: { ...p.enhanceXp, [k]: xp },
+        toast: gained > 0
+          ? `Ép tem thành công! +${points} điểm, ${main.name} lên cường hóa +${level}.`
+          : `Ép tem thành công! +${points} điểm kinh nghiệm (${xp}/${enhanceXpNeeded(level)} cho cấp +${level + 1}).`,
+      }, 'w-enhance', Math.max(1, gained))
+    })
+  }, [update])
+
+  /**
+   * Tiến hóa lên bậc độ hiếm (v97): tem cường hóa tối đa +10 + đủ Ngọc
+   * nguyên liệu theo hệ/Hỗn Mang + xu (+ ngọc ở bậc cao) thì lên bậc thật
+   * N→R→SR→SSR→UR, không xác suất thất bại. Giữ sao ghép, cấp cường hóa,
+   * trang bị và trạng thái tiến hóa chiêu; bậc mới áp cho mọi bản của tem.
+   */
+  const evolveRarity = useCallback((key: string, grade: Grade) => {
+    update((p) => {
+      const k = collKey(key, grade)
+      if ((p.collection[k] ?? 0) <= 0 || (p.enhance[k] ?? 0) < ENHANCE_MAX) return null
+      const base = lookupDef(p, key)
+      const current = effectiveDef(base, p.rarityUp[key]).rarity
+      const next = NEXT_RARITY[current]
+      if (!next) return null
+      const cost = RARITY_EVOLVE_COST[next]
+      if (!cost) return null
+      const sameKey = matKey(materialFor(base.element).key)
+      const chaosKey = matKey('ngoc-hon-mang')
+      if (p.coins < cost.coins || p.gems < cost.gems) return null
+      if ((p.collection[sameKey] ?? 0) < cost.matSame || (p.collection[chaosKey] ?? 0) < cost.matChaos) return null
+      return {
+        ...p,
+        coins: p.coins - cost.coins,
+        gems: p.gems - cost.gems,
+        collection: {
+          ...p.collection,
+          [sameKey]: p.collection[sameKey] - cost.matSame,
+          [chaosKey]: p.collection[chaosKey] - cost.matChaos,
+        },
+        rarityUp: { ...p.rarityUp, [key]: next },
+        toast: `Tiến hóa bậc thành công! ${base.name} đã lên ${RANK_LABEL[next]}${next === 'purple' || next === 'orange' ? ', mở hệ phụ + chiêu 2' : ''}.`,
+      }
+    })
   }, [update])
 
   /** Tách 1 tem thừa (còn ít nhất 1 tem sau khi tách) thành 1 đá cùng hệ + 20 xu. */
@@ -601,7 +703,7 @@ export function useGame() {
       input.spd >= CUSTOM_SPD_MIN && input.spd <= budget.spdCap &&
       customPoints(input.hp, input.atk, input.def) <= budget.points + 0.01 &&
       input.skillMult > 0 && input.skillMult <= cap + 0.001 &&
-      (!input.art || (input.art.startsWith('data:image/') && input.art.length <= 90000))
+      (!input.art || ((input.art.startsWith('data:image/') && input.art.length <= 90000) || /^icons\/[a-z0-9-]+\.png$/.test(input.art)))
     if (!valid) return null
     let created: string | null = null
     setState((prev) => {
@@ -656,12 +758,16 @@ export function useGame() {
       const evolved = { ...p.evolved }
       const equipped = { ...p.equipped }
       delete equipped[key]
+      const rarityUp = { ...p.rarityUp }
+      delete rarityUp[key]
+      const enhanceXp = { ...p.enhanceXp }
       for (const grade of [1, 2, 3] as Grade[]) {
         delete collection[collKey(key, grade)]
         delete enhance[collKey(key, grade)]
         delete evolved[collKey(key, grade)]
+        delete enhanceXp[collKey(key, grade)]
       }
-      return { ...p, customStamps: p.customStamps.filter((c) => c.key !== key), collection, enhance, evolved, equipped }
+      return { ...p, customStamps: p.customStamps.filter((c) => c.key !== key), collection, enhance, evolved, equipped, rarityUp, enhanceXp }
     }, 'Đã xóa tem tự tạo.')
   }, [update])
 
@@ -865,6 +971,6 @@ export function useGame() {
     saveGame(fresh)
   }, [])
 
-  return { state, replaceState, notify, merge, setTeamSlot, switchTeam, renameTeam, equipItem, unequipItem, enhanceEquip, sellEquip, openPack, applyBattleResult, resetGame, setLeader, enhance, evolve, dismantle, sacrificeEnhance, buildBuilding, upgradeBuilding, collectBuilding, setDefenseSlot, applyArenaResult, applyOnlineArenaResult, claimDailyChest, claimWeeklyMission, claimAchievement, dismantleAll, createCustomStamp, buyCustomCopy, deleteCustomStamp, toggleMute, claimNewbieGift, redeemGiftcode, buyShopItem, claimLoginReward, sweepStage, setBattleSpeed }
+  return { state, replaceState, notify, merge, setTeamSlot, switchTeam, renameTeam, equipItem, unequipItem, enhanceEquip, sellEquip, openPack, applyBattleResult, resetGame, setLeader, enhance, evolve, feedEnhance, evolveRarity, dismantle, sacrificeEnhance, buildBuilding, upgradeBuilding, collectBuilding, setDefenseSlot, applyArenaResult, applyOnlineArenaResult, claimDailyChest, claimWeeklyMission, claimAchievement, dismantleAll, createCustomStamp, buyCustomCopy, deleteCustomStamp, toggleMute, claimNewbieGift, redeemGiftcode, buyShopItem, claimLoginReward, sweepStage, setBattleSpeed }
 }
 export type GameApi = ReturnType<typeof useGame>

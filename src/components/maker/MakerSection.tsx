@@ -3,7 +3,7 @@ import { Camera, Wand2 } from 'lucide-react'
 import { ElementIcon } from '../ElementIcon'
 import { NftSlot } from '../NftSlot'
 import {
-  CUSTOM_BUDGET, CUSTOM_EMOJIS, CUSTOM_GRADIENTS, CUSTOM_MAX, CUSTOM_SPD_MIN,
+  CUSTOM_BUDGET, CUSTOM_GRADIENTS, CUSTOM_MAX, CUSTOM_SPD_MIN,
   ELEMENT_LABEL, RANK_LABEL, RARITY_LABEL, RARITY_ORDER, ROLE_LABEL,
   customPoints, customSkillCap, customSkillDesc,
 } from '../../data/stamps'
@@ -11,6 +11,15 @@ import type { Element, GameState, Grade, Rarity, Role, SkillEffect, StampDef } f
 import { collKey } from '../../game/types'
 import type { GameApi } from '../../game/useGame'
 import { useMemo, useState } from 'react'
+
+/** v94 — hình mặc định cho tem tự tạo: icon vẽ bobkingg (CC0) có sẵn
+ *  trong public/icons, thay hàng chọn emoji cũ. Tem cũ dùng emoji vẫn
+ *  hiện bình thường (emoji giữ làm fallback khi thiếu file). */
+const CUSTOM_ART_PRESETS = [
+  'icons/hoa-long.png', 'icons/thuy-long.png', 'icons/loi-than.png', 'icons/ky-lan-bong-toi.png',
+  'icons/phuong-hoang.png', 'icons/quy-vuc-sau.png', 'icons/than-ho-loi.png', 'icons/bang-ma.png',
+  'icons/hoa-ho-ly.png', 'icons/gau-bang.png', 'icons/ong-vang.png', 'icons/cua-da.png',
+]
 
 /** Chỉ số mặc định khi đổi bậc: chia ngân sách HP 45% · Công 35% · Thủ 20%, kẹp trong trần. */
 function defaultStats(rarity: Rarity): { hp: number; atk: number; def: number; spd: number } {
@@ -68,7 +77,7 @@ export function MakerSection({ state, g, onDetail }: { state: GameState; g: Game
   const [element, setElement] = useState<Element>('water')
   const [role, setRole] = useState<Role>('human')
   const [rarity, setRarity] = useState<Rarity>('green')
-  const [emoji, setEmoji] = useState('🧙')
+  const [presetArt, setPresetArt] = useState(CUSTOM_ART_PRESETS[0])
   const [gradient, setGradient] = useState(CUSTOM_GRADIENTS[0])
   const [skillEffect, setSkillEffect] = useState<SkillEffect>('damage')
   const [skillName, setSkillName] = useState('Kỹ Năng Mới')
@@ -84,11 +93,11 @@ export function MakerSection({ state, g, onDetail }: { state: GameState; g: Game
   const cap = customSkillCap(skillEffect, rarity, energyCost)
 
   const preview: StampDef = useMemo(() => ({
-    key: 'preview', name: name.trim() || 'Tem Mới', element, role, rarity, emoji, gradient, art,
+    key: 'preview', name: name.trim() || 'Tem Mới', element, role, rarity, emoji: '🧙', gradient, art: art ?? presetArt,
     hp: stats.hp, atk: stats.atk, def: stats.def, spd: stats.spd,
     skillName, skillDesc: customSkillDesc(skillEffect, skillMult), skillEffect, skillMult, energyCost,
     isCustom: true,
-  }), [name, element, role, rarity, emoji, gradient, art, stats, skillName, skillEffect, skillMult, energyCost])
+  }), [name, element, role, rarity, gradient, art, presetArt, stats, skillName, skillEffect, skillMult, energyCost])
 
   /** Đổi bậc: đặt lại chỉ số/cost/hệ số theo ngân sách bậc mới. */
   const changeRarity = (r: Rarity) => {
@@ -142,7 +151,7 @@ export function MakerSection({ state, g, onDetail }: { state: GameState; g: Game
         onChange={(e) => setStat(field, Number(e.target.value))}
         className="min-w-0 flex-1 accent-violet-400" />
       <span className="w-10 shrink-0 text-right text-sm font-black">{stats[field]}</span>
-      <span className="w-16 shrink-0 text-[10px] text-white/40">trần {min}–{max}</span>
+      <span className="w-16 shrink-0 text-[10px] text-white/65">trần {min}–{max}</span>
     </div>
   )
 
@@ -200,7 +209,7 @@ export function MakerSection({ state, g, onDetail }: { state: GameState; g: Game
             {sliderRow('atk', 'Công', budget.atk[0], budget.atk[1])}
             {sliderRow('def', 'Thủ', budget.def[0], budget.def[1])}
             {sliderRow('spd', 'Tốc', CUSTOM_SPD_MIN, budget.spdCap)}
-            <p className="text-[11px] text-white/50">Điểm = HP/3,2 + Công×1,7 + Thủ×1,9 (chỉ số sau nội tại lớp, đúng số trong trận). Kéo thanh trượt không vượt được ngân sách và trần từng chỉ số.</p>
+            <p className="text-[11px] text-white/70">Điểm = HP/3,2 + Công×1,7 + Thủ×1,9 (chỉ số sau nội tại lớp, đúng số trong trận). Kéo thanh trượt không vượt được ngân sách và trần từng chỉ số.</p>
           </div>
 
           <p className="mb-1 text-xs font-bold text-white/70">Kỹ năng</p>
@@ -218,7 +227,7 @@ export function MakerSection({ state, g, onDetail }: { state: GameState; g: Game
               onChange={(e) => setSkillMult(Math.min(cap, Number(e.target.value)))}
               className="min-w-0 flex-1 accent-violet-400" />
             <span className="w-10 shrink-0 text-right text-sm font-black">×{skillMult.toFixed(2)}</span>
-            <span className="w-16 shrink-0 text-[10px] text-white/40">trần ×{cap.toFixed(2)}</span>
+            <span className="w-16 shrink-0 text-[10px] text-white/65">trần ×{cap.toFixed(2)}</span>
           </div>
           <div className="mb-3 flex items-center gap-1.5">
             <span className="w-16 shrink-0 text-xs font-bold text-white/70">Năng lượng</span>
@@ -232,7 +241,7 @@ export function MakerSection({ state, g, onDetail }: { state: GameState; g: Game
                 {budget.altEnergyCost}⚡ (trần hệ số −0,2)
               </button>
             ) : null}
-            <span className="text-[11px] text-white/50">Chiêu tiến hóa: ×{(cap + 0.6).toFixed(2)}</span>
+            <span className="text-[11px] text-white/70">Chiêu tiến hóa: ×{(cap + 0.6).toFixed(2)}</span>
           </div>
 
           <p className="mb-1 text-xs font-bold text-white/70">Ảnh cá nhân (tùy chọn)</p>
@@ -250,16 +259,18 @@ export function MakerSection({ state, g, onDetail }: { state: GameState; g: Game
               </>
             ) : null}
           </div>
-          <p className="mb-3 text-[11px] text-white/50">
+          <p className="mb-3 text-[11px] text-white/70">
             Ảnh được cắt vuông, thu nhỏ và nén ngay trên máy rồi lưu vào save — chơi online đối thủ sẽ thấy ảnh này.
             {artError ? <span className="font-bold text-rose-300"> {artError}</span> : null}
           </p>
 
-          <p className="mb-1 text-xs font-bold text-white/70">Hình emoji (khi không có ảnh)</p>
-          <div className="mb-3 flex flex-wrap gap-1">
-            {CUSTOM_EMOJIS.map((em) => (
-              <button key={em} data-testid={`maker-emoji-${em}`} onClick={() => setEmoji(em)}
-                className={`compact-emoji flex h-10 w-10 items-center justify-center rounded-xl text-2xl ring-1 ${emoji === em ? 'bg-violet-500 ring-violet-400' : 'bg-white/10 ring-white/20'}`}>{em}</button>
+          <p className="mb-1 text-xs font-bold text-white/70">Hình mặc định (khi không tải ảnh)</p>
+          <div className="mb-3 grid grid-cols-6 gap-1.5">
+            {CUSTOM_ART_PRESETS.map((src, i) => (
+              <button key={src} data-testid={`maker-preset-${i}`} onClick={() => setPresetArt(src)} aria-label={`Hình mặc định ${i + 1}`}
+                className={`overflow-hidden rounded-xl ring-2 transition ${presetArt === src && !art ? 'ring-amber-300' : 'ring-white/20 hover:ring-white/50'}`}>
+                <img src={src} alt="" draggable={false} className="aspect-square w-full object-cover" style={{ imageRendering: 'pixelated' }} />
+              </button>
             ))}
           </div>
           <p className="mb-1 text-xs font-bold text-white/70">Màu nền</p>
@@ -272,7 +283,7 @@ export function MakerSection({ state, g, onDetail }: { state: GameState; g: Game
           <button data-testid="maker-create" disabled={!canCreate}
             onClick={() => {
               const key = g.createCustomStamp({
-                name, element, role, rarity, emoji, gradient, art,
+                name, element, role, rarity, emoji: '🧙', gradient, art: art ?? presetArt,
                 hp: stats.hp, atk: stats.atk, def: stats.def, spd: stats.spd,
                 skillEffect, skillName, skillMult, energyCost,
               })

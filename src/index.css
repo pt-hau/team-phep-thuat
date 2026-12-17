@@ -68,11 +68,11 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
 /* Nền cảnh riêng từng trang (v19): ảnh phủ kín + lớp tối mờ để chữ đọc rõ.
    Lớp nền trang đặt ở z -20/-15 (xem App.tsx) để hạt tuyết z âm vẫn thấy được. */
 .scene-bg { position: absolute; inset: 0; background-size: cover; background-position: center; pointer-events: none; }
-.scene-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,3,18,.62) 0%, rgba(7,3,18,.38) 45%, rgba(7,3,18,.78) 100%); }
+.scene-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,3,18,.48) 0%, rgba(7,3,18,.26) 45%, rgba(7,3,18,.64) 100%); }
 /* --- Phong cách NFT anime ma mị (v22): panel kính tối + viền gradient phát sáng --- */
 .nft-panel { position: relative; border-radius: 14px; padding: .65rem .8rem;
-  background: linear-gradient(165deg, rgba(28,13,56,.94), rgba(9,5,26,.96));
-  border: 1px solid rgba(167,139,250,.32);
+  background: linear-gradient(165deg, rgba(46,24,88,.92), rgba(22,12,48,.94));
+  border: 1px solid rgba(167,139,250,.42);
   box-shadow: 0 10px 28px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.08); }
 .nft-panel::before { content: ''; position: absolute; top: -1px; left: 12%; right: 12%; height: 2px; border-radius: 999px;
   background: linear-gradient(90deg, transparent, rgba(245,197,66,.9), rgba(167,139,250,.9), transparent); pointer-events: none; }
@@ -88,7 +88,7 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
   filter: drop-shadow(0 2px 6px rgba(0,0,0,.55)); }
 /* Panel/khung kiểu cũ — giữ tên để tương thích, đổi sang diện mạo mới. */
 .gold-frame { border: 1px solid rgba(245,197,66,.55); box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 0 22px rgba(139,92,246,.28), inset 0 0 18px rgba(139,92,246,.12); }
-.panel-magic { background: linear-gradient(160deg, rgba(28,13,56,.94), rgba(9,5,26,.96)); border-radius: 14px; border: 1px solid rgba(167,139,250,.28); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 8px 24px rgba(0,0,0,.45); }
+.panel-magic { background: linear-gradient(160deg, rgba(46,24,88,.92), rgba(22,12,48,.94)); border-radius: 14px; border: 1px solid rgba(167,139,250,.28); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 8px 24px rgba(0,0,0,.45); }
 /* Nút bấm NFT: gradient + glow + hover nhấc lên + nhấn chìm xuống. */
 .nft-btn { display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
   border-radius: 999px; padding: .55rem 1.05rem; font-size: .85rem; font-weight: 800; line-height: 1.2;
@@ -105,7 +105,7 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
 .btn-danger { background: linear-gradient(180deg, #fb7185, #dc2626); border-color: rgba(254,205,211,.5); box-shadow: 0 6px 18px rgba(220,38,38,.45), inset 0 1px 0 rgba(255,255,255,.25); }
 .btn-fuchsia { background: linear-gradient(180deg, #e879f9, #a21caf); border-color: rgba(245,208,254,.5); box-shadow: 0 6px 18px rgba(192,38,211,.45), inset 0 1px 0 rgba(255,255,255,.25); }
 .btn-sky { background: linear-gradient(180deg, #7dd3fc, #0284c7); color: #082f49; border-color: rgba(186,230,253,.7); box-shadow: 0 6px 18px rgba(2,132,199,.4), inset 0 1px 0 rgba(255,255,255,.5); text-shadow: none; }
-.btn-ghost { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.2); box-shadow: none; }
+.btn-ghost { background: rgba(167,139,250,.16); border-color: rgba(196,181,253,.35); box-shadow: none; }
 .btn-sm { padding: .32rem .7rem; font-size: .75rem; }
 /* Nút cho chữ dài trong cột hẹp (trang Cường hóa): cho phép xuống 2 dòng
    thay vì nowrap rồi bị cắt (v34 — .nft-btn có white-space: nowrap nên
@@ -114,15 +114,15 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
 .btn-icon { padding: .45rem; }
 /* Chip thông tin nhỏ gọn + ô nhập liệu. */
 .nft-chip { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px;
-  background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16);
+  background: rgba(167,139,250,.16); border: 1px solid rgba(196,181,253,.3);
   padding: .3rem .7rem; font-size: .78rem; font-weight: 700; line-height: 1.2; white-space: nowrap; }
 .nft-chip-jade { background: rgba(16,185,129,.18); border-color: rgba(110,231,183,.45); color: #a7f3d0; }
-.nft-inner { background: rgba(9,5,26,.6); border: 1px solid rgba(255,255,255,.09); border-radius: 12px; padding: .55rem .65rem; }
+.nft-inner { background: rgba(52,32,96,.5); border: 1px solid rgba(196,181,253,.22); border-radius: 12px; padding: .55rem .65rem; }
 .nft-inner-sm { padding: .4rem .5rem; }
 .nft-input { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18); border-radius: .75rem;
   padding: .55rem .8rem; font-weight: 700; font-size: .9rem; color: #fff; outline: none; width: 100%; }
 .nft-input:focus { border-color: rgba(167,139,250,.7); box-shadow: 0 0 0 3px rgba(139,92,246,.25); }
-.nft-input::placeholder { color: rgba(255,255,255,.4); font-weight: 500; }
+.nft-input::placeholder { color: rgba(255,255,255,.62); font-weight: 500; }
 /* Hiệu ứng foil/holo cũ cho thẻ SSR/UR (v20/v22) — đã thay bằng registry
    cardFx v24 (class cfx-g-* trong src/card-fx.css), xóa để khỏi chết. */
 /* Modal v20: xuất hiện nảy nhẹ. */

@@ -1,7 +1,9 @@
 import { StampCard } from '../StampCard'
 import { PlayerAvatar } from '../PlayerAvatar'
 import { NftSlot } from '../NftSlot'
-import { HONOUR_MILESTONES, HONOUR_TO_UNLOCK_STAGE8, STAMP_MAP, rivalsForDay, stampMapWith } from '../../data/stamps'
+import { HONOUR_MILESTONES, HONOUR_TO_UNLOCK_STAGE8, RANK_LABEL, STAMP_MAP, gradeStars, rivalsForDay, stampMapWithRarity } from '../../data/stamps'
+import { StampArtImg } from '../StampArt'
+import { ElementIcon } from '../ElementIcon'
 import { todayKey } from '../../game/engine'
 import type { GameState, Grade, StampDef, TeamSlot } from '../../game/types'
 import type { GameApi } from '../../game/useGame'
@@ -36,6 +38,29 @@ function ArenaCard({ bg, testId, children }: { bg: string; testId?: string; chil
       style={{ backgroundImage: `linear-gradient(rgba(6,3,18,.78), rgba(6,3,18,.86)), url(${bg})`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
       <div className="relative p-3">{children}</div>
     </div>
+  )
+}
+
+const MINI_RING: Record<StampDef['rarity'], string> = {
+  white: 'ring-slate-300/70', green: 'ring-emerald-400/80', blue: 'ring-sky-400/80',
+  purple: 'ring-fuchsia-400/90', orange: 'ring-amber-300',
+}
+
+/** v94 — tem mini thật (ảnh + bậc + sao + icon hệ) thay ô emoji B1/B2
+ *  trên thẻ đối thủ giả lập/online. */
+function MiniStamp({ def, grade }: { def: StampDef; grade: Grade }) {
+  return (
+    <span className={`relative block min-w-0 flex-1 overflow-hidden rounded-lg bg-gradient-to-br ${def.gradient} ring-2 ${MINI_RING[def.rarity]}`}
+      title={`${def.name} · ${RANK_LABEL[def.rarity]} · Bậc ${grade}`}>
+      <span className="relative block aspect-[3/4]">
+        {def.art
+          ? <StampArtImg src={def.art} fallback={def.artFallback} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-top" />
+          : <span className="absolute inset-0 flex items-center justify-center"><ElementIcon element={def.element} size={30} /></span>}
+        <span className="absolute left-0.5 top-0.5"><ElementIcon element={def.element} size={15} /></span>
+        <span className="absolute right-0.5 top-0.5 rounded bg-black/55 px-1 text-[9px] font-black leading-tight text-amber-200">{RANK_LABEL[def.rarity]}</span>
+        <span className="absolute inset-x-0 bottom-0 bg-black/55 py-px text-center text-[9px] font-black leading-tight text-amber-300">{gradeStars(grade)}</span>
+      </span>
+    </span>
   )
 }
 
@@ -139,7 +164,7 @@ export function ArenaSection({ state, g, defsMap, teamSlotsOwned, onStartArena, 
             ) : (
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {online.opponents.map((opp, i) => {
-                  const oppDefs = stampMapWith(opp.customStamps)
+                  const oppDefs = stampMapWithRarity(opp.customStamps, opp.rarityUp)
                   return (
                     <div key={opp.id} className="nft-inner">
                       <div className="flex items-center gap-2">
@@ -153,7 +178,7 @@ export function ArenaSection({ state, g, defsMap, teamSlotsOwned, onStartArena, 
                         {opp.defenseTeam.filter(Boolean).map((t, j) => {
                           const d = oppDefs[t!.key]
                           if (!d) return null
-                          return <span key={j} className="flex-1 rounded-lg bg-white/5 p-1 text-center text-[10px] ring-1 ring-white/10" title={`${d.name} · Bậc ${t!.grade}`}>{d.emoji}<br />B{t!.grade}</span>
+                          return <MiniStamp key={j} def={d} grade={t!.grade} />
                         })}
                       </div>
                       <button data-testid={`online-arena-${i}`} disabled={teamSlotsOwned.length === 0} onClick={() => online.onStartOnline(opp)}
@@ -208,12 +233,14 @@ export function ArenaSection({ state, g, defsMap, teamSlotsOwned, onStartArena, 
             <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
               {rivals.map((rival, i) => (
                 <div key={rival.name} className="nft-inner">
-                  <p className="text-4xl">{rival.emoji}</p>
-                  <p className="mt-1 font-black">{rival.name} · {rival.title}</p>
+                  <div className="flex items-center gap-2">
+                    <PlayerAvatar name={rival.name} seed={rival.name} size={40} />
+                    <p className="min-w-0 font-black">{rival.name} · <span className="text-amber-200">{rival.title}</span></p>
+                  </div>
                   <div className="my-2 flex gap-1">
                     {rival.team.map((t, j) => {
                       const d = STAMP_MAP[t.key]
-                      return <span key={j} className="flex-1 rounded-lg bg-white/5 p-1 text-center text-[10px] ring-1 ring-white/10" title={`${d.name} · Bậc ${t.grade}`}>{d.emoji}<br />B{t.grade}</span>
+                      return <MiniStamp key={j} def={d} grade={t.grade} />
                     })}
                   </div>
                   <p className="mb-2 text-xs text-white/70">Thắng: +{rival.honour} 🛡️{state.arenaCoinsDate === todayKey() && state.arenaCoinsClaimed.includes(rival.name) ? ' · xu đã nhận' : `, +${rival.coins} xu`}</p>
@@ -222,7 +249,7 @@ export function ArenaSection({ state, g, defsMap, teamSlotsOwned, onStartArena, 
                 </div>
               ))}
             </div>
-            <p className="mt-2 text-xs text-white/50">Đối thủ đổi mỗi ngày · xu mỗi đối thủ 1 lần/ngày.</p>
+            <p className="mt-2 text-xs text-white/70">Đối thủ đổi mỗi ngày · xu mỗi đối thủ 1 lần/ngày.</p>
           </ArenaCard>
         ) : null}
 
@@ -250,7 +277,7 @@ export function ArenaSection({ state, g, defsMap, teamSlotsOwned, onStartArena, 
                   <p key={b.id} className="flex items-center gap-2 py-1 text-sm">
                     <PlayerAvatar name={foe} seed={foeId} online={online.onlineIds.has(foeId)} size={26} />
                     <span>{iWon ? '✅ Thắng' : '❌ Thua'} {meAttacker ? 'thách đấu' : 'bị thách đấu bởi'} <b>{foe}</b></span>
-                    <span className="text-xs text-white/50"> · {new Date(b.createdAt).toLocaleString('vi-VN')}</span>
+                    <span className="text-xs text-white/70"> · {new Date(b.createdAt).toLocaleString('vi-VN')}</span>
                   </p>
                 )
               })}

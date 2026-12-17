@@ -234,14 +234,18 @@
   }
   .nft-root .battle-roster-list { gap: .15rem; }
   .nft-root .battle-roster-card {
-    width: 26px;
-    border-radius: .45rem;
+    width: 32px;
+    border-radius: .5rem;
     pointer-events: auto;
   }
   .nft-root .battle-roster-portrait {
-    height: 22px;
+    height: 37px;
     font-size: .9rem;
   }
+  .nft-root .battle-roster-elements img { width: 11px !important; height: 11px !important; }
+  .nft-root .battle-roster-rank { font-size: 7px; }
+  .nft-root .battle-roster-stars { font-size: 7.5px; }
+  .nft-root .battle-roster-crown { width: 9px; height: 9px; }
   .nft-root .battle-roster-card > div:last-child { height: 3px; }
 
   /* Nhân vật so le trong sân full-screen, chừa chỗ cho cụm nổi trên/dưới. */
@@ -506,8 +510,8 @@
     padding-inline: .26rem;
     font-size: .62rem;
   }
-  .nft-root .battle-roster-card { width: 24px; }
-  .nft-root .battle-roster-portrait { height: 20px; }
+  .nft-root .battle-roster-card { width: 29px; }
+  .nft-root .battle-roster-portrait { height: 34px; }
   .nft-root .battle-unit-slot { width: 150px; }
   .nft-root .battle-unit-card { width: 92px; }
   .nft-root .battle-unit .nft-slot { width: 92px; }
@@ -563,4 +567,45 @@
   .nft-root .battle-unit-slot--enemy { top: calc(78px + env(safe-area-inset-top, 0px)); }
   .nft-root .battle-unit-slot--player { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
   .nft-root .battle-vs .nft-vs { font-size: 20px; }
+}
+
+/* v96: điều khiển trận gọn icon (màn nhỏ) — cụm dọc trái thu nhỏ,
+   thanh dưới chỉ cụm icon đánh/chiêu ở giữa, không avatar/chữ. */
+@media (max-width: 640px) {
+  .nft-root .battle-side-controls {
+    left: max(8px, env(safe-area-inset-left, 0px));
+    gap: .35rem;
+  }
+  .nft-root .battle-side-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: .85rem;
+  }
+  .nft-root .battle-side-btn svg { width: 18px; height: 18px; }
+  .nft-root .battle-actionbar {
+    left: 50%;
+    right: auto;
+    width: fit-content;
+    max-width: calc(100% - 16px);
+    padding: .38rem .45rem;
+    border-radius: 1.1rem;
+    transform: translateX(-50%);
+  }
+  .nft-root .battle-controls {
+    flex-wrap: nowrap;
+    gap: .45rem;
+    justify-content: center;
+  }
+  .nft-root .battle-icon-btn {
+    width: 50px;
+    height: 50px;
+    border-radius: 1rem;
+  }
+  .nft-root .battle-icon-btn--attack svg { width: 24px; height: 24px; }
+  .nft-root .battle-icon-btn img { width: 30px !important; height: 30px !important; }
+  .nft-root .battle-icon-btn-badge { font-size: 9.5px; }
+}
+@media (max-width: 360px) {
+  .nft-root .battle-side-btn { width: 36px; height: 36px; }
+  .nft-root .battle-icon-btn { width: 46px; height: 46px; }
 }

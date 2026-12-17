@@ -123,6 +123,8 @@ export function createGame(): GameState {
     equipped: {},
     leader: null,
     enhance: {},
+    enhanceXp: {},
+    rarityUp: {},
     evolved: {},
     materials: { water: 2, fire: 2, lightning: 2, chaos: 0 },
     unlockedStage: 1,
@@ -206,6 +208,16 @@ function pruneUnknownStamps(state: GameState): GameState {
     return out
   }
   const leader = state.leader && valid(state.leader.key) ? state.leader : state.leader ? owned[0] ?? null : null
+  // v97: bậc tiến hóa + điểm cường hóa dở — chỉ giữ tem còn trong roster,
+  // bậc hợp lệ; điểm dở kẹp 0..500.
+  const rarityUp: Record<string, Rarity> = {}
+  for (const [key, rarity] of Object.entries(state.rarityUp ?? {})) {
+    if (valid(key) && ['white', 'green', 'blue', 'purple', 'orange'].includes(rarity)) rarityUp[key] = rarity
+  }
+  const enhanceXp: Record<string, number> = {}
+  for (const [k, v] of Object.entries(state.enhanceXp ?? {})) {
+    if (valid(k.split('|')[0]) && Number.isFinite(v) && v > 0) enhanceXp[k] = Math.min(500, Math.floor(v))
+  }
   // Trường hợp cực đoan: không còn tem nào (chỉ sở hữu tem đã gỡ) — cấp lại
   // bộ khởi đầu để vẫn vào trận được, giữ nguyên xu/ngọc/tiến độ.
   if (owned.length === 0) {
@@ -214,13 +226,13 @@ function pruneUnknownStamps(state: GameState): GameState {
       ...state, collection: { ...fresh.collection, ...collection },
       teams: fresh.teams, team: fresh.team, defenseTeam: fillTeam(state.defenseTeam),
       leader: fresh.team.find((s): s is TeamSlot => !!s) ?? null,
-      equipped, enhance: pruneCollRecord(state.enhance), evolved: pruneCollRecord(state.evolved),
+      equipped, enhance: pruneCollRecord(state.enhance), evolved: pruneCollRecord(state.evolved), enhanceXp, rarityUp,
     }
   }
   return {
     ...state, collection, teams, activeTeam, team: teams[activeTeam],
     defenseTeam: fillTeam(state.defenseTeam), leader, equipped,
-    enhance: pruneCollRecord(state.enhance), evolved: pruneCollRecord(state.evolved),
+    enhance: pruneCollRecord(state.enhance), evolved: pruneCollRecord(state.evolved), enhanceXp, rarityUp,
   }
 }
 
@@ -367,6 +379,17 @@ export function saveGame(s: GameState) {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)) } catch { /* bỏ qua */ }
 }
 
+/** Số bản của từng tem+bậc đang bị giữ chỗ (3 đội lưu sẵn + đội thủ + thủ
+ *  lĩnh) — cường hóa ăn tem (v97) không được ép số bản này. */
+export function reservedStampCounts(state: GameState): Record<string, number> {
+  const reserve: Record<string, number> = {}
+  const countSlot = (s: TeamSlot | null) => { if (s) reserve[collKey(s.key, s.grade)] = (reserve[collKey(s.key, s.grade)] ?? 0) + 1 }
+  ;(state.teams ?? []).forEach((t) => t.forEach(countSlot))
+  ;(state.defenseTeam ?? []).forEach(countSlot)
+  if (state.leader) countSlot(state.leader)
+  return reserve
+}
+
 export interface MakeUnitOpts {
   /** Uid cố định thay cho uid ngẫu nhiên — bắt buộc ở trận trực tiếp để
    *  2 máy dựng cùng một bộ unit giống hệt nhau. */
@@ -420,7 +443,7 @@ export function makeUnit(side: BattleUnit['side'], slot: TeamSlot, idx: number, 
   return {
     uid: opts.uid ?? `${side}-${idx}-${nid()}`,
     side, key: slot.key, grade: slot.grade,
-    name: opts.evolved ? `${def.name} ✦` : def.name, element: def.element, role: def.role, emoji: def.emoji, gradient: def.gradient, art: def.art,
+    name: opts.evolved ? `${def.name} ✦` : def.name, element: def.element, role: def.role, emoji: def.emoji, gradient: def.gradient, art: def.art, artFallback: def.artFallback,
     rarity: def.rarity, skillName: evolvedSkillName, quote: quoteForStamp(def), quotes: quotePoolForStamp(def), skillDesc: evolvedSkillDesc, skillEffect: evolvedSkillEffect, skillMult,
     skillEnergyCost: def.energyCost1 ?? def.energyCost ?? 3, skill2,
     evolvedEmoji: opts.evolved ? def.evolvedEmoji : undefined,

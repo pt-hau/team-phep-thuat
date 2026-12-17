@@ -1,4 +1,6 @@
 import type { StampDef, Rarity } from '../game/types'
+import { rarityArtPath } from '../data/stamps'
+import { StampArtImg } from './StampArt'
 
 /* ============================================================================
    REGISTRY HIỆU ỨNG THẺ — v24 (đọc file này trước khi custom từng thẻ)
@@ -129,11 +131,29 @@ export function resolveCardFx(rarity: Rarity, fx?: Partial<CardFx>): CardFx {
    Tem chỉ có 1 mặt (thiếu evolvedEmoji, vd tem tự tạo chưa nhập) → trả về
    1 mặt, component đổi ảnh tự giữ tĩnh. */
 export type CardFace =
-  | { kind: 'img'; src: string }
+  | { kind: 'img'; src: string; fallback?: string }
   | { kind: 'emoji'; char: string }
 
+/**
+ * 2 mặt đổi ảnh (v97 dùng ảnh theo bậc):
+ * - Tem đã tiến hóa lên bậc (có artFallback): mặt 1 = ảnh bậc hiện tại
+ *   (thiếu file tự rơi về ảnh cũ), mặt 2 = ảnh bậc gốc — có file ảnh bậc
+ *   mới là chuyển qua lại 2 ảnh thật.
+ * - Tem SSR gốc: mặt 2 = ảnh UR theo quy ước placeholders/<key>-ur.jpg
+ *   (user đẩy file lên sau là tự hiện), chưa có file thì rơi về ảnh SSR.
+ * - Còn lại: mặt 2 = emoji tiến hóa như cũ.
+ */
 export function getCardFaces(def: StampDef, evolved: boolean): CardFace[] {
-  const normal: CardFace = def.art ? { kind: 'img', src: def.art } : { kind: 'emoji', char: def.emoji }
+  const normal: CardFace = def.art
+    ? { kind: 'img', src: def.art, fallback: def.artFallback }
+    : { kind: 'emoji', char: def.emoji }
+  if (def.art && def.artFallback && def.artFallback !== def.art) {
+    return [normal, { kind: 'img', src: def.artFallback }]
+  }
+  if (def.art && def.rarity === 'purple' && !def.isCustom) {
+    const urArt = rarityArtPath(def, 'orange')
+    if (urArt && urArt !== def.art) return [normal, { kind: 'img', src: urArt, fallback: def.art }]
+  }
   if (!def.evolvedEmoji) return [normal]
   const evolvedFace: CardFace = { kind: 'emoji', char: def.evolvedEmoji }
   return evolved ? [evolvedFace, normal] : [normal, evolvedFace]
@@ -154,7 +174,11 @@ export function swapClassName(fx: CardFx): string {
 
 function FaceLayer({ face, emojiClassName, testId }: { face: CardFace; emojiClassName: string; testId?: string }) {
   if (face.kind === 'img') {
-    return <img src={face.src} alt="" loading="lazy" className="h-full w-full object-cover object-top" data-testid={testId} />
+    return (
+      <span data-testid={testId} className="block h-full w-full">
+        <StampArtImg src={face.src} fallback={face.fallback} alt="" loading="lazy" className="h-full w-full object-cover object-top" />
+      </span>
+    )
   }
   return (
     <div className={`${emojiClassName} flex h-full w-full items-center justify-center text-center drop-shadow-lg`} data-testid={testId}>

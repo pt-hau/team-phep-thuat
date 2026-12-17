@@ -16,6 +16,12 @@ export interface StampDef {
   gradient: string
   /** Đường dẫn ảnh mẫu trong `public/placeholders/`. Không có thì dùng emoji. */
   art?: string
+  /** Ảnh riêng theo bậc độ hiếm (v97): khai báo ở đây nếu muốn đường dẫn
+   *  khác quy ước `placeholders/<key>-<bậc>.jpg` (vd hoa-long-ssr.jpg).
+   *  Chưa có file thì UI tự dùng ảnh hiện tại (`artFallback`), không vỡ hình. */
+  artByRarity?: Partial<Record<Rarity, string>>
+  /** Ảnh dự phòng khi ảnh bậc tiến hóa chưa có file (effectiveDef gán). */
+  artFallback?: string
   hp: number
   atk: number
   def: number
@@ -107,6 +113,13 @@ export interface GameState {
   leader: TeamSlot | null
   /** Cấp cường hóa theo từng tem+bậc: collKey -> 0..10. */
   enhance: Record<string, number>
+  /** Điểm kinh nghiệm cường hóa đang tích dở (v97, cường hóa ăn tem):
+   *  collKey -> điểm đã tích cho cấp tiếp theo. Save cũ thiếu = {}. */
+  enhanceXp: Record<string, number>
+  /** Bậc độ hiếm đã tiến hóa lên (v97): key tem -> bậc hiện tại (chỉ ghi khi
+   *  cao hơn bậc gốc của tem). Áp cho mọi bản/bậc sao của tem đó. Save cũ
+   *  thiếu = {} (mọi tem ở bậc gốc). */
+  rarityUp: Record<string, Rarity>
   /** Đã tiến hóa theo từng tem+bậc: collKey -> true. */
   evolved: Record<string, boolean>
   materials: Materials
@@ -207,6 +220,8 @@ export interface BattleUnit {
   emoji: string
   gradient: string
   art?: string
+  /** Ảnh dự phòng khi ảnh bậc tiến hóa chưa có file (v97). */
+  artFallback?: string
   rarity: Rarity
   skillName: string
   /** Câu nói đầu kho của tem (v43), dùng làm câu cố định dự phòng. */

@@ -54,7 +54,7 @@ export function ShopPage({ state, g }: { state: GameState; g: GameApi }) {
               </p>
               <p className="mt-1.5 font-black leading-tight">{item.name}</p>
               <p className="mt-0.5 flex-1 text-[11px] leading-snug text-white/60">{item.desc}</p>
-              <p className="mt-1 text-[11px] font-bold text-white/50">Hôm nay: {bought}/{item.dailyLimit}</p>
+              <p className="mt-1 text-[11px] font-bold text-white/70">Hôm nay: {bought}/{item.dailyLimit}</p>
               <button
                 data-testid={`shop-buy-${item.id}`}
                 disabled={soldOut || !afford}

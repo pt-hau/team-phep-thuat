@@ -3,8 +3,9 @@ import { motion } from 'framer-motion'
 import { CalendarCheck, Check, X } from 'lucide-react'
 import { StampCard } from '../StampCard'
 import { NftSlot } from '../NftSlot'
-import { LOGIN_REWARDS, MATERIAL_STAMP_MAP, RANK_LABEL, STAMP_MAP, loginRewardState } from '../../data/stamps'
+import { LOGIN_REWARDS, MATERIAL_STAMP_MAP, RANK_LABEL, STAMP_MAP, effectiveDef, loginRewardState } from '../../data/stamps'
 import { todayKey } from '../../game/engine'
+import { MaterialIcon } from '../ElementIcon'
 import { playCoin, playWin } from '../../game/sound'
 import type { GameState, StampDef } from '../../game/types'
 
@@ -103,13 +104,13 @@ export function LoginRewardsModal({ state, onClaim, onClose }: {
               <div className={`mx-auto mt-2 grid max-w-sm gap-2 ${result.packKeys.length > 3 ? 'grid-cols-3' : 'grid-cols-3'}`}>
                 {result.packKeys.map((key, i) => key.startsWith('mat|') ? (
                   <div key={i} className="nft-inner text-center ring-1 ring-violet-300/40">
-                    <div className={`mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br ${MATERIAL_STAMP_MAP[key.slice(4)].gradient} text-3xl`}>{MATERIAL_STAMP_MAP[key.slice(4)].emoji}</div>
+                    <MaterialIcon element={MATERIAL_STAMP_MAP[key.slice(4)].materialElement} size={56} />
                     <p className="mt-1 text-xs font-black">{MATERIAL_STAMP_MAP[key.slice(4)].name}</p>
                   </div>
                 ) : (
                   <motion.div key={i} initial={{ rotateY: 100, opacity: 0, scale: 0.6 }} animate={{ rotateY: 0, opacity: 1, scale: 1 }}
                     transition={{ delay: i * 0.18, type: 'spring', stiffness: 150, damping: 13 }}>
-                    <NftSlot rarity={STAMP_MAP[key].rarity}><StampCard def={STAMP_MAP[key]} grade={1} compact /></NftSlot>
+                    <NftSlot rarity={effectiveDef(STAMP_MAP[key], state.rarityUp?.[key]).rarity}><StampCard def={effectiveDef(STAMP_MAP[key], state.rarityUp?.[key])} grade={1} compact /></NftSlot>
                   </motion.div>
                 ))}
               </div>

@@ -4,6 +4,7 @@ import type { Grade, StampDef } from '../game/types'
 import { CardArtSwap, getCardFaces, glossClassName, resolveCardFx, type CardFx } from './cardFx'
 import { SkillIcon } from './SkillIcon'
 import { ElementIcon } from './ElementIcon'
+import { StampArtImg } from './StampArt'
 import { skillIconSrc } from '../data/skillAssets'
 
 /**
@@ -42,7 +43,7 @@ export function StampCard({ def, grade, count, selected, onClick, testId, compac
             <CardArtSwap faces={faces} style={resolved.swap} />
           ) : def.art ? (
             <>
-              <img src={def.art} alt={def.name} loading="lazy" className="h-full w-full object-cover object-top" style={evolved ? { filter: 'saturate(1.5) brightness(1.08)', boxShadow: 'inset 0 0 0 3px #facc15' } : undefined} />
+              <StampArtImg src={def.art} fallback={def.artFallback} alt={def.name} loading="lazy" className="h-full w-full object-cover object-top" style={evolved ? { filter: 'saturate(1.5) brightness(1.08)', boxShadow: 'inset 0 0 0 3px #facc15' } : undefined} />
               {evolved && def.evolvedEmoji ? <span className="absolute bottom-1 left-1 rounded-full bg-amber-300 px-1.5 py-0.5 text-sm shadow">{def.evolvedEmoji}</span> : null}
             </>
           ) : (
