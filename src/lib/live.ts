@@ -1,7 +1,7 @@
 import type { RealtimeChannel } from '@supabase/supabase-js'
-import type { BattleUnit, EquipItem, GameState, StampDef, TeamSlot } from '../game/types'
+import type { BattleUnit, EquipItem, GameState, Rarity, StampDef, TeamSlot } from '../game/types'
 import { activeUnit, collKey } from '../game/types'
-import { equipBonusFromPair, stampMapWith } from '../data/stamps'
+import { equipBonusFromPair, stampMapWithRarity } from '../data/stamps'
 import { makeUnit } from '../game/engine'
 import { supabase } from './supabase'
 
@@ -28,6 +28,8 @@ export interface TeamSnapshot {
   /** Trang bị đang gắn theo key tem (v41): chụp món thật để 2 máy dựng unit
    *  giống hệt nhau; máy chủ đối chiếu với save khi xác minh. */
   equipment?: Record<string, { weapon?: EquipItem; armor?: EquipItem }>
+  /** Bậc độ hiếm đã tiến hóa (v97) theo key tem. Snapshot cũ thiếu = {}. */
+  rarityUp?: Record<string, Rarity>
 }
 
 export type LiveTag = 'p1' | 'p2'
@@ -65,6 +67,7 @@ export function buildTeamSnapshot(state: GameState, displayName: string): TeamSn
     customStamps: state.customStamps.map((d) => ({ ...d })),
     displayName,
     equipment,
+    rarityUp: { ...state.rarityUp },
   }
 }
 
@@ -101,7 +104,7 @@ export async function recordLiveResult(matchId: string, winnerId: string): Promi
 
 /** Một nước đi trong trận trực tiếp. seq chống áp trùng khi mạng gửi lặp. */
 export type LiveActionMsg =
-  | { kind: 'act'; seq: number; sender: LiveTag; actorUid: string; targetUid: string | null; useSkill: boolean }
+  | { kind: 'act'; seq: number; sender: LiveTag; actorUid: string; targetUid: string | null; useSkill: boolean; skillIndex?: 1 | 2 }
   | { kind: 'swap'; seq: number; sender: LiveTag; targetUid: string }
   /** Kỹ năng thủ lĩnh (v41): 1 lần/trận, không tốn lượt. */
   | { kind: 'leader'; seq: number; sender: LiveTag }
@@ -160,20 +163,24 @@ export async function sendLiveAction(channel: RealtimeChannel, msg: LiveActionMs
 export function buildLiveUnits(match: LiveMatchRow, myTag: LiveTag): BattleUnit[] {
   const p1 = match.player1_snapshot
   const p2 = match.player2_snapshot
-  const defsAll = stampMapWith([...p1.customStamps, ...p2.customStamps])
-  const mk = (snap: TeamSnapshot, tag: LiveTag, side: 'player' | 'enemy') =>
+  const customsAll = [...p1.customStamps, ...p2.customStamps]
+  const mk = (snap: TeamSnapshot, tag: LiveTag, side: 'player' | 'enemy') => {
+    // v97: bậc tiến hóa của từng người chơi riêng (cùng tem, 2 người có thể
+    // ở 2 bậc khác nhau) nên dựng bảng tra cứu riêng cho mỗi snapshot.
+    const defs = stampMapWithRarity(customsAll, snap.rarityUp)
     // v52: snapshot cũ có thể chứa tem đã gỡ khỏi roster — bỏ qua ô đó.
-    snap.team.filter((slot): slot is NonNullable<typeof slot> => !!slot && !!defsAll[slot.key]).map((slot, i) => {
+    return snap.team.filter((slot): slot is NonNullable<typeof slot> => !!slot && !!defs[slot.key]).map((slot, i) => {
       const ck = collKey(slot.key, slot.grade)
       return makeUnit(side, slot, i, {
         uid: `${tag}-${i}`,
         enhanceLevel: snap.enhance[ck] ?? 0,
         evolved: !!snap.evolved[ck],
-        leaderElement: snap.leader ? defsAll[snap.leader.key]?.element : undefined,
+        leaderElement: snap.leader ? defs[snap.leader.key]?.element : undefined,
         isLeader: !!snap.leader && snap.leader.key === slot.key && snap.leader.grade === slot.grade,
         equip: equipBonusFromPair(snap.equipment?.[slot.key]),
-      }, defsAll)
+      }, defs)
     })
+  }
   const mySnap = myTag === 'p1' ? p1 : p2
   const oppSnap = myTag === 'p1' ? p2 : p1
   const oppTag: LiveTag = myTag === 'p1' ? 'p2' : 'p1'

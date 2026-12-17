@@ -1,3 +1,4 @@
+import { Download, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { signInWithEmail, signUpWithEmail, signOut, type OnlineUser } from '../../lib/online'
 
@@ -29,7 +30,7 @@ export function AuthPanel({ enabled, user, displayName, syncNote, busy, onLoginD
   if (!enabled) {
     return (
       <div data-testid="online-off" className="mb-4 nft-inner">
-        <p className="font-black">🌐 Đấu trường online chưa kết nối máy chủ</p>
+        <p className="font-black">Đấu trường online chưa kết nối máy chủ</p>
         <p className="mt-1 text-xs text-white/70">
           Cần tạo project Supabase miễn phí, chạy <code>supabase/schema.sql</code> rồi điền URL + key
           vào <code>.env.local</code> (xem README). Chưa kết nối thì đấu trường giả lập vẫn chơi bình thường.
@@ -41,14 +42,14 @@ export function AuthPanel({ enabled, user, displayName, syncNote, busy, onLoginD
   if (user) {
     return (
       <div data-testid="online-account" className="mb-4 nft-inner">
-        <p className="font-black">🌐 Đã đăng nhập: {displayName || user.email}</p>
+        <p className="font-black">Đã đăng nhập: {displayName || user.email}</p>
         <p className="mt-1 text-xs text-white/70">Tiến trình tự đồng bộ lên đám mây khi bạn chơi.</p>
         {syncNote ? <p className="mt-1 text-xs text-emerald-300">{syncNote}</p> : null}
         <div className="mt-2 flex flex-wrap gap-2">
           <button data-testid="cloud-upload" disabled={busy} onClick={onUpload}
-            className="nft-btn btn-ghost btn-sm disabled:opacity-40">⬆️ Lưu lên đám mây</button>
+            className="nft-btn btn-ghost btn-sm disabled:opacity-40"><Upload size={14} /> Lưu lên đám mây</button>
           <button data-testid="cloud-download" disabled={busy} onClick={onDownload}
-            className="nft-btn btn-ghost btn-sm disabled:opacity-40">⬇️ Tải từ đám mây</button>
+            className="nft-btn btn-ghost btn-sm disabled:opacity-40"><Download size={14} /> Tải từ đám mây</button>
           {!hideLogout ? <button data-testid="logout" onClick={async () => { await signOut(); onLogout() }}
             className="nft-btn btn-danger btn-sm">Đăng xuất</button> : null}
         </div>
@@ -82,7 +83,7 @@ export function AuthPanel({ enabled, user, displayName, syncNote, busy, onLoginD
 
   return (
     <div data-testid="online-login" className="mb-4 nft-inner">
-      <p className="font-black">🌐 Tài khoản online — chơi với người thật</p>
+      <p className="font-black">Tài khoản online — chơi với người thật</p>
       <p className="mt-1 text-xs text-white/70">Đăng nhập để đấu với đội thủ của người chơi khác, lên bảng danh vọng và đồng bộ tiến trình lên đám mây.</p>
       <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
         {mode === 'signup' ? (

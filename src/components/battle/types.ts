@@ -8,8 +8,18 @@ export interface BattleState {
   round: number
   log: string[]
   winner: 'player' | 'enemy' | null
+  /** Hạt giống trận (v99): quyết định trượt/chí mạng tất định theo thứ tự
+   *  nước đánh (rollForAction). Trận live suy từ id trận nên 2 máy giống
+   *  nhau; trận async gửi kèm seed khi verify để máy chủ chạy lại khớp. */
+  seed: number
+  /** Số nước đánh đã rút roll trong trận (cả 2 bên, không tính đổi tem/
+   *  thủ lĩnh) — nước tiếp theo rút rollForAction(seed, rollCount). */
+  rollCount: number
   /** Tran dau truong: khong tinh vao tien trinh man, thuong danh vong. */
   arena?: { rivalIdx: number; rivalName: string; honour: number; coins: number; online?: { defenderId: string; defenderName: string } }
+  /** Trận Rừng huyền bí (v102): thưởng nguyên liệu theo tầng, không tính
+   *  vào tiến trình màn. stageId = 0 như đấu trường. */
+  forest?: { floorId: number; floorName: string }
   /** Kỹ năng thủ lĩnh (v41): thông tin mỗi bên + đã dùng chưa (1 lần/trận). */
   leaderSkill: Record<'player' | 'enemy', LeaderSkillInfo | null>
   leaderSkillUsed: Record<'player' | 'enemy', boolean>
@@ -39,6 +49,18 @@ export function skillFxTotalMs() { return skillBannerMs() + SKILL_EFFECT_MS }
 export function skillImpactMs() { return skillBannerMs() + 250 }
 
 /**
+ * Số sát thương/hồi máu bay trên thẻ mục tiêu (lớp overlay z-30).
+ * v99: `kind` phân biệt chí mạng (chữ CRIT vàng to) / trượt (MISS xám,
+ * tem né) / hồi máu / thường.
+ */
+export type BattleFx = {
+  uid: string
+  text: string
+  id: number
+  kind?: 'crit' | 'miss' | 'heal' | 'hit'
+} | null
+
+/**
  * Dữ liệu kích hoạt lớp hiệu ứng tung chiêu (v42/v43).
  * `leader` phân biệt kỹ năng thủ lĩnh với chiêu thường của tem đang đánh:
  * cùng hệ/loại hiệu ứng nhưng thủ lĩnh luôn dùng bản phóng đại kiểu MOBA.
@@ -56,6 +78,8 @@ export type SkillFx = {
   effect: SkillEffect
   id: number
   leader?: boolean
+  /** v78: chiêu 1 hay chiêu 2 (SSR/UR) để chọn hiệu ứng riêng. */
+  skillIndex?: 1 | 2
   /** Bậc của tem nói câu (v49: cao độ giọng đọc theo bậc). */
   rarity?: Rarity
 } | null

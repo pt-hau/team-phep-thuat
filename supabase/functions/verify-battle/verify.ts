@@ -15,6 +15,7 @@
  * Nước của đội thủ (async) do máy chủ tự tính bằng aiChoose, không tin log.
  */
 import { collKey } from './types.ts'
+import { battleSeedFromString } from './engine.ts'
 import { buildVerifiedUnits, leaderInfoOf, replayBattle } from './replay.ts'
 import type { TeamSnapshotInput, VerifiedAction } from './replay.ts'
 import type { EquipItem, GameState, TeamSlot } from './types.ts'
@@ -31,6 +32,10 @@ export interface VerifyInput {
   attackTeam?: (TeamSlot | null)[]
   /** Log nước đi theo thứ tự (async: chỉ nước của người tấn công). */
   actions: VerifiedAction[]
+  /** Hạt giống trận (v99, async): chạy lại rút cùng dãy chí mạng/trượt như
+   *  client. Live bỏ qua — máy chủ suy seed từ id trận. Thiếu (client cũ
+   *  trước v99) = replay không chí mạng/trượt như luật cũ. */
+  seed?: number
   /** live: thắng do đối thủ bỏ cuộc ('opponent') / mình bỏ cuộc ('me'). */
   forfeit?: 'opponent' | 'me'
 }
@@ -49,6 +54,8 @@ export interface DefenderProfile {
   /** Trang bị đội thủ (v41) — CHỈ lấy từ cột profiles.equipment, cùng nguồn
    *  client nhìn thấy khi thách đấu; không lấy từ save_data để 2 bên không lệch. */
   equipment?: TeamSnapshotInput['equipment']
+  /** Bậc tiến hóa đội thủ (v97) — lấy từ cột profiles.rarity_up như trang bị. */
+  rarityUp?: TeamSnapshotInput['rarityUp']
 }
 
 export interface LiveMatchRowInput {
@@ -100,6 +107,7 @@ function snapshotMatchesSave(snap: TeamSnapshotInput, save: GameState): string |
     if ((save.collection[ck] ?? 0) <= 0) return `Không sở hữu tem ${slot.key} bậc ${slot.grade}.`
     if ((snap.enhance[ck] ?? 0) !== (save.enhance[ck] ?? 0)) return 'Cấp cường hóa không khớp dữ liệu đã lưu.'
     if (!!snap.evolved[ck] !== !!save.evolved[ck]) return 'Trạng thái tiến hóa không khớp dữ liệu đã lưu.'
+    if ((snap.rarityUp?.[slot.key] ?? null) !== ((save.rarityUp ?? {})[slot.key] ?? null)) return 'Bậc tiến hóa không khớp dữ liệu đã lưu.'
   }
   const leaderSame =
     (!snap.leader && !save.leader) ||
@@ -148,6 +156,7 @@ function toSnapshot(state: GameState): TeamSnapshotInput {
     leader: state.leader,
     customStamps: state.customStamps,
     equipment,
+    rarityUp: state.rarityUp ?? {},
   }
 }
 
@@ -159,6 +168,7 @@ function defenderToSnapshot(d: DefenderProfile): TeamSnapshotInput {
     leader: d.leader,
     customStamps: d.customStamps,
     equipment: d.equipment,
+    rarityUp: d.rarityUp,
   }
 }
 
@@ -194,6 +204,7 @@ export async function verifyBattle(input: VerifyInput, deps: VerifyDeps): Promis
     const replay = replayBattle(attackerUnits, defenderUnits, input.actions, {
       aiSide: 'enemy',
       leaderSkill: { player: leaderInfoOf(mySnap), enemy: leaderInfoOf(defSnap) },
+      seed: Number.isFinite(input.seed) ? input.seed : undefined,
     })
     if (replay.error) return { ok: false, error: replay.error }
     const attackerWon = replay.winner === 'player'
@@ -249,6 +260,7 @@ export async function verifyBattle(input: VerifyInput, deps: VerifyDeps): Promis
       const replay = replayBattle(p1Units, p2Units, input.actions, {
         aiSide: null,
         leaderSkill: { player: leaderInfoOf(match.player1Snapshot), enemy: leaderInfoOf(match.player2Snapshot) },
+        seed: battleSeedFromString(match.id),
       })
       if (replay.winner) return { ok: false, error: 'Trận đã có người thắng trước khi bỏ cuộc.' }
       if (replay.error && !replay.error.startsWith('Thiếu nước đi')) {
@@ -264,6 +276,7 @@ export async function verifyBattle(input: VerifyInput, deps: VerifyDeps): Promis
     const replay = replayBattle(p1Units, p2Units, input.actions, {
       aiSide: null,
       leaderSkill: { player: leaderInfoOf(match.player1Snapshot), enemy: leaderInfoOf(match.player2Snapshot) },
+      seed: battleSeedFromString(match.id),
     })
     if (replay.error) return { ok: false, error: replay.error }
     const p1Won = replay.winner === 'player'

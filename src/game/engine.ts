@@ -1,4 +1,4 @@
-import { CUSTOM_BUDGET, LEADER_SKILLS, STAMP_MAP, classStatMult, elementMult, enhanceMult, gradeMult, quoteForStamp, quotePoolForStamp } from '../data/stamps'
+import { CUSTOM_BUDGET, LEADER_SKILLS, STAMP_MAP, atkSpeedOf, classStatMult, elementMult, enhanceMult, gradeMult, quoteForStamp, quotePoolForStamp, skillMetaOf } from '../data/stamps'
 import { activeUnit } from './types'
 import type { BattleEvent, BattleUnit, Element, EquipBonus, EquipItem, EquippedPair, GameState, Grade, Rarity, StampDef, TeamSlot } from './types'
 import { collKey } from './types'
@@ -12,6 +12,42 @@ export const ENERGY_PER_ATTACK = 1
  *  với +1 của đòn đánh đó). Hạ địch bằng chiêu thì không cộng — tung chiêu
  *  xong năng lượng luôn reset về 0. */
 export const ENERGY_PER_KO = 2
+
+/* ---------- Chí mạng + đánh trượt (v99, cơ chế bản gốc) ----------
+ * Đánh thường: MISS_CHANCE trượt hẳn (không sát thương, không +năng
+ * lượng), CRIT_CHANCE chí mạng xCRIT_MULT sát thương. Chiêu thức không
+ * trượt, chí mạng thấp hơn (SKILL_CRIT_CHANCE xSKILL_CRIT_MULT, chỉ chiêu
+ * gây sát thương — hồi máu/khiên không chí mạng). Kỹ năng thủ lĩnh không
+ * chí mạng/trượt.
+ * Tất định theo hạt giống trận: mỗi nước đánh rút 1 số roll =
+ * rollForAction(seed, thứ tự nước đánh) — trận live 2 máy cùng seed
+ * (suy từ id trận), replay máy chủ chạy lại cùng seed + log nên kết quả
+ * giống hệt. Không truyền roll (log cũ trước v99) = không chí mạng/trượt,
+ * giữ tương thích replay cũ. */
+export const MISS_CHANCE = 0.08
+export const CRIT_CHANCE = 0.12
+export const CRIT_MULT = 2
+export const SKILL_CRIT_CHANCE = 0.08
+export const SKILL_CRIT_MULT = 1.5
+
+/** Hạt giống trận từ chuỗi bất kỳ (id trận live) — hash FNV-1a 32-bit. */
+export function battleSeedFromString(s: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return h >>> 0
+}
+
+/** Số rút tất định [0,1) cho nước đánh thứ `index` của trận `seed`
+ *  (trộn mulberry32) — cùng seed + index luôn ra cùng số ở mọi máy. */
+export function rollForAction(seed: number, index: number): number {
+  let t = (seed + Math.imul(index + 1, 0x6d2b79f5)) >>> 0
+  t = Math.imul(t ^ (t >>> 15), t | 1)
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+}
 
 let uid = 0
 const nid = () => `u${Date.now().toString(36)}${(uid++).toString(36)}`
@@ -74,12 +110,17 @@ export function createGame(): GameState {
     newbieGiftClaimed: false,
     giftcodeFullClaimed: false,
     giftcodeLuckyClaimed: false,
+    giftcodeIceQueenClaimed: false,
     shopDate: null,
     shopBought: {},
     loginClaimedInCycle: 0,
     loginLastClaimDate: null,
     sweepDate: null,
     sweepUsed: 0,
+    forestDate: null,
+    forestUsed: 0,
+    forestCleared: 0,
+    enhanceBottles: 0,
     battleSpeed: 1,
     camp: {
       tower: { level: 0, lastCollected: now },
@@ -123,6 +164,8 @@ export function createGame(): GameState {
     equipped: {},
     leader: null,
     enhance: {},
+    enhanceXp: {},
+    rarityUp: {},
     evolved: {},
     materials: { water: 2, fire: 2, lightning: 2, chaos: 0 },
     unlockedStage: 1,
@@ -206,6 +249,16 @@ function pruneUnknownStamps(state: GameState): GameState {
     return out
   }
   const leader = state.leader && valid(state.leader.key) ? state.leader : state.leader ? owned[0] ?? null : null
+  // v97: bậc tiến hóa + điểm cường hóa dở — chỉ giữ tem còn trong roster,
+  // bậc hợp lệ; điểm dở kẹp 0..500.
+  const rarityUp: Record<string, Rarity> = {}
+  for (const [key, rarity] of Object.entries(state.rarityUp ?? {})) {
+    if (valid(key) && ['white', 'green', 'blue', 'purple', 'orange'].includes(rarity)) rarityUp[key] = rarity
+  }
+  const enhanceXp: Record<string, number> = {}
+  for (const [k, v] of Object.entries(state.enhanceXp ?? {})) {
+    if (valid(k.split('|')[0]) && Number.isFinite(v) && v > 0) enhanceXp[k] = Math.min(500, Math.floor(v))
+  }
   // Trường hợp cực đoan: không còn tem nào (chỉ sở hữu tem đã gỡ) — cấp lại
   // bộ khởi đầu để vẫn vào trận được, giữ nguyên xu/ngọc/tiến độ.
   if (owned.length === 0) {
@@ -214,13 +267,13 @@ function pruneUnknownStamps(state: GameState): GameState {
       ...state, collection: { ...fresh.collection, ...collection },
       teams: fresh.teams, team: fresh.team, defenseTeam: fillTeam(state.defenseTeam),
       leader: fresh.team.find((s): s is TeamSlot => !!s) ?? null,
-      equipped, enhance: pruneCollRecord(state.enhance), evolved: pruneCollRecord(state.evolved),
+      equipped, enhance: pruneCollRecord(state.enhance), evolved: pruneCollRecord(state.evolved), enhanceXp, rarityUp,
     }
   }
   return {
     ...state, collection, teams, activeTeam, team: teams[activeTeam],
     defenseTeam: fillTeam(state.defenseTeam), leader, equipped,
-    enhance: pruneCollRecord(state.enhance), evolved: pruneCollRecord(state.evolved),
+    enhance: pruneCollRecord(state.enhance), evolved: pruneCollRecord(state.evolved), enhanceXp, rarityUp,
   }
 }
 
@@ -324,6 +377,7 @@ export function normalizeSave(raw: unknown): GameState | null {
         giftcodeFullClaimed: old.giftcodeFullClaimed ?? false,
         // v71: save cũ chưa có cờ giftcode may mắn → mặc định chưa nhận.
         giftcodeLuckyClaimed: old.giftcodeLuckyClaimed ?? false,
+        giftcodeIceQueenClaimed: old.giftcodeIceQueenClaimed ?? false,
         // v40: cửa hàng ngọc / điểm danh 7 ngày / quét nhanh / tốc độ trận —
         // save cũ thiếu trường thì bù mặc định (chưa mua, chưa điểm danh,
         // chưa quét, tốc độ 1x), không mất tiến trình.
@@ -333,13 +387,17 @@ export function normalizeSave(raw: unknown): GameState | null {
         loginLastClaimDate: old.loginLastClaimDate ?? null,
         sweepDate: old.sweepDate ?? null,
         sweepUsed: old.sweepUsed ?? 0,
+        forestDate: old.forestDate ?? null,
+        forestUsed: Math.max(0, Math.floor(old.forestUsed ?? 0) || 0),
+        forestCleared: Math.max(0, Math.floor(old.forestCleared ?? 0) || 0),
+        enhanceBottles: Math.max(0, Math.floor(old.enhanceBottles ?? 0) || 0),
         battleSpeed: old.battleSpeed === 2 ? 2 : 1,
         eventClearedDate: (old as GameState).eventClearedDate ?? null,
       })
     }
     // Save v4 -> v6: giữ nguyên, thêm tem nguyên liệu khởi đầu + ngày sự kiện + mặc định v6.
     if (p.version === 4 && Array.isArray(p.team)) {
-      return migrateV8({ ...(p as unknown as GameState), version: 8, collection: { ...fresh.collection, ...p.collection }, eventClearedDate: null, camp: fresh.camp, honour: 0, honourRewards: [], defenseTeam: fresh.defenseTeam, dailyChestDate: null, pity: 0, packsOpened: 0, customStamps: [], muted: false, weeklyId: fresh.weeklyId, weeklyProgress: {}, weeklyClaimed: [], achievementClaimed: [], arenaCoinsDate: null, arenaCoinsClaimed: [], newbieGiftClaimed: false, giftcodeFullClaimed: false, giftcodeLuckyClaimed: false, shopDate: null, shopBought: {}, loginClaimedInCycle: 0, loginLastClaimDate: null, sweepDate: null, sweepUsed: 0, battleSpeed: 1, teams: [], teamNames: [], activeTeam: 0, equipment: [], equipped: {} })
+      return migrateV8({ ...(p as unknown as GameState), version: 8, collection: { ...fresh.collection, ...p.collection }, eventClearedDate: null, camp: fresh.camp, honour: 0, honourRewards: [], defenseTeam: fresh.defenseTeam, dailyChestDate: null, pity: 0, packsOpened: 0, customStamps: [], muted: false, weeklyId: fresh.weeklyId, weeklyProgress: {}, weeklyClaimed: [], achievementClaimed: [], arenaCoinsDate: null, arenaCoinsClaimed: [], newbieGiftClaimed: false, giftcodeFullClaimed: false, giftcodeLuckyClaimed: false, giftcodeIceQueenClaimed: false, shopDate: null, shopBought: {}, loginClaimedInCycle: 0, loginLastClaimDate: null, sweepDate: null, sweepUsed: 0, forestDate: null, forestUsed: 0, forestCleared: 0, enhanceBottles: 0, battleSpeed: 1, teams: [], teamNames: [], activeTeam: 0, equipment: [], equipped: {} })
     }
     // Save v3 (đội 5 tem) -> v5: giữ nguyên, thêm mặc định cường hóa/tiến hóa/thủ lĩnh/đá + tem nguyên liệu.
     if (p.version === 3 && Array.isArray(p.team)) {
@@ -365,6 +423,17 @@ export function loadGame(): GameState | null {
 }
 export function saveGame(s: GameState) {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)) } catch { /* bỏ qua */ }
+}
+
+/** Số bản của từng tem+bậc đang bị giữ chỗ (3 đội lưu sẵn + đội thủ + thủ
+ *  lĩnh) — cường hóa ăn tem (v97) không được ép số bản này. */
+export function reservedStampCounts(state: GameState): Record<string, number> {
+  const reserve: Record<string, number> = {}
+  const countSlot = (s: TeamSlot | null) => { if (s) reserve[collKey(s.key, s.grade)] = (reserve[collKey(s.key, s.grade)] ?? 0) + 1 }
+  ;(state.teams ?? []).forEach((t) => t.forEach(countSlot))
+  ;(state.defenseTeam ?? []).forEach(countSlot)
+  if (state.leader) countSlot(state.leader)
+  return reserve
 }
 
 export interface MakeUnitOpts {
@@ -403,15 +472,28 @@ export function makeUnit(side: BattleUnit['side'], slot: TeamSlot, idx: number, 
   const evolvedSkillEffect = opts.evolved ? (def.evolvedSkillEffect ?? def.skillEffect) : def.skillEffect
   const baseMult = opts.evolved ? (def.evolvedSkillMult ?? def.skillMult + 0.4) : def.skillMult
   // Hồi sức: kỹ năng hồi máu mạnh hơn 25%.
-  const skillMult = evolvedSkillEffect === 'heal' && def.role === 'healer' ? baseMult * 1.25 : baseMult
+  // v78: thẻ 2 chiêu thì chiêu 1 yếu đi (x0,72) vì tốn ít năng lượng hơn,
+  // chiêu 2 giữ sức mạnh đầy theo hệ phụ.
+  const weakened = def.skill2Name ? baseMult * 0.72 : baseMult
+  const skillMult = evolvedSkillEffect === 'heal' && def.role === 'healer' ? weakened * 1.25 : weakened
+  const skill2 = def.skill2Name && def.element2 && def.skill2Effect && def.skill2Mult
+    ? {
+        name: def.skill2Name, desc: def.skill2Desc ?? '', effect: def.skill2Effect,
+        mult: def.skill2Mult + (opts.evolved ? 0.4 : 0),
+        energyCost: def.energyCost ?? 3, element: def.element2,
+        meta: skillMetaOf(def, 2),
+      }
+    : undefined
   // Trang bị v41: cộng % sau mọi hệ số khác (trần +12% Công/HP, +9,6% Thủ).
   const eq = opts.equip ?? { atkPct: 0, hpPct: 0, defPct: 0 }
   const maxHp = Math.round(def.hp * m * c.hp * e * ev * leaderHp * boss * (1 + eq.hpPct) * (opts.hpMult ?? 1))
   return {
     uid: opts.uid ?? `${side}-${idx}-${nid()}`,
     side, key: slot.key, grade: slot.grade,
-    name: opts.evolved ? `${def.name} ✦` : def.name, element: def.element, role: def.role, emoji: def.emoji, gradient: def.gradient, art: def.art,
+    name: opts.evolved ? `${def.name} ✦` : def.name, element: def.element, role: def.role, emoji: def.emoji, gradient: def.gradient, art: def.art, artFallback: def.artFallback,
     rarity: def.rarity, skillName: evolvedSkillName, quote: quoteForStamp(def), quotes: quotePoolForStamp(def), skillDesc: evolvedSkillDesc, skillEffect: evolvedSkillEffect, skillMult,
+    atkSpeed: atkSpeedOf(def), skillMeta: skillMetaOf(def, 1),
+    skillEnergyCost: def.energyCost1 ?? def.energyCost ?? 3, skill2,
     evolvedEmoji: opts.evolved ? def.evolvedEmoji : undefined,
     enhanceLevel: opts.enhanceLevel ?? 0, evolved: !!opts.evolved, isLeader: !!opts.isLeader, isBoss: !!opts.boss,
     equipBonus: eq,
@@ -422,10 +504,20 @@ export function makeUnit(side: BattleUnit['side'], slot: TeamSlot, idx: number, 
   }
 }
 
-function dealDamage(units: BattleUnit[], targetUid: string, raw: number, mult: number, attacker: BattleUnit): { units: BattleUnit[]; dealt: number } {
+/**
+ * Thứ tự lượt (v100): Tốc cao đánh trước; Tốc bằng nhau thì tốc độ đánh
+ * thường cao hơn đánh trước. Ở 5v5 tốc độ đánh quyết định nhịp đòn thường
+ * theo thời gian thực (docs/5v5-design.md), chế độ tuần tự chỉ dùng làm
+ * tiêu chí phụ để không phá cân bằng hiện tại.
+ */
+export function compareInitiative(a: BattleUnit, b: BattleUnit): number {
+  return b.spd - a.spd || b.atkSpeed - a.atkSpeed
+}
+
+function dealDamage(units: BattleUnit[], targetUid: string, raw: number, mult: number, attacker: BattleUnit, attackElement?: Element): { units: BattleUnit[]; dealt: number } {
   const target = units.find((u) => u.uid === targetUid)
   if (!target || target.hp <= 0) return { units, dealt: 0 }
-  const eff = elementMult(attacker.element, target.element)
+  const eff = elementMult(attackElement ?? attacker.element, target.element)
   // v38: Thủ trừ ×0,35 và sát thương không xuống dưới 15% sát thương gốc
   // (trước: −Thủ×0,4, sàn 1 — đòn của tem yếu vào boss Thủ cao chỉ còn 1).
   const rawDmg = raw * mult * eff
@@ -442,50 +534,75 @@ function dealDamage(units: BattleUnit[], targetUid: string, raw: number, mult: n
 
 export interface ActionResult { units: BattleUnit[]; events: BattleEvent[] }
 
-/** Một lượt hành động: đánh thường (mult 1) hoặc kỹ năng (mult = skillMult). */
-export function applyAction(units: BattleUnit[], actorUid: string, targetUid: string | null, useSkill: boolean): ActionResult {
+/** Một lượt hành động: đánh thường (mult 1) hoặc kỹ năng (mult = skillMult).
+ *  `roll` (v99): số rút tất định [0,1) từ rollForAction(seed, thứ tự nước)
+ *  quyết định trượt/chí mạng; bỏ trống = đòn thường như trước v99. */
+export function applyAction(units: BattleUnit[], actorUid: string, targetUid: string | null, useSkill: boolean, skillIndex: 1 | 2 = 1, roll?: number): ActionResult {
   const actor = units.find((u) => u.uid === actorUid)
   if (!actor || actor.hp <= 0) return { units, events: [] }
   const events: BattleEvent[] = []
   // Tung chiêu: reset năng lượng về 0 ngay (kể cả chiêu hồi máu/khiên, vốn
   // trả về sớm bên dưới). Đánh thường: năng lượng cộng sau khi gây sát
   // thương — +1 khi trúng, +2 nữa nếu hạ được địch (không tràn quá maxEnergy).
-  let next = units.map((u) => u.uid === actorUid ? { ...u, acted: true, energy: useSkill ? 0 : u.energy } : u)
+  const second = useSkill && skillIndex === 2 && actor.skill2 ? actor.skill2 : undefined
+  const skillName = second ? second.name : actor.skillName
+  const skillEffect = second ? second.effect : actor.skillEffect
+  const skillMult = second ? second.mult : actor.skillMult
+  const skillElement = second ? second.element : actor.element
+  const skillCost = second ? second.energyCost : actor.skillEnergyCost
+  // v78: tung chiêu trừ đúng chi phí chiêu đó, giữ phần năng lượng dư.
+  let next = units.map((u) => u.uid === actorUid ? { ...u, acted: true, energy: useSkill ? Math.max(0, u.energy - skillCost) : u.energy } : u)
   const actorNow = next.find((u) => u.uid === actorUid)!
   const enemies = next.filter((u) => u.side !== actor.side && u.hp > 0)
 
   const push = (e: BattleEvent) => events.push(e)
 
-  if (actorNow.skillEffect === 'heal' && useSkill) {
+  if (skillEffect === 'heal' && useSkill) {
     // Solo: chỉ hồi máu cho chính mình.
     const targets = [actorNow]
     targets.forEach((t) => {
-      const amount = Math.round(actorNow.atk * actorNow.skillMult * gradeMult(actorNow.grade) / gradeMult(actorNow.grade))
-      const healed = Math.min(t.maxHp - t.hp, Math.round(actorNow.atk * actorNow.skillMult))
+      const amount = Math.round(actorNow.atk * skillMult * gradeMult(actorNow.grade) / gradeMult(actorNow.grade))
+      const healed = Math.min(t.maxHp - t.hp, Math.round(actorNow.atk * skillMult))
       next = next.map((u) => u.uid === t.uid ? { ...u, hp: u.hp + healed } : u)
-      push({ kind: 'heal', actorUid, targetUid: t.uid, amount: healed, text: `${actorNow.name} dùng ${actorNow.skillName}: hồi ${healed} máu cho ${t.name}.`, element: actorNow.element })
+      push({ kind: 'heal', actorUid, targetUid: t.uid, amount: healed, text: `${actorNow.name} dùng ${skillName}: hồi ${healed} máu cho ${t.name}.`, element: skillElement })
       void amount
     })
     return { units: next, events }
   }
-  if (actorNow.skillEffect === 'shield' && useSkill) {
-    const amount = Math.round(actorNow.atk * actorNow.skillMult)
+  if (skillEffect === 'shield' && useSkill) {
+    const amount = Math.round(actorNow.atk * skillMult)
     next = next.map((u) => u.uid === actorUid ? { ...u, shield: u.shield + amount } : u)
-    push({ kind: 'shield', actorUid, targetUid: actorUid, amount, text: `${actorNow.name} dùng ${actorNow.skillName}: tạo khiên ${amount}.`, element: actorNow.element })
+    push({ kind: 'shield', actorUid, targetUid: actorUid, amount, text: `${actorNow.name} dùng ${skillName}: tạo khiên ${amount}.`, element: skillElement })
     return { units: next, events }
   }
 
   const target = enemies.find((u) => u.uid === targetUid) ?? enemies[0]
   if (!target) return { units: next, events }
-  const mult = useSkill ? actorNow.skillMult : 1
-  const { units: after, dealt } = dealDamage(next, target.uid, actorNow.atk, mult, actorNow)
+  // v99: đánh thường có thể trượt hẳn; chí mạng nhân hệ số sát thương.
+  // Chiêu thức không trượt, chí mạng tỉ lệ thấp hơn. Hồi máu/khiên đã
+  // trả về sớm ở trên nên không chí mạng.
+  const miss = !useSkill && roll !== undefined && roll < MISS_CHANCE
+  if (miss) {
+    push({
+      kind: 'attack', actorUid, targetUid: target.uid, amount: 0, miss: true,
+      text: `${actorNow.name} tấn công ${target.name} nhưng đánh trượt!`,
+      element: actorNow.element,
+    })
+    return { units: next, events }
+  }
+  const crit = roll !== undefined && (useSkill
+    ? roll < SKILL_CRIT_CHANCE
+    : roll >= MISS_CHANCE && roll < MISS_CHANCE + CRIT_CHANCE)
+  const critMult = crit ? (useSkill ? SKILL_CRIT_MULT : CRIT_MULT) : 1
+  const mult = (useSkill ? skillMult : 1) * critMult
+  const { units: after, dealt } = dealDamage(next, target.uid, actorNow.atk, mult, actorNow, useSkill ? skillElement : undefined)
   next = after
   push({
-    kind: useSkill ? 'skill' : 'attack', actorUid, targetUid: target.uid, amount: dealt,
+    kind: useSkill ? 'skill' : 'attack', actorUid, targetUid: target.uid, amount: dealt, crit: crit || undefined,
     text: useSkill
-      ? `${actorNow.name} tung ${actorNow.skillName}: gây ${dealt} sát thương lên ${target.name}!`
-      : `${actorNow.name} tấn công ${target.name}: ${dealt} sát thương.`,
-    element: actorNow.element,
+      ? `${actorNow.name} tung ${skillName}: gây ${dealt} sát thương lên ${target.name}!${crit ? ' Chí mạng!' : ''}`
+      : `${actorNow.name} tấn công ${target.name}: ${dealt} sát thương.${crit ? ' Chí mạng!' : ''}`,
+    element: useSkill ? skillElement : actorNow.element,
   })
   const targetNow = next.find((u) => u.uid === target.uid)
   if (targetNow && targetNow.hp <= 0) {
@@ -499,16 +616,16 @@ export function applyAction(units: BattleUnit[], actorUid: string, targetUid: st
     next = next.map((u) => u.uid === actorUid ? { ...u, energy: Math.min(u.maxEnergy, u.energy + gain) } : u)
   }
   if (useSkill) {
-    if (actorNow.skillEffect === 'stun' && targetNow && targetNow.hp > 0) {
+    if (skillEffect === 'stun' && targetNow && targetNow.hp > 0) {
       next = next.map((u) => u.uid === target.uid ? { ...u, stun: true } : u)
       push({ kind: 'stun', actorUid, targetUid: target.uid, amount: 0, text: `${target.name} bị choáng 1 lượt!`, element: actorNow.element })
     }
-    if (actorNow.skillEffect === 'burn' && targetNow && targetNow.hp > 0) {
+    if (skillEffect === 'burn' && targetNow && targetNow.hp > 0) {
       const burnTurns = actorNow.evolved ? 3 : 2
       next = next.map((u) => u.uid === target.uid ? { ...u, burn: burnTurns } : u)
       push({ kind: 'burn', actorUid, targetUid: target.uid, amount: 0, text: `${target.name} bị đốt ${burnTurns} lượt!`, element: actorNow.element })
     }
-    if (actorNow.skillEffect === 'drain' && targetNow) {
+    if (skillEffect === 'drain' && targetNow) {
       const healed = Math.round(dealt * (actorNow.evolved ? 0.7 : 0.5))
       next = next.map((u) => u.uid === actorUid ? { ...u, hp: Math.min(u.maxHp, u.hp + healed) } : u)
       push({ kind: 'heal', actorUid, targetUid: actorUid, amount: healed, text: `${actorNow.name} hút ${healed} máu.`, element: actorNow.element })
@@ -546,12 +663,23 @@ export function battleWinner(units: BattleUnit[]): 'player' | 'enemy' | null {
 /** AI địch: ưu tiên dùng kỹ năng khi đủ năng lượng (đủ = bằng đúng chi phí
  *  chiêu của chính tem đó), chỉ đánh được nhân vật đang ra trận (tem còn sống đầu tiên).
  *  Chiêu khiên chỉ dùng khi chưa có khiên. */
-export function aiChoose(units: BattleUnit[], actorUid: string): { targetUid: string; useSkill: boolean } {
+export function aiChoose(units: BattleUnit[], actorUid: string): { targetUid: string; useSkill: boolean; skillIndex: 1 | 2 } {
   const actor = units.find((u) => u.uid === actorUid)!
   const target = units.find((u) => u.side !== actor.side && u.hp > 0)!
-  const full = actor.energy >= actor.maxEnergy
-  const useSkill = full && (actor.skillEffect !== 'shield' || actor.shield === 0)
-  return { targetUid: target.uid, useSkill }
+  const canCast = (effect: string) => effect !== 'shield' || actor.shield === 0
+  // v78: đủ năng lượng chiêu 2 thì tung chiêu 2 (mạnh hơn); mới đủ chiêu 1
+  // thì chỉ tung sớm khi hạ được địch / cần hồi-khiên gấp, còn lại tích tiếp.
+  if (actor.skill2 && actor.energy >= actor.skill2.energyCost && canCast(actor.skill2.effect)) {
+    return { targetUid: target.uid, useSkill: true, skillIndex: 2 }
+  }
+  if (actor.energy >= actor.skillEnergyCost && canCast(actor.skillEffect)) {
+    const est = actor.atk * actor.skillMult
+    const urgent = actor.skillEffect === 'heal' || actor.skillEffect === 'shield'
+      ? actor.hp < actor.maxHp * 0.45
+      : target.hp <= est || !actor.skill2
+    if (urgent) return { targetUid: target.uid, useSkill: true, skillIndex: 1 }
+  }
+  return { targetUid: target.uid, useSkill: false, skillIndex: 1 }
 }
 
 /**

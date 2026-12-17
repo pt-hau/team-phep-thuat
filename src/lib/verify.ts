@@ -13,7 +13,7 @@ import type { TeamSlot } from '../game/types'
 
 /** Một nước đi trong log trận đấu — cùng dạng với VerifiedAction phía function. */
 export type VerifiedAction =
-  | { kind: 'act'; actorUid: string; targetUid: string | null; useSkill: boolean }
+  | { kind: 'act'; actorUid: string; targetUid: string | null; useSkill: boolean; skillIndex?: 1 | 2 }
   | { kind: 'swap'; targetUid: string }
   /** Kỹ năng thủ lĩnh (v41): dùng 1 lần/trận, không tốn lượt. `side` theo góc
    *  nhìn replay: async người tấn công = 'player'; live p1 = 'player', p2 = 'enemy'. */
@@ -26,6 +26,9 @@ export interface VerifyInput {
   winnerId: string
   attackTeam?: (TeamSlot | null)[]
   actions: VerifiedAction[]
+  /** Hạt giống trận (v99, async): máy chủ chạy lại rút cùng dãy chí mạng/
+   *  trượt. Live không cần gửi — máy chủ suy từ id trận như 2 client. */
+  seed?: number
   forfeit?: 'opponent' | 'me'
 }
 

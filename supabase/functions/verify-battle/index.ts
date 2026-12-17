@@ -45,10 +45,10 @@ Deno.serve(async (req: Request) => {
     const getDefender = async (defenderId: string): Promise<DefenderProfile | null> => {
       let res = await admin
         .from('profiles')
-        .select('id, display_name, honour, arena_wins, arena_losses, defense_team, enhance, evolved, leader, custom_stamps, equipment')
+        .select('id, display_name, honour, arena_wins, arena_losses, defense_team, enhance, evolved, leader, custom_stamps, equipment, rarity_up')
         .eq('id', defenderId)
         .maybeSingle()
-      if (res.error && /equipment/.test(res.error.message)) {
+      if (res.error && /equipment|rarity_up/.test(res.error.message)) {
         // Chưa chạy schema-equipment.sql: đội thủ chưa có trang bị (client
         // cũng không thấy cột này nên 2 bên vẫn khớp nhau).
         res = await admin
@@ -71,6 +71,7 @@ Deno.serve(async (req: Request) => {
         leader: data.leader ?? null,
         customStamps: data.custom_stamps ?? [],
         equipment: data.equipment ?? undefined,
+        rarityUp: data.rarity_up ?? undefined,
       }
     }
     const getMatch = async (matchId: string): Promise<LiveMatchRowInput | null> => {

@@ -1,7 +1,10 @@
-import { ELEMENT_ICON, ELEMENT_LABEL, RANK_LABEL, enhanceMult, gradeMult, gradeStars } from '../data/stamps'
+import { Crown, Heart, Shield, Swords } from 'lucide-react'
+import { RANK_LABEL, enhanceMult, gradeMult, gradeStars } from '../data/stamps'
 import type { Grade, StampDef } from '../game/types'
 import { CardArtSwap, getCardFaces, glossClassName, resolveCardFx, type CardFx } from './cardFx'
 import { SkillIcon } from './SkillIcon'
+import { ElementIcon } from './ElementIcon'
+import { StampArtImg } from './StampArt'
 import { skillIconSrc } from '../data/skillAssets'
 
 /**
@@ -32,7 +35,7 @@ export function StampCard({ def, grade, count, selected, onClick, testId, compac
       <button data-testid={testId} onClick={onClick} title={`${def.name} · bấm để xem chi tiết`}
         className="block w-full overflow-hidden rounded-lg bg-gradient-to-b from-[#1d1038] to-[#0b0618] text-left text-white transition active:scale-95">
         <div className="flex items-start justify-between px-1.5 pt-1.5">
-          <span className="min-w-0 truncate text-[12px] font-black leading-tight">{isLeader ? '👑 ' : ''}{evolved ? '✦ ' : ''}{def.name}{enhanceLevel > 0 ? ` +${enhanceLevel}` : ''}</span>
+          <span className="min-w-0 truncate text-[12px] font-black leading-tight">{isLeader ? <Crown size={12} className="mr-0.5 inline text-amber-300" /> : null}{evolved ? '✦ ' : ''}{def.name}{enhanceLevel > 0 ? ` +${enhanceLevel}` : ''}</span>
           <span className="ml-1 shrink-0 rounded-sm bg-amber-300 px-1 py-px text-[10px] font-black tracking-wide text-slate-900 shadow">{RANK_LABEL[def.rarity]}</span>
         </div>
         <div className={`stamp-portrait relative mx-1.5 mt-1 aspect-square overflow-hidden rounded-md bg-gradient-to-br ${def.gradient}`}>
@@ -40,7 +43,7 @@ export function StampCard({ def, grade, count, selected, onClick, testId, compac
             <CardArtSwap faces={faces} style={resolved.swap} />
           ) : def.art ? (
             <>
-              <img src={def.art} alt={def.name} loading="lazy" className="h-full w-full object-cover object-top" style={evolved ? { filter: 'saturate(1.5) brightness(1.08)', boxShadow: 'inset 0 0 0 3px #facc15' } : undefined} />
+              <StampArtImg src={def.art} fallback={def.artFallback} alt={def.name} loading="lazy" className="h-full w-full object-cover object-top" style={evolved ? { filter: 'saturate(1.5) brightness(1.08)', boxShadow: 'inset 0 0 0 3px #facc15' } : undefined} />
               {evolved && def.evolvedEmoji ? <span className="absolute bottom-1 left-1 rounded-full bg-amber-300 px-1.5 py-0.5 text-sm shadow">{def.evolvedEmoji}</span> : null}
             </>
           ) : (
@@ -48,10 +51,11 @@ export function StampCard({ def, grade, count, selected, onClick, testId, compac
           )}
           <span className={glossClassName(resolved)} aria-hidden />
           {/* v70: hệ trên thẻ chỉ hiện ICON (bỏ chữ Nước/Lửa/Sét), title giữ tên hệ. */}
-          <span title={ELEMENT_LABEL[def.element]} className="absolute left-1 top-1 z-10 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-black/45 text-[10px]">{ELEMENT_ICON[def.element]}</span>
+          <span className="absolute left-1 top-1 z-10"><ElementIcon element={def.element} size={20} /></span>
+          {def.element2 ? <span className="absolute left-[24px] top-1 z-10 rounded-[22%] ring-1 ring-fuchsia-300/70"><ElementIcon element={def.element2} size={20} /></span> : null}
           <span className="absolute right-1 top-1 z-10 text-[9px] font-black text-yellow-200" style={{ textShadow: '0 1px 3px rgba(0,0,0,.6)' }}>{gradeStars(grade)}</span>
           <span title={def.skillName} className="absolute bottom-1 left-1 z-10 flex h-[22px] w-[22px] items-center justify-center rounded-md bg-black/45">
-            <SkillIcon src={skillIconSrc(def.key, def.element, def.skillEffect)} size={20} fallback={ELEMENT_ICON[def.element]} />
+            <SkillIcon src={skillIconSrc(def.key, def.element, def.skillEffect)} size={20} fallback="✨" />
           </span>
           {count !== undefined ? (
             <span className="absolute bottom-1 right-1 rounded-full bg-black/65 px-1.5 py-0.5 text-[10px] font-bold">x{count}</span>
@@ -59,9 +63,9 @@ export function StampCard({ def, grade, count, selected, onClick, testId, compac
         </div>
         <div className="flex items-center justify-between px-1.5 py-1.5 text-[11px] font-bold">
           <span className="flex items-center gap-1.5">
-            <span title="Công">⚔️ {atk}</span>
-            <span title="Thủ">🛡️ {defStat}</span>
-            <span title="HP">❤️ {hp}</span>
+            <span title="Công" className="inline-flex items-center gap-0.5"><Swords size={12} className="text-rose-300" />{atk}</span>
+            <span title="Thủ" className="inline-flex items-center gap-0.5"><Shield size={12} className="text-sky-300" />{defStat}</span>
+            <span title="HP" className="inline-flex items-center gap-0.5"><Heart size={12} className="text-rose-400" />{hp}</span>
           </span>
         </div>
       </button>

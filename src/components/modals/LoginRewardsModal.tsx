@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Check, X } from 'lucide-react'
+import { CalendarCheck, Check, X } from 'lucide-react'
 import { StampCard } from '../StampCard'
 import { NftSlot } from '../NftSlot'
-import { LOGIN_REWARDS, MATERIAL_STAMP_MAP, RANK_LABEL, STAMP_MAP, loginRewardState } from '../../data/stamps'
+import { LOGIN_REWARDS, MATERIAL_STAMP_MAP, RANK_LABEL, STAMP_MAP, effectiveDef, loginRewardState } from '../../data/stamps'
 import { todayKey } from '../../game/engine'
+import { MaterialIcon } from '../ElementIcon'
 import { playCoin, playWin } from '../../game/sound'
 import type { GameState, StampDef } from '../../game/types'
 
@@ -35,7 +36,7 @@ export function LoginRewardsModal({ state, onClaim, onClose }: {
     <div data-testid="login-rewards-modal" className="modal-shell absolute inset-0 z-[55] flex items-center justify-center bg-black/70 p-3" onClick={onClose}>
       <div className="modal-card relative w-full max-w-lg rounded-3xl bg-gradient-to-b from-[#1d1038] to-[#0b0618] p-4 ring-1 ring-amber-300/50 sm:p-5" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header mb-1 flex items-center justify-between gap-2">
-          <h2 className="text-lg font-black text-amber-200">📅 Điểm danh 7 ngày</h2>
+          <h2 className="flex items-center gap-2 text-lg font-black text-amber-200"><CalendarCheck size={19} className="text-amber-300" />Điểm danh 7 ngày</h2>
           <button data-testid="login-rewards-close" onClick={onClose} className="nft-btn btn-ghost btn-icon" aria-label="Đóng"><X className="h-4 w-4" /></button>
         </div>
         <div className="modal-body scroll-thin">
@@ -103,13 +104,13 @@ export function LoginRewardsModal({ state, onClaim, onClose }: {
               <div className={`mx-auto mt-2 grid max-w-sm gap-2 ${result.packKeys.length > 3 ? 'grid-cols-3' : 'grid-cols-3'}`}>
                 {result.packKeys.map((key, i) => key.startsWith('mat|') ? (
                   <div key={i} className="nft-inner text-center ring-1 ring-violet-300/40">
-                    <div className={`mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br ${MATERIAL_STAMP_MAP[key.slice(4)].gradient} text-3xl`}>{MATERIAL_STAMP_MAP[key.slice(4)].emoji}</div>
+                    <MaterialIcon element={MATERIAL_STAMP_MAP[key.slice(4)].materialElement} size={56} />
                     <p className="mt-1 text-xs font-black">{MATERIAL_STAMP_MAP[key.slice(4)].name}</p>
                   </div>
                 ) : (
                   <motion.div key={i} initial={{ rotateY: 100, opacity: 0, scale: 0.6 }} animate={{ rotateY: 0, opacity: 1, scale: 1 }}
                     transition={{ delay: i * 0.18, type: 'spring', stiffness: 150, damping: 13 }}>
-                    <NftSlot rarity={STAMP_MAP[key].rarity}><StampCard def={STAMP_MAP[key]} grade={1} compact /></NftSlot>
+                    <NftSlot rarity={effectiveDef(STAMP_MAP[key], state.rarityUp?.[key]).rarity}><StampCard def={effectiveDef(STAMP_MAP[key], state.rarityUp?.[key])} grade={1} compact /></NftSlot>
                   </motion.div>
                 ))}
               </div>

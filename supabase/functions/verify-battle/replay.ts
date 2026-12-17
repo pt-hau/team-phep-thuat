@@ -16,15 +16,15 @@
  * - Trang bị (v41): snapshot mang món đang gắn theo key tem, dựng unit
  *   cộng bonus y hệt client.
  */
-import { aiChoose, aiShouldUseLeaderSkill, applyAction, applyLeaderSkill, applySwapUnits, battleWinner, leaderSkillInfo, makeUnit, startTurn } from './engine.ts'
+import { aiChoose, aiShouldUseLeaderSkill, applyAction, applyLeaderSkill, applySwapUnits, battleWinner, leaderSkillInfo, makeUnit, rollForAction, startTurn } from './engine.ts'
 import type { LeaderSkillInfo } from './engine.ts'
 import { activeUnit, collKey } from './types.ts'
-import { equipBonusFromPair, stampMapWith } from './stamps.ts'
-import type { BattleUnit, EquipItem, StampDef, TeamSlot } from './types.ts'
+import { equipBonusFromPair, stampMapWithRarity } from './stamps.ts'
+import type { BattleUnit, EquipItem, Rarity, StampDef, TeamSlot } from './types.ts'
 
 /** Một nước đi trong log trận đấu (client gửi lên để xác minh). */
 export type VerifiedAction =
-  | { kind: 'act'; actorUid: string; targetUid: string | null; useSkill: boolean }
+  | { kind: 'act'; actorUid: string; targetUid: string | null; useSkill: boolean; skillIndex?: 1 | 2 }
   | { kind: 'swap'; targetUid: string }
   | { kind: 'leader'; side: 'player' | 'enemy' }
 
@@ -36,6 +36,8 @@ export interface TeamSnapshotInput {
   leader: TeamSlot | null
   customStamps: StampDef[]
   equipment?: Record<string, { weapon?: EquipItem; armor?: EquipItem }>
+  /** Bậc độ hiếm đã tiến hóa (v97) theo key tem. Snapshot cũ thiếu = {}. */
+  rarityUp?: Record<string, Rarity>
 }
 
 /**
@@ -48,7 +50,7 @@ export function buildVerifiedUnits(
   tag: string,
   defenseFullHpBuff = false,
 ): BattleUnit[] {
-  const defs = stampMapWith(snap.customStamps)
+  const defs = stampMapWithRarity(snap.customStamps, snap.rarityUp)
   const leaderElement = snap.leader ? defs[snap.leader.key]?.element ?? null : null
   const team = snap.team.filter((s): s is NonNullable<typeof s> => !!s)
   const raw = team.map((slot, i) =>
@@ -75,7 +77,7 @@ export function leaderInfoOf(snap: TeamSnapshotInput): LeaderSkillInfo | null {
   return leaderSkillInfo(
     snap.team, snap.leader, snap.enhance, snap.evolved,
     (k) => equipBonusFromPair(snap.equipment?.[k]),
-    stampMapWith(snap.customStamps),
+    stampMapWithRarity(snap.customStamps, snap.rarityUp),
   )
 }
 
@@ -94,10 +96,16 @@ export function replayBattle(
   opts: {
     aiSide: 'enemy' | null
     leaderSkill?: Record<'player' | 'enemy', LeaderSkillInfo | null>
+    /** Hạt giống trận (v99): mỗi nước đánh (cả AI lẫn người) rút
+     *  rollForAction(seed, thứ tự) — cùng dãy với client. Thiếu = luật cũ
+     *  không chí mạng/trượt (log trước v99). */
+    seed?: number
   },
 ): { winner: 'player' | 'enemy' | null; error?: string } {
   let units = [...playerUnits, ...enemyUnits]
   const queue = [...actions]
+  let rollCount = 0
+  const nextRoll = () => (opts.seed === undefined ? undefined : rollForAction(opts.seed, rollCount++))
   const leaderUsed: Record<'player' | 'enemy', boolean> = { player: false, enemy: false }
   // Tem đã chạy startTurn trong lượt hiện tại: nước thủ lĩnh không tốn lượt
   // nên sau khi dùng, cùng tem đó đánh tiếp — không được đốt/choáng 2 lần.
@@ -143,7 +151,7 @@ export function replayBattle(
         continue // không tốn lượt: vòng lặp sau vẫn lượt tem này (startedUid giữ nguyên)
       }
       const choice = aiChoose(units, actor.uid)
-      units = applyAction(units, actor.uid, choice.targetUid, choice.useSkill).units
+      units = applyAction(units, actor.uid, choice.targetUid, choice.useSkill, choice.skillIndex, nextRoll()).units
       startedUid = null
       continue
     }
@@ -175,7 +183,8 @@ export function replayBattle(
     if (next.actorUid !== actor.uid) {
       return { winner: null, error: `Nước đi sai lượt: tới lượt ${actor.uid}, log ghi ${next.actorUid}.` }
     }
-    if (next.useSkill && now.energy < now.maxEnergy) {
+    const skillCost = next.skillIndex === 2 && now.skill2 ? now.skill2.energyCost : now.skillEnergyCost
+    if (next.useSkill && now.energy < skillCost) {
       return { winner: null, error: 'Dùng kỹ năng khi chưa đủ năng lượng (chưa đầy thanh).' }
     }
     if (next.targetUid) {
@@ -186,7 +195,7 @@ export function replayBattle(
         return { winner: null, error: 'Mục tiêu không hợp lệ.' }
       }
     }
-    units = applyAction(units, actor.uid, next.targetUid, next.useSkill).units
+    units = applyAction(units, actor.uid, next.targetUid, next.useSkill, next.skillIndex ?? 1, nextRoll()).units
     startedUid = null
   }
   return { winner: null, error: 'Trận đấu quá dài (vượt 500 lượt).' }

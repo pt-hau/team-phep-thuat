@@ -7,12 +7,13 @@ import { useState } from 'react'
  */
 const failedSrcs = new Set<string>()
 
-export function SkillIcon({ src, fallback, size = 22, testId }: {
+export function SkillIcon({ src, fallback, size = 22, testId, filter }: {
   src: string
   /** Emoji hiển thị khi ảnh chưa có/lỗi tải. */
   fallback: string
   size?: number
   testId?: string
+  filter?: string
 }) {
   const [failed, setFailed] = useState(() => failedSrcs.has(src))
   if (failed) {
@@ -26,7 +27,7 @@ export function SkillIcon({ src, fallback, size = 22, testId }: {
       aria-hidden
       draggable={false}
       onError={() => { failedSrcs.add(src); setFailed(true) }}
-      style={{ width: size, height: size, imageRendering: 'pixelated', flexShrink: 0 }}
+      style={{ width: size, height: size, imageRendering: 'pixelated', flexShrink: 0, filter }}
     />
   )
 }

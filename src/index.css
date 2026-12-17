@@ -68,11 +68,11 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
 /* Nền cảnh riêng từng trang (v19): ảnh phủ kín + lớp tối mờ để chữ đọc rõ.
    Lớp nền trang đặt ở z -20/-15 (xem App.tsx) để hạt tuyết z âm vẫn thấy được. */
 .scene-bg { position: absolute; inset: 0; background-size: cover; background-position: center; pointer-events: none; }
-.scene-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,3,18,.62) 0%, rgba(7,3,18,.38) 45%, rgba(7,3,18,.78) 100%); }
+.scene-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,3,18,.48) 0%, rgba(7,3,18,.26) 45%, rgba(7,3,18,.64) 100%); }
 /* --- Phong cách NFT anime ma mị (v22): panel kính tối + viền gradient phát sáng --- */
 .nft-panel { position: relative; border-radius: 14px; padding: .65rem .8rem;
-  background: linear-gradient(165deg, rgba(28,13,56,.94), rgba(9,5,26,.96));
-  border: 1px solid rgba(167,139,250,.32);
+  background: linear-gradient(165deg, rgba(46,24,88,.92), rgba(22,12,48,.94));
+  border: 1px solid rgba(167,139,250,.42);
   box-shadow: 0 10px 28px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.08); }
 .nft-panel::before { content: ''; position: absolute; top: -1px; left: 12%; right: 12%; height: 2px; border-radius: 999px;
   background: linear-gradient(90deg, transparent, rgba(245,197,66,.9), rgba(167,139,250,.9), transparent); pointer-events: none; }
@@ -88,7 +88,7 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
   filter: drop-shadow(0 2px 6px rgba(0,0,0,.55)); }
 /* Panel/khung kiểu cũ — giữ tên để tương thích, đổi sang diện mạo mới. */
 .gold-frame { border: 1px solid rgba(245,197,66,.55); box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 0 22px rgba(139,92,246,.28), inset 0 0 18px rgba(139,92,246,.12); }
-.panel-magic { background: linear-gradient(160deg, rgba(28,13,56,.94), rgba(9,5,26,.96)); border-radius: 14px; border: 1px solid rgba(167,139,250,.28); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 8px 24px rgba(0,0,0,.45); }
+.panel-magic { background: linear-gradient(160deg, rgba(46,24,88,.92), rgba(22,12,48,.94)); border-radius: 14px; border: 1px solid rgba(167,139,250,.28); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 8px 24px rgba(0,0,0,.45); }
 /* Nút bấm NFT: gradient + glow + hover nhấc lên + nhấn chìm xuống. */
 .nft-btn { display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
   border-radius: 999px; padding: .55rem 1.05rem; font-size: .85rem; font-weight: 800; line-height: 1.2;
@@ -105,7 +105,7 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
 .btn-danger { background: linear-gradient(180deg, #fb7185, #dc2626); border-color: rgba(254,205,211,.5); box-shadow: 0 6px 18px rgba(220,38,38,.45), inset 0 1px 0 rgba(255,255,255,.25); }
 .btn-fuchsia { background: linear-gradient(180deg, #e879f9, #a21caf); border-color: rgba(245,208,254,.5); box-shadow: 0 6px 18px rgba(192,38,211,.45), inset 0 1px 0 rgba(255,255,255,.25); }
 .btn-sky { background: linear-gradient(180deg, #7dd3fc, #0284c7); color: #082f49; border-color: rgba(186,230,253,.7); box-shadow: 0 6px 18px rgba(2,132,199,.4), inset 0 1px 0 rgba(255,255,255,.5); text-shadow: none; }
-.btn-ghost { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.2); box-shadow: none; }
+.btn-ghost { background: rgba(167,139,250,.16); border-color: rgba(196,181,253,.35); box-shadow: none; }
 .btn-sm { padding: .32rem .7rem; font-size: .75rem; }
 /* Nút cho chữ dài trong cột hẹp (trang Cường hóa): cho phép xuống 2 dòng
    thay vì nowrap rồi bị cắt (v34 — .nft-btn có white-space: nowrap nên
@@ -114,15 +114,15 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
 .btn-icon { padding: .45rem; }
 /* Chip thông tin nhỏ gọn + ô nhập liệu. */
 .nft-chip { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px;
-  background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16);
+  background: rgba(167,139,250,.16); border: 1px solid rgba(196,181,253,.3);
   padding: .3rem .7rem; font-size: .78rem; font-weight: 700; line-height: 1.2; white-space: nowrap; }
 .nft-chip-jade { background: rgba(16,185,129,.18); border-color: rgba(110,231,183,.45); color: #a7f3d0; }
-.nft-inner { background: rgba(9,5,26,.6); border: 1px solid rgba(255,255,255,.09); border-radius: 12px; padding: .55rem .65rem; }
+.nft-inner { background: rgba(52,32,96,.5); border: 1px solid rgba(196,181,253,.22); border-radius: 12px; padding: .55rem .65rem; }
 .nft-inner-sm { padding: .4rem .5rem; }
 .nft-input { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18); border-radius: .75rem;
   padding: .55rem .8rem; font-weight: 700; font-size: .9rem; color: #fff; outline: none; width: 100%; }
 .nft-input:focus { border-color: rgba(167,139,250,.7); box-shadow: 0 0 0 3px rgba(139,92,246,.25); }
-.nft-input::placeholder { color: rgba(255,255,255,.4); font-weight: 500; }
+.nft-input::placeholder { color: rgba(255,255,255,.62); font-weight: 500; }
 /* Hiệu ứng foil/holo cũ cho thẻ SSR/UR (v20/v22) — đã thay bằng registry
    cardFx v24 (class cfx-g-* trong src/card-fx.css), xóa để khỏi chết. */
 /* Modal v20: xuất hiện nảy nhẹ. */
@@ -134,7 +134,10 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
    nên tiêu đề, nút đóng (X) và nút footer luôn với tới được ở mọi chiều
    cao cửa sổ. Modal ngắn (mời đấu/quà tân thủ) dùng .modal-card-scroll:
    cả thẻ cuộn trong giới hạn 92dvh. */
-.modal-shell { overflow: hidden; overflow: clip; }
+/* v104: modal phủ cố định theo viewport — trước đây absolute theo main
+   cuộn dài nên modal căn giữa trang, mở ở cuối trang là ngoài màn hình
+   (user không thấy thông báo/modal ép điểm). */
+.modal-shell { position: fixed; inset: 0; overflow: hidden; overflow: clip; }
 .modal-card { display: flex; flex-direction: column; max-height: min(92dvh, 100%); min-height: 0; }
 .modal-header, .modal-footer { flex-shrink: 0; }
 /* v58: đệm đều quanh thân modal để quầng sáng card trong modal (mở gói,
@@ -175,15 +178,14 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
 .cloud-drift { animation: cloudDrift 6s ease-in-out infinite; }
 @keyframes twinkle { 0%,100% { opacity: .35; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
 .twinkle { animation: twinkle 2.6s ease-in-out infinite; }
-/* Bản đồ màn chơi kiểu ảnh map: đảo xanh trên nền biển đêm, đường mòn chấm. */
+/* v85: bản đồ đảo phép tối tím-vàng đồng bộ theme phù thủy (bỏ đảo
+   xanh lá cũ); ảnh cảnh đấu trường phủ trên, lớp này là nền dự phòng. */
 .world-map {
   background:
-    radial-gradient(circle at 88% 8%, #fff7b0 0 22px, rgba(255,233,122,.4) 23px 48px, transparent 49px),
-    radial-gradient(ellipse 46% 16% at 50% 0%, rgba(255,255,255,.22), transparent 70%),
-    radial-gradient(ellipse 72% 58% at 42% 52%, #3f9b3a 0%, #2f7d2e 55%, #256b26 78%, transparent 79%),
-    radial-gradient(ellipse 34% 30% at 84% 62%, #e2572b 0%, #b23c17 45%, #7c2a10 72%, transparent 73%),
-    radial-gradient(ellipse 30% 24% at 16% 22%, #4a7d46 0%, transparent 70%),
-    linear-gradient(180deg, #1b2a6b 0%, #27408f 38%, #2f6ea8 68%, #3a8ab8 100%);
+    radial-gradient(circle at 88% 8%, #fde68a 0 18px, rgba(251,191,36,.35) 19px 44px, transparent 45px),
+    radial-gradient(ellipse 72% 58% at 42% 52%, #4c1d95 0%, #3b1478 55%, #2a0e5c 78%, transparent 79%),
+    radial-gradient(ellipse 34% 30% at 84% 62%, #7c2d12 0%, #5b21b6 55%, transparent 73%),
+    linear-gradient(180deg, #160a30 0%, #24104e 45%, #1b0b38 100%);
 }
 .world-map::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.5) 1.5px, transparent 2px); background-size: 34px 34px; opacity: .35; pointer-events: none; }
 @keyframes nodePulse { 0%,100% { box-shadow: 0 0 0 0 rgba(250,204,21,.6); } 50% { box-shadow: 0 0 0 9px rgba(250,204,21,0); } }
@@ -290,3 +292,34 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
   background: #34d399;
   box-shadow: 0 0 0 2px rgba(10, 6, 24, .9), 0 0 8px rgba(52, 211, 153, .9);
 }
+
+/* v81 — sửa cuộn màn nhỏ: main là flex-col cuộn dọc; trang con có
+   overflow-hidden (quân trại/bản đồ cũ) bị flex co xuống bằng khung main
+   và cắt nội dung nên không cuộn được. Khóa flex-shrink cho trang con
+   (sảnh h-full + cuộn nội bộ vẫn nguyên, trận flex-1 basis 0 vẫn lấp
+   khung), bật cuộn cảm ứng mượt + không kéo lan ra ngoài. */
+.app-main { -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; touch-action: pan-y; }
+.app-main > * { flex-shrink: 0; }
+.app-main > .battle-shell, .app-main > .live-battle-shell { flex-shrink: 1; }
+
+/* v109 — Nữ Hoàng Băng Giá: lơ lửng bay nhẹ, cầu băng phát sáng, hạt tuyết,
+   chớp mắt bằng mí phủ trong modal chi tiết (vị trí mắt khớp ảnh SSR/UR). */
+@keyframes iceQueenFloat { 0%,100% { transform: translateY(0) rotate(-.6deg); } 50% { transform: translateY(-7px) rotate(.6deg); } }
+.ice-queen-float { animation: iceQueenFloat 2.8s ease-in-out infinite; will-change: transform; }
+@keyframes iceQueenOrb { 0%,100% { opacity:.45; transform:translate(-50%,-50%) scale(.85); } 50% { opacity:.95; transform:translate(-50%,-50%) scale(1.18); } }
+.ice-queen-orb { position:absolute; left:22%; top:73%; width:42%; aspect-ratio:1; border-radius:9999px; pointer-events:none;
+  background:radial-gradient(circle, rgba(224,242,254,.95) 0%, rgba(56,189,248,.55) 34%, rgba(56,189,248,0) 70%);
+  mix-blend-mode:screen; animation:iceQueenOrb 1.7s ease-in-out infinite; }
+@keyframes iceQueenSnow { 0% { transform:translateY(-8%) translateX(0); opacity:0; } 18% { opacity:1; } 82% { opacity:.9; } 100% { transform:translateY(112%) translateX(6px); opacity:0; } }
+.ice-queen-snow { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+.ice-queen-snow i { position:absolute; top:0; width:4px; height:4px; border-radius:9999px; background:#e0f2fe;
+  box-shadow:0 0 7px 2px rgba(125,211,252,.85); animation:iceQueenSnow 3.2s linear infinite; }
+.ice-queen-snow i:nth-child(1){left:14%;animation-delay:0s}.ice-queen-snow i:nth-child(2){left:34%;animation-delay:.7s;width:3px;height:3px}
+.ice-queen-snow i:nth-child(3){left:58%;animation-delay:1.3s}.ice-queen-snow i:nth-child(4){left:78%;animation-delay:.4s;width:3px;height:3px}
+.ice-queen-snow i:nth-child(5){left:90%;animation-delay:1.9s}.ice-queen-snow i:nth-child(6){left:46%;animation-delay:2.4s;width:3px;height:3px}
+@keyframes iceQueenBlink { 0%,91%,100% { transform:scaleY(0); } 94%,96% { transform:scaleY(1); } }
+.ice-queen-lid { position:absolute; top:52.5%; width:9.5%; height:6%; border-radius:0 0 9999px 9999px;
+  background:linear-gradient(#f8d7c3,#f2bda6); border-bottom:2px solid rgba(69,26,3,.75);
+  transform-origin:top center; transform:scaleY(0); pointer-events:none; animation:iceQueenBlink 3.6s ease-in-out infinite; }
+.ice-queen-lid--l{left:41.5%}.ice-queen-lid--r{left:53%}
+@media (prefers-reduced-motion: reduce) { .ice-queen-float,.ice-queen-orb,.ice-queen-snow i,.ice-queen-lid { animation:none !important; } }

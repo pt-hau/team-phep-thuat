@@ -167,6 +167,19 @@
 .cfx-swap--flip .cfx-swap-face--a { transform: rotateY(0deg); animation: cfx-flip-a 10s ease-in-out infinite; }
 .cfx-swap--flip .cfx-swap-face--b { transform: rotateY(180deg); animation: cfx-flip-b 10s ease-in-out infinite; }
 
+/* ---------- KHUNG ẢNH CHI TIẾT THẺ (v92) ----------
+   Modal chi tiết dùng chung viền chạy 2 cung của thẻ (class nft-slot--
+   <bậc> + cfx-b-* + span .cfx-line/.cfx-line-glow như NftSlot), ôm sát
+   ảnh: padding đúng độ dày viền --cfx-w, phần viền không có vệt sáng
+   hiện nền tím sẫm như thân thẻ (không còn khoảng xám + viền cam tĩnh
+   cũ). Bỏ zoom/content-visibility của slot lưới thẻ. */
+.nft-root .nft-slot.detail-portrait-frame {
+  border: none; border-radius: 16px; zoom: 1;
+  content-visibility: visible; contain-intrinsic-size: auto;
+  padding: var(--cfx-w, 3px);
+  background: linear-gradient(180deg, #1d1038, #0b0618);
+}
+
 /* ---------- Giảm chuyển động: tắt/làm nhẹ animation, hiệu ứng vẫn thấy ---------- */
 @media (prefers-reduced-motion: reduce) {
   .cfx-line-rot { animation: none !important; }

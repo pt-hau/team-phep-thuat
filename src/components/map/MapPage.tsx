@@ -4,6 +4,7 @@ import { todayKey } from '../../game/engine'
 import { playClick, playCoin } from '../../game/sound'
 import type { GameState, TeamSlot } from '../../game/types'
 import { Play, Map as MapIcon, Zap } from 'lucide-react'
+import { ElementIcon } from '../ElementIcon'
 
 export function MapPage({ state, teamSlotsOwned, mapChapter, onChapterChange, eventClearedToday, onSelect, onSweep }: {
   state: GameState; teamSlotsOwned: (TeamSlot | null)[]
@@ -14,8 +15,8 @@ export function MapPage({ state, teamSlotsOwned, mapChapter, onChapterChange, ev
 }) {
   const sweepsLeft = sweepsLeftToday(state.sweepDate, state.sweepUsed, todayKey())
   return (
-    <section className="nft-panel p-3">
-      <div className="mb-2 flex flex-wrap items-center gap-2">
+    <section className="nft-panel relative p-3">
+      <div className="mb-2 flex flex-wrap items-end gap-2">
         <h2 className="wizard-title flex items-center gap-2 text-lg font-black text-amber-200"><MapIcon className="h-5 w-5" />Bản đồ chiến đấu · 5 đấu 5 tuần tự</h2>
         <span className="nft-chip">Đội bạn: {teamSlotsOwned.length}/5 tem</span>
         <span data-testid="sweeps-left" className="nft-chip flex items-center gap-1" title="Quét nhanh màn đã qua: nhận ngay 30% xu, không cần đánh">
@@ -72,9 +73,11 @@ export function MapPage({ state, teamSlotsOwned, mapChapter, onChapterChange, ev
                   )
                 })}
               </div>
-              <p className="mb-2 text-xs text-white/70">{stage.boss ? 'BOSS x1.3 · ' : ''}{replay
+              <p className="mb-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-white/70">{stage.boss ? 'BOSS x1.3 · ' : ''}{replay
                 ? `Cày lại: ${Math.floor(stage.rewardCoins * 0.3)} xu (30%)`
-                : `Thưởng: ${stage.rewardCoins} xu + ${stage.rewardGems} ngọc${stage.materialReward ? ` + ${Object.entries(stage.materialReward).map(([mk, mv]) => `${{ water: '💧', fire: '🔥', lightning: '⚡', chaos: '🌀' }[mk as 'water' | 'fire' | 'lightning' | 'chaos']}${mv}`).join(' ')}` : ''}`}</p>
+                : <>Thưởng: {stage.rewardCoins} xu + {stage.rewardGems} ngọc{stage.materialReward ? Object.entries(stage.materialReward).map(([mk, mv]) => (
+                    <span key={mk} className="inline-flex items-center gap-0.5">+ <ElementIcon element={mk as 'water' | 'fire' | 'lightning' | 'chaos'} size={15} />{mv}</span>
+                  )) : null}</>}</p>
               <button data-testid={`stage-list-${stage.id}`} disabled={locked || teamSlotsOwned.length === 0 || (isEvent && eventClearedToday)}
                 onClick={() => onSelect(stage.id)}
                 className="flex w-full items-center justify-center gap-2 nft-btn btn-danger disabled:opacity-40">

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ONLINE_WIN_HONOUR } from '../lib/online'
-import { ACHIEVEMENTS, BUILDING_MAP, CUSTOM_BUDGET, CUSTOM_MAX, CUSTOM_SPD_MIN, ENHANCE_MAX, EQUIP_ENHANCE_MAX, EQUIP_INVENTORY_MAX, EQUIP_RARITY_LABEL, EQUIP_SLOT_LABEL, EVOLVE_MAT_CHAOS, EVOLVE_MAT_SAME, EVOLVE_MIN_ENHANCE, HONOUR_MILESTONES, LOGIN_REWARDS, MATERIAL_STAMPS, MAX_STAGE_ID, PACK_COST, PITY_THRESHOLD, RANK_LABEL, SACRIFICE_COINS, SHOP_ITEM_MAP, STAMP_MAP, STAMPS, STAGES, WEEKLY_MISSIONS, bossEquipWeights, buildingPending, buildingRate, buildingUpgradeCost, customPoints, customSkillCap, customSkillDesc, DEFAULT_ELEMENT_QUOTES, enhanceCost, equipEnhanceCost, equipName, equipSellCoins, evolveCost, loginRewardState, materialFor, matKey, rollEquip, rollNewbieGift, rollPackItem, rollRareStamp, shopBoughtToday, stampMapWith, sweepCoins, sweepsLeftToday } from '../data/stamps'
-import { achievementDone, createGame, loadGame, normalizeSave, saveGame, todayKey, weekKey } from './engine'
+import { ACHIEVEMENTS, BUILDING_MAP, CUSTOM_BUDGET, CUSTOM_MAX, CUSTOM_SPD_MIN, ENHANCE_MAX, EQUIP_ENHANCE_MAX, EQUIP_INVENTORY_MAX, EQUIP_RARITY_LABEL, EQUIP_SLOT_LABEL, EVOLVE_MAT_CHAOS, EVOLVE_MAT_SAME, EVOLVE_MIN_ENHANCE, ENHANCE_BOTTLE_POINTS, FEED_COINS_PER_STAMP, FOREST_DAILY_LIMIT, FOREST_FLOORS, HONOUR_MILESTONES, LOGIN_REWARDS, MATERIAL_STAMP_MAP, MATERIAL_STAMPS, MAX_STAGE_ID, NEXT_RARITY, PACK_COST, PITY_THRESHOLD, RANK_LABEL, RARITY_EVOLVE_COST, SACRIFICE_COINS, SHOP_ITEM_MAP, STAMP_MAP, STAMPS, STAGES, WEEKLY_MISSIONS, bossEquipWeights, buildingPending, buildingRate, buildingUpgradeCost, customPoints, customSkillCap, customSkillDesc, DEFAULT_ELEMENT_QUOTES, defaultAtkSpeed, defaultSkillMeta, effectiveDef, enhanceCost, enhanceXpNeeded, equipEnhanceCost, equipName, equipSellCoins, evolveCost, feedMaterialPoints, feedPoints, loginRewardState, materialFor, matKey, rollEquip, rollNewbieGift, rollPackItem, rollRareStamp, shopBoughtToday, stampMapWith, sweepCoins, sweepsLeftToday } from '../data/stamps'
+import { achievementDone, createGame, loadGame, normalizeSave, reservedStampCounts, saveGame, todayKey, weekKey } from './engine'
 import type { BuildingKey, Element, EquipItem, EquipRarity, EquipSlot, GameState, Grade, Rarity, Role, SkillEffect, StampDef, TeamSlot } from './types'
 import { collKey } from './types'
 
@@ -52,6 +52,9 @@ export function useGame() {
 
   /** Chỉ hiện thông báo, không đổi state — dùng khi kết quả bị máy chủ từ chối. */
   const notify = useCallback((msg: string) => update((p) => p, msg), [update])
+  /** Toast kết quả cụ thể (v104): mọi thao tác cập nhật đều báo rõ tên/số
+   *  nhận được; toastSeq tăng để toast trùng nội dung vẫn hiện lại. */
+  const toastOf = (p: GameState, msg: string) => ({ toast: msg, toastSeq: (p.toastSeq ?? 0) + 1 })
 
   /**
    * Thay toàn bộ state bằng save tải từ đám mây (v48: mặc định IM LẶNG —
@@ -81,13 +84,14 @@ export function useGame() {
       const nextGrade = (grade + 1) as Grade
       return bumpWeekly({
         ...p,
+        ...toastOf(p, `Ghép thành công! 3 ${lookupDef(p, key).name} bậc ${grade} → 1 tem bậc ${grade + 1} ${'★'.repeat(grade + 1)}.`),
         collection: {
           ...p.collection,
           [k]: p.collection[k] - 3,
           [collKey(key, nextGrade)]: (p.collection[collKey(key, nextGrade)] ?? 0) + 1,
         },
       }, 'w-merge')
-    }, 'Ghép thành công! 3 tem bậc ' + grade + ' đã thành 1 tem bậc ' + (grade + 1) + '.')
+    })
   }, [update])
 
   const setTeamSlot = useCallback((index: number, slot: TeamSlot | null) => {
@@ -107,8 +111,8 @@ export function useGame() {
     update((p) => {
       const i = Math.min(2, Math.max(0, index))
       if (i === p.activeTeam) return null
-      return { ...p, activeTeam: i, team: p.teams[i] }
-    }, undefined)
+      return { ...p, activeTeam: i, team: p.teams[i], ...toastOf(p, `Đã chuyển sang ${p.teamNames[i]}.`) }
+    })
   }, [update])
 
   /** Đặt tên đội hình (v41), tối đa 16 ký tự, trống thì về tên mặc định. */
@@ -117,7 +121,7 @@ export function useGame() {
       const i = Math.min(2, Math.max(0, index))
       const clean = name.trim().slice(0, 16) || `Đội ${i + 1}`
       if (p.teamNames[i] === clean) return null
-      return { ...p, teamNames: p.teamNames.map((n, j) => (j === i ? clean : n)) }
+      return { ...p, teamNames: p.teamNames.map((n, j) => (j === i ? clean : n)), ...toastOf(p, `Đã đổi tên đội thành "${clean}".`) }
     })
   }, [update])
 
@@ -148,8 +152,8 @@ export function useGame() {
         }
       }
       equipped[stampKey] = { ...equipped[stampKey], [item.slot]: itemId }
-      return { ...p, equipped }
-    }, 'Đã gắn trang bị!')
+      return { ...p, equipped, ...toastOf(p, `Đã gắn ${equipName(item)} (${EQUIP_RARITY_LABEL[item.rarity]}) cho ${lookupDef(p, stampKey).name}.`) }
+    })
   }, [update])
 
   const unequipItem = useCallback((stampKey: string, slot: EquipSlot) => {
@@ -159,8 +163,8 @@ export function useGame() {
       delete pair[slot]
       const equipped = { ...p.equipped }
       if (pair.weapon || pair.armor) equipped[stampKey] = pair; else delete equipped[stampKey]
-      return { ...p, equipped }
-    }, 'Đã tháo trang bị.')
+      return { ...p, equipped, ...toastOf(p, `Đã tháo ${EQUIP_SLOT_LABEL[slot]} khỏi ${lookupDef(p, stampKey).name}.`) }
+    })
   }, [update])
 
   /** Cường hóa trang bị +1 cấp (tối đa +5): xu, từ cấp 3 thêm 1 đá Hỗn Mang. */
@@ -175,8 +179,9 @@ export function useGame() {
         coins: p.coins - cost.coins,
         materials: { ...p.materials, chaos: p.materials.chaos - cost.chaos },
         equipment: p.equipment.map((i) => (i.id === itemId ? { ...i, level: i.level + 1 } : i)),
+        ...toastOf(p, `Cường hóa trang bị thành công! ${equipName(item)} +${item.level} → +${item.level + 1}.`),
       }
-    }, 'Cường hóa trang bị thành công!')
+    })
   }, [update])
 
   /** Bán trang bị thừa lấy xu (món đang gắn sẽ tự tháo). */
@@ -192,8 +197,8 @@ export function useGame() {
           if (pair.weapon || pair.armor) equipped[k] = pair; else delete equipped[k]
         }
       }
-      return { ...p, coins: p.coins + equipSellCoins(item), equipment: p.equipment.filter((i) => i.id !== itemId), equipped }
-    }, 'Đã bán trang bị.')
+      return { ...p, coins: p.coins + equipSellCoins(item), equipment: p.equipment.filter((i) => i.id !== itemId), equipped, ...toastOf(p, `Đã bán ${equipName(item)}${item.level ? ` +${item.level}` : ''}: +${equipSellCoins(item)} xu.`) }
+    })
   }, [update])
 
   /** Mở `packs` gói (mỗi gói 3 món) vào state: tính bảo hiểm pity theo từng
@@ -255,11 +260,13 @@ export function useGame() {
       if (p.coins < cost.coins || p.materials[element] < 1 || p.materials.chaos < cost.chaos) return null
       return bumpWeekly({
         ...p,
+        ...toastOf(p, `Cường hóa thành công! ${lookupDef(p, key).name} +${level} → +${level + 1} (+7% chỉ số).`),
         coins: p.coins - cost.coins,
         materials: { ...p.materials, [element]: p.materials[element] - 1, chaos: p.materials.chaos - cost.chaos },
         enhance: { ...p.enhance, [k]: level + 1 },
+        enhanceXp: { ...p.enhanceXp, [k]: 0 },
       }, 'w-enhance')
-    }, 'Cường hóa thành công! +7% chỉ số.')
+    })
   }, [update])
 
   /** Hiến 1 tem Nguyên liệu (cùng hệ, hoặc Hỗn Mang cho mọi hệ) để +1 cấp cường hóa, tốn ít xu. */
@@ -277,11 +284,13 @@ export function useGame() {
       if (!useKey) return null
       return bumpWeekly({
         ...p,
+        ...toastOf(p, `Hiến Ngọc thành công! ${lookupDef(p, key).name} cường hóa +${level} → +${level + 1}.`),
         coins: p.coins - SACRIFICE_COINS,
         collection: { ...p.collection, [matKey(useKey)]: p.collection[matKey(useKey)] - 1 },
         enhance: { ...p.enhance, [k]: level + 1 },
+        enhanceXp: { ...p.enhanceXp, [k]: 0 },
       }, 'w-enhance')
-    }, 'Đã hiến tem Nguyên liệu! +1 cấp cường hóa.')
+    })
   }, [update])
 
   /** Tiến hóa: cần bậc 3 + cường hóa 5+, tốn xu + ngọc + đá hỗn mang + hiến 2 tem nguyên liệu
@@ -296,14 +305,123 @@ export function useGame() {
       const sameKey = matKey(materialFor(element).key)
       const chaosKey = matKey('ngoc-hon-mang')
       if ((p.collection[sameKey] ?? 0) < EVOLVE_MAT_SAME || (p.collection[chaosKey] ?? 0) < EVOLVE_MAT_CHAOS) return null
+      const def = lookupDef(p, key)
       return {
         ...p,
+        ...toastOf(p, `Tiến hóa chiêu thành công! ${def.name} mở chiêu ${def.evolvedSkillName ?? def.skillName}, chỉ số +30%.`),
         coins: p.coins - cost.coins, gems: p.gems - cost.gems,
         materials: { ...p.materials, chaos: p.materials.chaos - cost.chaos },
         collection: { ...p.collection, [sameKey]: p.collection[sameKey] - EVOLVE_MAT_SAME, [chaosKey]: p.collection[chaosKey] - EVOLVE_MAT_CHAOS },
         evolved: { ...p.evolved, [k]: true },
       }
-    }, 'Tiến hóa thành công! Kỹ năng mới + hình mới đã mở.')
+    })
+  }, [update])
+
+  /**
+   * Cường hóa ăn tem (v97, cơ chế game gốc): ép các tem nguyên liệu đã chọn
+   * (`picks`: khóa collection `key|bậc` hoặc `mat|key` + số lượng) vào tem
+   * chính để nhận điểm kinh nghiệm; cùng hệ +50%, bậc/lớp nguyên liệu càng
+   * cao điểm càng nhiều. Không ép được số bản đang giữ chỗ trong đội/thủ
+   * lĩnh/đội thủ, và luôn giữ lại ít nhất 1 bản của chính nhóm tem chính.
+   * Phí FEED_COINS_PER_STAMP xu mỗi tem chiến đấu (tem Ngọc miễn phí).
+   * Điểm thừa tràn sang cấp tiếp theo; chạm +10 thì điểm thừa bỏ.
+   */
+  const feedEnhance = useCallback((key: string, grade: Grade, picks: { collKey: string; count: number }[]) => {
+    update((p) => {
+      const k = collKey(key, grade)
+      const level0 = p.enhance[k] ?? 0
+      if (level0 >= ENHANCE_MAX || (p.collection[k] ?? 0) <= 0 || picks.length === 0) return null
+      const main = lookupDef(p, key)
+      const defs = stampMapWith(p.customStamps)
+      const reserve = reservedStampCounts(p)
+      const collection = { ...p.collection }
+      let points = 0
+      let stampCount = 0
+      let bottlesUsed = 0
+      for (const pick of picks) {
+        const n = Math.floor(pick.count)
+        if (n <= 0) return null
+        if (pick.collKey === 'bottle') {
+          // Bình cường hóa (v102, săn ở Rừng huyền bí): điểm mọi hệ, miễn phí xu.
+          if ((p.enhanceBottles ?? 0) < n) return null
+          points += ENHANCE_BOTTLE_POINTS * n
+          bottlesUsed += n
+        } else if (pick.collKey.startsWith('mat|')) {
+          const mat = MATERIAL_STAMP_MAP[pick.collKey.slice(4)]
+          if (!mat || (collection[pick.collKey] ?? 0) < n) return null
+          points += feedMaterialPoints(main, mat) * n
+          collection[pick.collKey] -= n
+        } else {
+          const [fKey, fGradeRaw] = pick.collKey.split('|')
+          const fGrade = Number(fGradeRaw) as Grade
+          const fodder = defs[fKey]
+          if (!fodder || ![1, 2, 3].includes(fGrade)) return null
+          // Số bản ép được: trừ số đang giữ chỗ; nhóm của chính tem chính
+          // luôn giữ lại ít nhất 1 bản.
+          const keep = Math.max(reserve[pick.collKey] ?? 0, pick.collKey === k ? 1 : 0)
+          if ((collection[pick.collKey] ?? 0) - keep < n) return null
+          points += feedPoints(main, effectiveDef(fodder, p.rarityUp[fKey]), fGrade) * n
+          collection[pick.collKey] -= n
+          stampCount += n
+        }
+      }
+      const coinsCost = stampCount * FEED_COINS_PER_STAMP
+      if (points <= 0 || p.coins < coinsCost) return null
+      let level = level0
+      let xp = (p.enhanceXp[k] ?? 0) + points
+      while (level < ENHANCE_MAX && xp >= enhanceXpNeeded(level)) {
+        xp -= enhanceXpNeeded(level)
+        level += 1
+      }
+      if (level >= ENHANCE_MAX) xp = 0
+      const gained = level - level0
+      return bumpWeekly({
+        ...p,
+        coins: p.coins - coinsCost,
+        enhanceBottles: (p.enhanceBottles ?? 0) - bottlesUsed,
+        collection,
+        enhance: { ...p.enhance, [k]: level },
+        enhanceXp: { ...p.enhanceXp, [k]: xp },
+        toast: gained > 0
+          ? `Ép tem thành công! Nhận +${points} điểm, ${main.name} cường hóa +${level0} → +${level}.`
+          : `Ép tem thành công! Nhận +${points} điểm, ${main.name} đang ${xp}/${enhanceXpNeeded(level)} điểm — còn ${enhanceXpNeeded(level) - xp} điểm nữa lên +${level + 1}.`,
+      }, 'w-enhance', Math.max(1, gained))
+    })
+  }, [update])
+
+  /**
+   * Tiến hóa lên bậc độ hiếm (v97): tem cường hóa tối đa +10 + đủ Ngọc
+   * nguyên liệu theo hệ/Hỗn Mang + xu (+ ngọc ở bậc cao) thì lên bậc thật
+   * N→R→SR→SSR→UR, không xác suất thất bại. Giữ sao ghép, cấp cường hóa,
+   * trang bị và trạng thái tiến hóa chiêu; bậc mới áp cho mọi bản của tem.
+   */
+  const evolveRarity = useCallback((key: string, grade: Grade) => {
+    update((p) => {
+      const k = collKey(key, grade)
+      if ((p.collection[k] ?? 0) <= 0 || (p.enhance[k] ?? 0) < ENHANCE_MAX) return null
+      const base = lookupDef(p, key)
+      const current = effectiveDef(base, p.rarityUp[key]).rarity
+      const next = NEXT_RARITY[current]
+      if (!next) return null
+      const cost = RARITY_EVOLVE_COST[next]
+      if (!cost) return null
+      const sameKey = matKey(materialFor(base.element).key)
+      const chaosKey = matKey('ngoc-hon-mang')
+      if (p.coins < cost.coins || p.gems < cost.gems) return null
+      if ((p.collection[sameKey] ?? 0) < cost.matSame || (p.collection[chaosKey] ?? 0) < cost.matChaos) return null
+      return {
+        ...p,
+        coins: p.coins - cost.coins,
+        gems: p.gems - cost.gems,
+        collection: {
+          ...p.collection,
+          [sameKey]: p.collection[sameKey] - cost.matSame,
+          [chaosKey]: p.collection[chaosKey] - cost.matChaos,
+        },
+        rarityUp: { ...p.rarityUp, [key]: next },
+        toast: `Tiến hóa bậc thành công! ${base.name} đã lên ${RANK_LABEL[next]}${next === 'purple' || next === 'orange' ? ', mở hệ phụ + chiêu 2' : ''}.`,
+      }
+    })
   }, [update])
 
   /** Tách 1 tem thừa (còn ít nhất 1 tem sau khi tách) thành 1 đá cùng hệ + 20 xu. */
@@ -314,11 +432,12 @@ export function useGame() {
       const element = lookupDef(p, key).element as Element
       return {
         ...p,
+        ...toastOf(p, `Đã tách 1 ${lookupDef(p, key).name} thừa: +1 đá nguyên liệu, +20 xu.`),
         coins: p.coins + 20,
         collection: { ...p.collection, [k]: p.collection[k] - 1 },
         materials: { ...p.materials, [element]: p.materials[element] + 1 },
       }
-    }, 'Đã tách tem thừa thành 1 đá nguyên liệu!')
+    })
   }, [update])
 
   const applyBattleResult = useCallback((won: boolean, stageId: number) => {
@@ -381,6 +500,45 @@ export function useGame() {
     })
   }, [update])
 
+  /**
+   * Kết quả trận Rừng huyền bí (v102): thắng nhận Ngọc nguyên liệu + bình
+   * cường hóa + xu của tầng, ghi tầng cao nhất đã qua; thua không mất gì
+   * ngoài lượt vào rừng (lượt trừ lúc bắt đầu trận ở App). Đếm nhiệm vụ
+   * tuần thắng trận như màn thường.
+   */
+  const applyForestResult = useCallback((won: boolean, floorId: number) => {
+    const floor = FOREST_FLOORS.find((f) => f.id === floorId)
+    if (!floor) return
+    update((p) => {
+      if (!won) return { ...p, losses: p.losses + 1, toast: `Thua ở ${floor.name}. Cường hóa tem rồi vào rừng lại!` }
+      const collection = { ...p.collection }
+      const rewardText: string[] = []
+      for (const [mat, n] of Object.entries(floor.rewardMaterials)) {
+        collection[matKey(mat)] = (collection[matKey(mat)] ?? 0) + n
+        rewardText.push(`${n} ${MATERIAL_STAMP_MAP[mat]?.name ?? mat}`)
+      }
+      return bumpWeekly({
+        ...p,
+        coins: p.coins + floor.rewardCoins,
+        collection,
+        enhanceBottles: (p.enhanceBottles ?? 0) + floor.rewardBottles,
+        forestCleared: Math.max(p.forestCleared ?? 0, floorId),
+        wins: p.wins + 1,
+        toast: `Thắng ${floor.name}! +${floor.rewardCoins} xu, ${rewardText.join(', ')}, ${floor.rewardBottles} bình cường hóa.`,
+      }, 'w-win-battles')
+    })
+  }, [update])
+
+  /** Trừ 1 lượt vào rừng hôm nay (v102); hết lượt trả false để App chặn trận. */
+  const consumeForestRun = useCallback((): boolean => {
+    const prev = stateRef.current
+    const today = todayKey()
+    const used = prev.forestDate === today ? (prev.forestUsed ?? 0) : 0
+    if (used >= FOREST_DAILY_LIMIT) return false
+    setState({ ...prev, forestDate: today, forestUsed: used + 1 })
+    return true
+  }, [])
+
   /* ---------- Quân trại ---------- */
   const buildBuilding = useCallback((key: BuildingKey) => {
     update((p) => {
@@ -390,8 +548,9 @@ export function useGame() {
       return {
         ...p, coins: p.coins - def.buildCoins, gems: p.gems - def.buildGems,
         camp: { ...p.camp, [key]: { level: 1, lastCollected: Date.now() } },
+        ...toastOf(p, `Đã xây ${def.name} cấp 1! Công trình bắt đầu tích tài nguyên.`),
       }
-    }, 'Đã xây xong! Công trình bắt đầu tích tài nguyên.')
+    })
   }, [update])
 
   const upgradeBuilding = useCallback((key: BuildingKey) => {
@@ -403,8 +562,9 @@ export function useGame() {
       return {
         ...p, coins: p.coins - cost.coins, gems: p.gems - cost.gems,
         camp: { ...p.camp, [key]: { ...b, level: b.level + 1 } },
+        ...toastOf(p, `Nâng cấp thành công! ${BUILDING_MAP[key].name} cấp ${b.level} → ${b.level + 1}.`),
       }
-    }, 'Đã nâng cấp công trình!')
+    })
   }, [update])
 
   /** Thu hoạch 1 công trình: làm tròn xuống, phần lẻ giữ lại qua mốc thu hoạch. */
@@ -420,15 +580,15 @@ export function useGame() {
       const rate = buildingRate(key, b.level)
       const leftoverHours = rate > 0 ? (pending - amount) / rate : 0
       const next = { ...p, camp: { ...p.camp, [key]: { ...b, lastCollected: now - leftoverHours * 3600000 } } }
-      if (def.produces === 'coins') return { ...next, coins: p.coins + amount }
-      if (def.produces === 'gems') return { ...next, gems: p.gems + amount }
+      if (def.produces === 'coins') return { ...next, coins: p.coins + amount, ...toastOf(p, `Thu hoạch ${def.name}: +${amount} xu.`) }
+      if (def.produces === 'gems') return { ...next, gems: p.gems + amount, ...toastOf(p, `Thu hoạch ${def.name}: +${amount} ngọc.`) }
       const collection = { ...p.collection }
       for (let i = 0; i < amount; i++) {
         const m = Math.random() < 0.1 ? MATERIAL_STAMPS[3] : MATERIAL_STAMPS[Math.floor(Math.random() * 3)]
         collection[matKey(m.key)] = (collection[matKey(m.key)] ?? 0) + 1
       }
-      return { ...next, collection }
-    }, 'Đã thu hoạch tài nguyên từ quân trại!')
+      return { ...next, collection, ...toastOf(p, `Thu hoạch ${def.name}: +${amount} tem Nguyên liệu.`) }
+    })
   }, [update])
 
   /* ---------- Đấu trường giả lập ---------- */
@@ -537,11 +697,11 @@ export function useGame() {
         const k = pool[Math.floor(Math.random() * pool.length)]
         collection[collKey(k, 1)] = (collection[collKey(k, 1)] ?? 0) + 1
       }
-      const base = { ...p, coins: p.coins + coins, gems: p.gems + gems, collection, dailyChestDate: todayKey(), toast: 'Đã mở rương ngày!' }
+      const base = { ...p, coins: p.coins + coins, gems: p.gems + gems, collection, dailyChestDate: todayKey(), toast: `Mở rương ngày thành công: +${coins} xu, +${gems} ngọc, 1 ${m.name}!` }
       // v41: rương ngày 25% rơi thêm trang bị thường/hiếm.
       if (Math.random() < 0.25) {
         const { next, label } = grantEquip(base, rollEquip({ common: 0.7, rare: 0.3 }))
-        return { ...next, toast: `Rương ngày rơi trang bị: ${label}!` }
+        return { ...next, toast: `Mở rương ngày: +${coins} xu, +${gems} ngọc, 1 ${m.name} và trang bị ${label}!` }
       }
       return base
     })
@@ -577,8 +737,8 @@ export function useGame() {
         void gr
       })
       if (excess === 0) return null
-      return { ...p, collection, materials, coins: p.coins + gainedCoins }
-    }, 'Đã tách tem thừa thành đá và xu!')
+      return { ...p, collection, materials, coins: p.coins + gainedCoins, ...toastOf(p, `Đã tách ${excess} tem thừa: +${excess} đá nguyên liệu, +${gainedCoins} xu.`) }
+    })
   }, [update])
 
   /* ---------- Tự tạo tem: ngân sách điểm v38 (audit §7) ---------- */
@@ -601,7 +761,7 @@ export function useGame() {
       input.spd >= CUSTOM_SPD_MIN && input.spd <= budget.spdCap &&
       customPoints(input.hp, input.atk, input.def) <= budget.points + 0.01 &&
       input.skillMult > 0 && input.skillMult <= cap + 0.001 &&
-      (!input.art || (input.art.startsWith('data:image/') && input.art.length <= 90000))
+      (!input.art || ((input.art.startsWith('data:image/') && input.art.length <= 90000) || /^icons\/[a-z0-9-]+\.png$/.test(input.art)))
     if (!valid) return null
     let created: string | null = null
     setState((prev) => {
@@ -616,6 +776,9 @@ export function useGame() {
         hp: Math.round(input.hp), atk: Math.round(input.atk), def: Math.round(input.def), spd: Math.round(input.spd),
         skillName, quote: DEFAULT_ELEMENT_QUOTES[input.element], skillDesc: customSkillDesc(input.skillEffect, input.skillMult),
         skillEffect: input.skillEffect, skillMult: input.skillMult, energyCost: input.energyCost,
+        // v100: chỉ số 5v5 mặc định theo lớp/hiệu ứng, lưu sẵn vào tem.
+        atkSpeed: defaultAtkSpeed(input.role, input.spd),
+        skillMeta: defaultSkillMeta(input.role, input.skillEffect, input.rarity),
         evolvedSkillName: `${skillName} ✦`, evolvedSkillDesc: customSkillDesc(input.skillEffect, evolvedMult, true),
         evolvedSkillEffect: input.skillEffect, evolvedSkillMult: evolvedMult,
         isCustom: true,
@@ -656,12 +819,16 @@ export function useGame() {
       const evolved = { ...p.evolved }
       const equipped = { ...p.equipped }
       delete equipped[key]
+      const rarityUp = { ...p.rarityUp }
+      delete rarityUp[key]
+      const enhanceXp = { ...p.enhanceXp }
       for (const grade of [1, 2, 3] as Grade[]) {
         delete collection[collKey(key, grade)]
         delete enhance[collKey(key, grade)]
         delete evolved[collKey(key, grade)]
+        delete enhanceXp[collKey(key, grade)]
       }
-      return { ...p, customStamps: p.customStamps.filter((c) => c.key !== key), collection, enhance, evolved, equipped }
+      return { ...p, customStamps: p.customStamps.filter((c) => c.key !== key), collection, enhance, evolved, equipped, rarityUp, enhanceXp }
     }, 'Đã xóa tem tự tạo.')
   }, [update])
 
@@ -690,9 +857,14 @@ export function useGame() {
   /** Giftcode (v57 + v71): nhập mã trong modal tài khoản, không phân biệt
    *  hoa thường, bỏ khoảng trắng thừa. Mỗi mã mỗi save nhận 1 lần (cờ riêng
    *  trong save, đồng bộ đám mây theo save):
-   *  - HauFullTem2026: đủ 19 tem chiến đấu ×3 bản bậc 1 + 4 tem Nguyên liệu ×5.
+   *  - HauFullTem2026: đủ 20 tem chiến đấu ×3 bản bậc 1 + 4 tem Nguyên liệu ×5.
    *  - TemMayMan2026 (v71): ngẫu nhiên đều trong bậc 1 tem N + 1 R + 1 SR
    *    + 1 SSR, mỗi tem 1 bản bậc 1.
+   *  - BangNuHoang2026 (v109): 3 Nữ Hoàng Băng Giá bậc 3 + đủ nguyên liệu
+   *    cường hóa +10 (1.300 xu + 10 Đá Nước + 5 Đá Hỗn Mang, hoặc 20 bình
+   *    cường hóa = 1.200 điểm), tiến hóa chiêu (500 xu + 5 ngọc + 3 Đá Hỗn
+   *    Mang + 2 Ngọc Nước + 1 Ngọc Hỗn Mang) và tiến hóa SSR→UR (5.000 xu
+   *    + 15 ngọc + 12 Ngọc Nước + 5 Ngọc Hỗn Mang); kèm 12 Ngọc Sét.
    *  Trả { status, message } để UI hiện đúng phần thưởng đã nhận. */
   const redeemGiftcode = useCallback((code: string): { status: 'ok' | 'wrong' | 'claimed'; message: string } => {
     const normalized = code.trim().toLowerCase()
@@ -715,6 +887,29 @@ export function useGame() {
         }
       })
       return { status: 'ok', message: `🎉 Đã nhận đủ bộ tem: ${STAMPS.length} tem chiến đấu ×3 bản bậc 1 + ${MATERIAL_STAMPS.length} tem Nguyên liệu ×5. Vào Bộ tem xem nhé!` }
+    }
+    if (normalized === 'bangnuhoang2026') {
+      if (stateRef.current.giftcodeIceQueenClaimed) return { status: 'claimed', message: 'Mã này đã nhận rồi — mỗi save chỉ nhận 1 lần thôi.' }
+      const list = '3 Nữ Hoàng Băng Giá bậc 3 ★★★, 6.800 xu, 20 ngọc, 10 Đá Nước, 8 Đá Hỗn Mang, 14 Ngọc Nước, 12 Ngọc Sét, 6 Ngọc Hỗn Mang, 20 bình cường hóa'
+      setState((prev) => {
+        if (prev.giftcodeIceQueenClaimed) return prev
+        const collection = { ...prev.collection }
+        const add = (k: string, n: number) => { collection[k] = (collection[k] ?? 0) + n }
+        add(collKey('nu-hoang-bang', 3), 3)
+        add(matKey('ngoc-nuoc'), 14)
+        add(matKey('ngoc-set'), 12)
+        add(matKey('ngoc-hon-mang'), 6)
+        return {
+          ...prev, giftcodeIceQueenClaimed: true, collection,
+          coins: prev.coins + 6800,
+          gems: prev.gems + 20,
+          materials: { ...prev.materials, water: prev.materials.water + 10, chaos: prev.materials.chaos + 8 },
+          enhanceBottles: (prev.enhanceBottles ?? 0) + 20,
+          toast: `Đã nhận giftcode Nữ Hoàng Băng Giá: ${list}!`,
+          toastSeq: (prev.toastSeq ?? 0) + 1,
+        }
+      })
+      return { status: 'ok', message: `🎉 Đã nhận: ${list}. Đủ cường hóa +10, tiến hóa chiêu và tiến hóa lên UR dạng VIP!` }
     }
     if (normalized === 'temmayman2026') {
       if (stateRef.current.giftcodeLuckyClaimed) return { status: 'claimed', message: 'Mã này đã nhận rồi — mỗi save chỉ nhận 1 lần thôi.' }
@@ -859,12 +1054,23 @@ export function useGame() {
     update((p) => (p.battleSpeed === speed ? null : { ...p, battleSpeed: speed }))
   }, [update])
 
+  /** Kết quả đấu 5v5 (v105): cộng xu thưởng + đếm thắng/thua, toast rõ. */
+  const applyBattle5v5Result = useCallback((win: boolean, coins: number) => {
+    update((p) => ({
+      ...p,
+      coins: p.coins + coins,
+      wins: p.wins + (win ? 1 : 0),
+      losses: p.losses + (win ? 0 : 1),
+      ...toastOf(p, win ? `Thắng 5v5! +${coins} xu.` : `Thua 5v5, nhận ${coins} xu an ủi.`),
+    }))
+  }, [update])
+
   const resetGame = useCallback(() => {
     const fresh = createGame()
     setState(fresh)
     saveGame(fresh)
   }, [])
 
-  return { state, replaceState, notify, merge, setTeamSlot, switchTeam, renameTeam, equipItem, unequipItem, enhanceEquip, sellEquip, openPack, applyBattleResult, resetGame, setLeader, enhance, evolve, dismantle, sacrificeEnhance, buildBuilding, upgradeBuilding, collectBuilding, setDefenseSlot, applyArenaResult, applyOnlineArenaResult, claimDailyChest, claimWeeklyMission, claimAchievement, dismantleAll, createCustomStamp, buyCustomCopy, deleteCustomStamp, toggleMute, claimNewbieGift, redeemGiftcode, buyShopItem, claimLoginReward, sweepStage, setBattleSpeed }
+  return { state, replaceState, notify, merge, setTeamSlot, switchTeam, renameTeam, equipItem, unequipItem, enhanceEquip, sellEquip, openPack, applyBattleResult, applyForestResult, consumeForestRun, resetGame, setLeader, enhance, evolve, feedEnhance, evolveRarity, dismantle, sacrificeEnhance, buildBuilding, upgradeBuilding, collectBuilding, setDefenseSlot, applyArenaResult, applyOnlineArenaResult, claimDailyChest, claimWeeklyMission, claimAchievement, dismantleAll, createCustomStamp, buyCustomCopy, deleteCustomStamp, toggleMute, claimNewbieGift, redeemGiftcode, buyShopItem, claimLoginReward, sweepStage, setBattleSpeed, applyBattle5v5Result }
 }
 export type GameApi = ReturnType<typeof useGame>

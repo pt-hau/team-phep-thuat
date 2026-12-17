@@ -1,13 +1,13 @@
 import { BattleView } from './BattleView'
 import { PlayerAvatar } from '../PlayerAvatar'
 import { skillFxTotalMs, skillImpactMs } from './types'
-import type { BattleState, SkillFx } from './types'
-import { applyAction, applyLeaderSkill, applySwapUnits, battleWinner, leaderSkillInfo, startTurn } from '../../game/engine'
+import type { BattleFx, BattleState, SkillFx } from './types'
+import { applyAction, applyLeaderSkill, applySwapUnits, battleSeedFromString, battleWinner, compareInitiative, leaderSkillInfo, rollForAction, startTurn } from '../../game/engine'
 import { playAttack, playHit, playLose, playSkill, playWin } from '../../game/sound'
 import type { BattleUnit } from '../../game/types'
 import { activeUnit } from '../../game/types'
 import type { GameApi } from '../../game/useGame'
-import { LEADER_SKILLS, equipBonusFromPair, randomQuoteFromPool, stampMapWith } from '../../data/stamps'
+import { LEADER_SKILLS, equipBonusFromPair, randomQuoteFromPool, stampMapWithRarity } from '../../data/stamps'
 import type { TeamSnapshot } from '../../lib/live'
 import { DISCONNECT_GRACE_SECONDS, LIVE_WIN_HONOUR, TURN_SECONDS, buildLiveUnits, openLiveChannel, recordLiveResult, sendLiveAction } from '../../lib/live'
 import type { LiveActionMsg, LiveMatchRow, LiveTag } from '../../lib/live'
@@ -34,11 +34,14 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
   const [battle, setBattle] = useState<BattleState>(() => {
     const mySnap = myTag === 'p1' ? match.player1_snapshot : match.player2_snapshot
     const foeSnap = myTag === 'p1' ? match.player2_snapshot : match.player1_snapshot
-    const infoOf = (snap: TeamSnapshot) => leaderSkillInfo(snap.team, snap.leader, snap.enhance, snap.evolved, (k) => equipBonusFromPair(snap.equipment?.[k]), stampMapWith(snap.customStamps))
+    const infoOf = (snap: TeamSnapshot) => leaderSkillInfo(snap.team, snap.leader, snap.enhance, snap.evolved, (k) => equipBonusFromPair(snap.equipment?.[k]), stampMapWithRarity(snap.customStamps, snap.rarityUp))
     return {
       stageId: 0,
       units: buildLiveUnits(match, myTag),
       round: 1,
+      // v99: seed suy từ id trận — 2 máy + máy chủ replay cùng dãy roll.
+      seed: battleSeedFromString(match.id),
+      rollCount: 0,
       log: [`⚡ Trận trực tiếp với ${opponentName}!`, `Mỗi lượt ${TURN_SECONDS} giây — hết giờ tự đánh thường.`],
       winner: null,
       arena: { rivalIdx: -1, rivalName: opponentName, honour: LIVE_WIN_HONOUR, coins: ONLINE_WIN_COINS },
@@ -48,7 +51,7 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
   })
   const battleRef = useRef(battle)
   useEffect(() => { battleRef.current = battle }, [battle])
-  const [fx, setFx] = useState<{ uid: string; text: string; id: number } | null>(null)
+  const [fx, setFx] = useState<BattleFx>(null)
   const [skillFx, setSkillFx] = useState<SkillFx>(null)
   const [turnStarted, setTurnStarted] = useState('')
   const [secondsLeft, setSecondsLeft] = useState(TURN_SECONDS)
@@ -69,41 +72,44 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
 
   const aliveSorted = useMemo(() => {
     const actives = [activeUnit(battle.units, 'player'), activeUnit(battle.units, 'enemy')].filter(Boolean) as BattleUnit[]
-    return [...actives].sort((a, b) => b.spd - a.spd)
+    return [...actives].sort(compareInitiative)
   }, [battle])
   const currentActor = useMemo(() => {
     if (battle.winner) return null
     return aliveSorted.find((u) => !u.acted) ?? null
   }, [battle, aliveSorted])
 
-  function showFx(uid: string, text: string, delayMs = 0) {
+  function showFx(uid: string, text: string, delayMs = 0, kind: NonNullable<BattleFx>['kind'] = 'hit') {
     if (fxTimer.current) clearTimeout(fxTimer.current)
     const show = () => {
-      setFx({ uid, text, id: Date.now() })
+      setFx({ uid, text, id: Date.now(), kind })
       fxTimer.current = setTimeout(() => setFx(null), (delayMs > 0 ? 650 : 900) / speed)
     }
     if (delayMs > 0) fxTimer.current = setTimeout(show, delayMs / speed)
     else show()
   }
-  function showSkillFx(actor: BattleUnit, targetUid: string | null) {
-    setSkillFx({ actorUid: actor.uid, targetUid, skillName: actor.skillName, quote: randomQuoteFromPool(actor.quotes), actorName: actor.name.replace(/ ✦$/, ''), element: actor.element, effect: actor.skillEffect, rarity: actor.rarity, id: Date.now() })
+  function showSkillFx(actor: BattleUnit, targetUid: string | null, skillIndex: 1 | 2 = 1) {
+    const second = skillIndex === 2 && actor.skill2 ? actor.skill2 : undefined
+    setSkillFx({ actorUid: actor.uid, targetUid, skillName: second ? second.name : actor.skillName, quote: randomQuoteFromPool(actor.quotes), actorName: actor.name.replace(/ ✦$/, ''), element: second ? second.element : actor.element, effect: second ? second.effect : actor.skillEffect, rarity: actor.rarity, skillIndex, id: Date.now() })
     if (skillTimer.current) clearTimeout(skillTimer.current)
     skillTimer.current = setTimeout(() => setSkillFx(null), skillFxTotalMs() / speed)
   }
 
   /** Áp một nước đi vào trạng thái trận (dùng cho cả nước của mình và của đối thủ). */
-  function applyLocalAction(actorUid: string, targetUid: string | null, useSkill: boolean) {
+  function applyLocalAction(actorUid: string, targetUid: string | null, useSkill: boolean, skillIndex: 1 | 2 = 1) {
     const b = battleRef.current
     if (!b || b.winner) return
     const actor = b.units.find((u) => u.uid === actorUid)
     if (!actor || actor.hp <= 0) return
     if (useSkill) playSkill(); else playAttack()
-    const res = applyAction(b.units, actorUid, targetUid, useSkill)
-    if (useSkill && actor) showSkillFx(actor, actor.skillEffect === 'heal' || actor.skillEffect === 'shield' ? actorUid : targetUid)
+    const res = applyAction(b.units, actorUid, targetUid, useSkill, skillIndex, rollForAction(b.seed, b.rollCount))
+    if (useSkill && actor) { const eff = skillIndex === 2 && actor.skill2 ? actor.skill2.effect : actor.skillEffect; showSkillFx(actor, eff === 'heal' || eff === 'shield' ? actorUid : targetUid, skillIndex) }
     const dmgEvent = res.events.find((e) => e.kind === 'skill' || e.kind === 'attack' || e.kind === 'heal')
     if (dmgEvent) {
-      showFx(dmgEvent.targetUid ?? actorUid, dmgEvent.kind === 'heal' ? `+${dmgEvent.amount}` : `-${dmgEvent.amount}`, useSkill ? skillImpactMs() : 0)
-      if (dmgEvent.kind !== 'heal') {
+      const txt = dmgEvent.miss ? 'MISS' : dmgEvent.kind === 'heal' ? `+${dmgEvent.amount}` : dmgEvent.crit ? `CRIT -${dmgEvent.amount}` : `-${dmgEvent.amount}`
+      const fxKind = dmgEvent.miss ? 'miss' : dmgEvent.crit ? 'crit' : dmgEvent.kind === 'heal' ? 'heal' : 'hit'
+      showFx(dmgEvent.targetUid ?? actorUid, txt, useSkill ? skillImpactMs() : 0, fxKind)
+      if (dmgEvent.kind !== 'heal' && !dmgEvent.miss) {
         if (useSkill) window.setTimeout(playHit, skillImpactMs() / speed)
         else playHit()
       }
@@ -114,7 +120,7 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
       const after = activeUnit(res.units, side)
       return before && after && before.uid !== after.uid ? [`${after.name} ra trận thay ${before.name}!`] : []
     })
-    setBattle({ ...b, units: res.units, log: [...b.log, ...res.events.map((e) => e.text), ...enterLogs].slice(-30), winner: winner ?? b.winner })
+    setBattle({ ...b, units: res.units, rollCount: b.rollCount + 1, log: [...b.log, ...res.events.map((e) => e.text), ...enterLogs].slice(-30), winner: winner ?? b.winner })
     setTurnStarted('')
     setSecondsLeft(TURN_SECONDS)
   }
@@ -131,16 +137,17 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
     setSecondsLeft(TURN_SECONDS)
   }
 
-  function myAct(useSkill: boolean) {
+  function myAct(useSkill: boolean, skillIndex: 1 | 2 = 1) {
     const b = battleRef.current
     if (!b || !currentActor || currentActor.side !== 'player' || b.winner) return
-    if (useSkill && currentActor.energy < currentActor.maxEnergy) return
+    const cost = skillIndex === 2 && currentActor.skill2 ? currentActor.skill2.energyCost : currentActor.skillEnergyCost
+    if (useSkill && currentActor.energy < cost) return
     const enemy = activeUnit(b.units, 'enemy')
     const seq = ++seqRef.current
     appliedRef.current.add(`${myTag}:${seq}`)
-    liveLogRef.current.push({ kind: 'act', actorUid: currentActor.uid, targetUid: enemy?.uid ?? null, useSkill })
-    if (channelRef.current) void sendLiveAction(channelRef.current, { kind: 'act', seq, sender: myTag, actorUid: currentActor.uid, targetUid: enemy?.uid ?? null, useSkill })
-    applyLocalAction(currentActor.uid, enemy?.uid ?? null, useSkill)
+    liveLogRef.current.push({ kind: 'act', actorUid: currentActor.uid, targetUid: enemy?.uid ?? null, useSkill, skillIndex })
+    if (channelRef.current) void sendLiveAction(channelRef.current, { kind: 'act', seq, sender: myTag, actorUid: currentActor.uid, targetUid: enemy?.uid ?? null, useSkill, skillIndex })
+    applyLocalAction(currentActor.uid, enemy?.uid ?? null, useSkill, skillIndex)
   }
 
   function mySwap(targetUid: string) {
@@ -195,8 +202,8 @@ export function LiveBattle({ match, myTag, myId, myName, opponentId, opponentNam
       liveLogRef.current.push({ kind: 'leader', side: msg.sender === 'p1' ? 'player' : 'enemy' })
       applyLocalLeader('enemy')
     } else if (msg.kind === 'act') {
-      liveLogRef.current.push({ kind: 'act', actorUid: msg.actorUid, targetUid: msg.targetUid, useSkill: msg.useSkill })
-      applyLocalAction(msg.actorUid, msg.targetUid, msg.useSkill)
+      liveLogRef.current.push({ kind: 'act', actorUid: msg.actorUid, targetUid: msg.targetUid, useSkill: msg.useSkill, skillIndex: msg.skillIndex ?? 1 })
+      applyLocalAction(msg.actorUid, msg.targetUid, msg.useSkill, msg.skillIndex ?? 1)
     } else {
       liveLogRef.current.push({ kind: 'swap', targetUid: msg.targetUid })
       applyLocalSwap(msg.targetUid, 'enemy')

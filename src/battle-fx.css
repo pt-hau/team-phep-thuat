@@ -59,3 +59,46 @@
   .bfx-full-glow, .bfx-full-flare, .bfx-full-crown, .bfx-full-stormburst, .bfx-full-phoenix { animation: none !important; }
   .nft-root .nft-sigil .spin, .nft-root .nft-sigil .spin2 { animation: none !important; }
 }
+
+/* v82/v83 — canvas hiệu ứng pixelfx phủ toàn sân, neo tại mục tiêu
+   (patch-gg/pixelfx, MIT). Lớp MOBA CSS cũ đã gỡ hẳn.
+   v83: z-index 20 — TRÊN cụm thẻ (.battle-units z-10) để hiệu ứng
+   đánh thường/tung chiêu phủ lên thẻ địch, không bị thẻ đè như trước
+   (z-3 cũ nằm dưới thẻ). Số sát thương tách lớp riêng z-30 trên cùng
+   (.battle-dmg-overlay), banner chiêu z-50 vẫn trên hết. */
+.nft-root .pixelfx-vfx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 20;
+  pointer-events: none;
+}
+/* v83: số sát thương/hồi máu — lớp trên cùng của sân, neo tại thẻ mục
+   tiêu bằng cùng biến bố cục với .battle-unit-slot. */
+.nft-root .battle-dmg-overlay {
+  position: absolute;
+  z-index: 30;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.nft-root .battle-dmg-overlay--enemy {
+  top: calc(var(--bc-enemy-top) - 4px + env(safe-area-inset-top, 0px));
+  right: calc(clamp(12px, 7vw, 110px) + (var(--bc-card) + 64px) / 2);
+  translate: 50% 0;
+}
+.nft-root .battle-dmg-overlay--player {
+  bottom: calc(var(--bc-player-bottom) + var(--bc-card) * 1.3 + env(safe-area-inset-bottom, 0px));
+  left: calc(clamp(12px, 7vw, 110px) + (var(--bc-card) + 64px) / 2);
+  translate: -50% 0;
+}
+@media (max-width: 640px) {
+  .nft-root .battle-dmg-overlay--enemy {
+    top: calc(82px + env(safe-area-inset-top, 0px));
+    right: calc(8px + 82px);
+  }
+  .nft-root .battle-dmg-overlay--player {
+    bottom: calc(74px + 132px + env(safe-area-inset-bottom, 0px));
+    left: calc(8px + 82px);
+  }
+}

@@ -5,6 +5,45 @@ export type Role = 'human' | 'tanker' | 'demon' | 'god' | 'healer' | 'material'
 export type SkillEffect = 'damage' | 'heal' | 'shield' | 'stun' | 'burn' | 'drain'
 export type Grade = 1 | 2 | 3
 
+/* ---------- v100: nền tảng chỉ số chiêu cho chế độ 5v5 ----------
+ * Phạm vi/mục tiêu của 1 chiêu: địch đơn, nhiều địch, cả đội địch, vùng
+ * (địch trong phạm vi), bản thân, đồng đội yếu nhất, cả đội mình.
+ * Chế độ tuần tự hiện tại chỉ dùng dữ liệu này để hiển thị (trừ tốc độ
+ * đánh làm tiêu chí phụ thứ tự lượt) — luật đầy đủ ở docs/5v5-design.md. */
+export type SkillTarget =
+  | 'single-enemy' | 'multi-enemy' | 'all-enemy' | 'area-enemy'
+  | 'self' | 'weakest-ally' | 'all-ally'
+
+/** Chiêu nhiều đợt ở 5v5 có 2 trường hợp (v101):
+ *  - `caster`: tướng phải duy trì cùng lúc với chiêu (lao vào chém/đánh
+ *    liên tục, phun lửa…), không đánh thường được; bị khống chế giữa
+ *    chừng thì mất các đợt còn lại.
+ *  - `deployed`: tung chiêu ra là xong, trận pháp/vùng tự hoạt động
+ *    (bão, mưa, sóng, vùng lửa…); tướng bị khống chế sau khi đã gọi ra
+ *    cũng không mất hiệu ứng chiêu, và tướng đánh thường lại bình thường. */
+export type SkillChannelKind = 'caster' | 'deployed'
+
+export interface SkillMeta {
+  /** Phạm vi/mục tiêu chiêu (5v5). */
+  target: SkillTarget
+  /** Thời gian rặn chiêu (giây) trước khi chiêu tung ra (5v5). */
+  castTime: number
+  /** Số đợt sát thương/hiệu ứng; >1 = chiêu nhiều đợt. Tổng hệ số chiêu
+   *  chia đều cho các đợt (sát thương mỗi đợt = hệ số tổng / hits). */
+  hits?: number
+  /** Tổng thời gian chiêu nhiều đợt hoạt động (giây). */
+  channelTime?: number
+  /** Phân loại chiêu nhiều đợt (v101): tướng duy trì hay trận pháp tự
+   *  hoạt động. Thiếu (save cũ) thì suy theo phạm vi (channelKindOf). */
+  channelKind?: SkillChannelKind
+  /** Khoảng cách giữa 2 đợt (giây). Thiếu thì suy channelTime / hits. */
+  hitInterval?: number
+  /** Miễn khống chế trong lúc rặn/tung chiêu (không bị ngắt chiêu).
+   *  Với chiêu `deployed`, miễn khống chế chỉ bảo vệ lúc rặn/gọi ra —
+   *  gọi xong thì trận pháp tự chạy, không cần bảo vệ nữa. */
+  ccImmune?: boolean
+}
+
 export interface StampDef {
   key: string
   name: string
@@ -16,10 +55,25 @@ export interface StampDef {
   gradient: string
   /** Đường dẫn ảnh mẫu trong `public/placeholders/`. Không có thì dùng emoji. */
   art?: string
+  /** Ảnh riêng theo bậc độ hiếm (v97): khai báo ở đây nếu muốn đường dẫn
+   *  khác quy ước `placeholders/<key>-<bậc>.jpg` (vd hoa-long-ssr.jpg).
+   *  Chưa có file thì UI tự dùng ảnh hiện tại (`artFallback`), không vỡ hình. */
+  artByRarity?: Partial<Record<Rarity, string>>
+  /** Ảnh dự phòng khi ảnh bậc tiến hóa chưa có file (effectiveDef gán). */
+  artFallback?: string
   hp: number
   atk: number
   def: number
   spd: number
+  /** Tốc độ đánh thường (v100, đòn/giây ở 5v5; ~0,70–1,30). Thiếu thì
+   *  suy mặc định theo lớp + Tốc (atkSpeedOf). Hiện tại dùng làm tiêu chí
+   *  phụ thứ tự lượt khi Tốc bằng nhau. */
+  atkSpeed?: number
+  /** Chỉ số chiêu 1 cho 5v5 (v100): mục tiêu/rặn chiêu/đợt/miễn khống chế.
+   *  Thiếu thì suy mặc định theo lớp + hiệu ứng (skillMetaOf). */
+  skillMeta?: SkillMeta
+  /** Chỉ số chiêu 2 cho 5v5 (v100), như skillMeta. */
+  skill2Meta?: SkillMeta
   skillName: string
   /** Câu nói độc quyền hiện trên banner khi tung chiêu (v43). Tem tự tạo
    *  thiếu trường này thì dùng câu mặc định theo hệ. */
@@ -33,6 +87,15 @@ export interface StampDef {
    *  xanh dương 3–4 · tím 4–5 · cam 5 — kỹ năng càng mạnh (hệ số cao,
    *  choáng/đốt/hút máu) càng tốn nhiều. Thiếu thì mặc định 3 (tem tự tạo). */
   energyCost?: number
+  /** v78 — thẻ SSR/UR: hệ phụ + chiêu 2 theo hệ phụ. Chiêu 1 (hệ chính)
+   *  tốn `energyCost1` (ít hơn, hệ số đã giảm trong skillMult khi makeUnit),
+   *  chiêu 2 tốn `energyCost` đầy như cũ. Khắc hệ khi bị đánh: hệ chính. */
+  element2?: Element
+  energyCost1?: number
+  skill2Name?: string
+  skill2Desc?: string
+  skill2Effect?: SkillEffect
+  skill2Mult?: number
   /** Dạng tiến hóa: kỹ năng mới + emoji mới (đổi hình). Chỉ dùng khi đã tiến hóa. */
   evolvedSkillName?: string
   evolvedSkillDesc?: string
@@ -98,6 +161,13 @@ export interface GameState {
   leader: TeamSlot | null
   /** Cấp cường hóa theo từng tem+bậc: collKey -> 0..10. */
   enhance: Record<string, number>
+  /** Điểm kinh nghiệm cường hóa đang tích dở (v97, cường hóa ăn tem):
+   *  collKey -> điểm đã tích cho cấp tiếp theo. Save cũ thiếu = {}. */
+  enhanceXp: Record<string, number>
+  /** Bậc độ hiếm đã tiến hóa lên (v97): key tem -> bậc hiện tại (chỉ ghi khi
+   *  cao hơn bậc gốc của tem). Áp cho mọi bản/bậc sao của tem đó. Save cũ
+   *  thiếu = {} (mọi tem ở bậc gốc). */
+  rarityUp: Record<string, Rarity>
   /** Đã tiến hóa theo từng tem+bậc: collKey -> true. */
   evolved: Record<string, boolean>
   materials: Materials
@@ -136,13 +206,16 @@ export interface GameState {
    *  để người chơi hiện tại cũng thấy quà 1 lần. */
   newbieGiftClaimed: boolean
   /** Đã nhận giftcode đủ bộ tem chưa (v57): mã nhập trong modal tài khoản,
-   *  nhận đủ 19 tem chiến đấu ×3 bản bậc 1 + 4 tem Nguyên liệu ×5. Cờ trong
+   *  nhận đủ 20 tem chiến đấu ×3 bản bậc 1 + 4 tem Nguyên liệu ×5. Cờ trong
    *  save (đồng bộ đám mây theo save) nên mỗi save chỉ nhận 1 lần. Save cũ
    *  thiếu trường này mặc định CHƯA nhận. */
   giftcodeFullClaimed: boolean
   /** Đã nhận giftcode may mắn chưa (v71): mã TemMayMan2026 tặng ngẫu nhiên
    *  1 tem N + 1 R + 1 SR + 1 SSR, mỗi save 1 lần. Save cũ mặc định chưa nhận. */
   giftcodeLuckyClaimed: boolean
+  /** Đã nhận giftcode BangNuHoang2026 chưa (v109): 3 Nữ Hoàng Băng Giá bậc 3
+   *  + đủ nguyên liệu cường hóa +10, tiến hóa chiêu, tiến hóa lên UR. */
+  giftcodeIceQueenClaimed: boolean
   /** Cửa hàng ngọc (v40): ngày (YYYY-MM-DD) của lượt mua đang tính giới hạn/ngày
    *  và số lần đã mua từng món trong ngày đó (id món -> số lần). Sang ngày mới
    *  tự reset khi mua/xem. */
@@ -158,6 +231,15 @@ export interface GameState {
    *  trong ngày (giới hạn SWEEP_DAILY_LIMIT lượt/ngày). */
   sweepDate: string | null
   sweepUsed: number
+  /** Rừng huyền bí (v102): ngày đang tính lượt vào rừng, số lượt đã dùng
+   *  trong ngày (giới hạn FOREST_DAILY_LIMIT), tầng cao nhất đã qua.
+   *  Save cũ thiếu trường thì bù mặc định, không mất tiến trình. */
+  forestDate: string | null
+  forestUsed: number
+  forestCleared: number
+  /** Bình cường hóa trong kho (v102, săn ở Rừng huyền bí): ép vào tem
+   *  nhận điểm kinh nghiệm cường hóa mọi hệ, miễn phí xu. */
+  enhanceBottles: number
   /** Tốc độ trận (v40): 1 = thường, 2 = nhanh gấp đôi (animation + nhịp đánh).
    *  Chỉ đổi nhịp hiển thị, không đổi luật/kết quả trận. */
   battleSpeed: 1 | 2
@@ -178,6 +260,17 @@ export function activeUnit(units: BattleUnit[], side: BattleUnit['side']): Battl
 
 /* ---------- Battle ---------- */
 
+export interface SecondSkill {
+  name: string
+  desc: string
+  effect: SkillEffect
+  mult: number
+  energyCost: number
+  element: Element
+  /** Chỉ số chiêu 2 cho 5v5 (v100). */
+  meta: SkillMeta
+}
+
 export interface BattleUnit {
   uid: string
   side: 'player' | 'enemy'
@@ -189,6 +282,8 @@ export interface BattleUnit {
   emoji: string
   gradient: string
   art?: string
+  /** Ảnh dự phòng khi ảnh bậc tiến hóa chưa có file (v97). */
+  artFallback?: string
   rarity: Rarity
   skillName: string
   /** Câu nói đầu kho của tem (v43), dùng làm câu cố định dự phòng. */
@@ -199,6 +294,13 @@ export interface BattleUnit {
   skillDesc: string
   skillEffect: SkillEffect
   skillMult: number
+  /** Tốc độ đánh thường (v100) + chỉ số chiêu 1 cho 5v5. */
+  atkSpeed: number
+  skillMeta: SkillMeta
+  /** Chi phí năng lượng chiêu 1 (v78; thẻ 1 chiêu = maxEnergy). */
+  skillEnergyCost: number
+  /** Chiêu 2 theo hệ phụ (v78, chỉ SSR/UR). */
+  skill2?: SecondSkill
   evolvedEmoji?: string
   enhanceLevel: number
   evolved: boolean
@@ -230,4 +332,8 @@ export interface BattleEvent {
   amount: number
   text: string
   element: Element
+  /** v99: đòn chí mạng (sát thương đã nhân hệ số chí mạng). */
+  crit?: boolean
+  /** v99: đánh thường trượt — amount = 0, không +năng lượng. */
+  miss?: boolean
 }
