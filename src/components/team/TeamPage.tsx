@@ -63,7 +63,7 @@ export function TeamPage({ state, g, defsMap, ownedGroups, onDetail }: {
                       return (
                         <span key={slot} className="mx-0.5 inline-block rounded-full bg-black/40 px-1.5 py-0.5 ring-1 ring-white/15"
                           style={item ? { color: EQUIP_RARITY_COLOR[item.rarity] } : undefined}>
-                          {EQUIP_SLOT_ICON[slot]} {item ? `${equipName(item)}${item.level ? ` +${item.level}` : ''}` : 'trống'}
+                          {EQUIP_SLOT_ICON[slot]} {item ? `${equipName(item)}${item.level ? ` cấp ${item.level}` : ''}` : 'trống'}
                         </span>
                       )
                     })}

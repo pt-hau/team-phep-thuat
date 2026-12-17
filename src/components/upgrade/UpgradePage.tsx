@@ -64,7 +64,7 @@ export function UpgradePage({ state, g, defsMap, ownedGroups, upgradeSub, onSubC
         <button data-testid="upgrade-sub-equip" onClick={() => onSubChange('equip')} className="nft-btn btn-ghost"><Swords size={15} /> Trang bị</button>
       </div>
       <h2 className="wizard-title mb-1 flex items-center gap-2 text-lg font-black text-amber-200"><Hammer className="h-5 w-5" />Cường hóa & tiến hóa</h2>
-      <p className="mb-3 text-sm text-white/70">Mỗi cấp +7% chỉ số (tối đa +{ENHANCE_MAX}): cường hóa bằng xu + đá, hiến Ngọc, hoặc <b>ép tem</b> lấy điểm (cùng hệ +50%). Cường hóa +{ENHANCE_MAX} thì <b>tiến hóa lên bậc</b> N→R→SR→SSR→UR. Tiến hóa chiêu cần sao bậc 3 + cường hóa +{EVOLVE_MIN_ENHANCE}.</p>
+      <p className="mb-3 text-sm text-white/70">Mỗi cấp tem +7% chỉ số (tối đa cấp {ENHANCE_MAX}): lên cấp bằng xu + đá, hiến Ngọc, hoặc <b>ép tem</b> lấy điểm (cùng hệ +50%). Tem cấp {ENHANCE_MAX} thì <b>tiến hóa lên bậc</b> N→R→SR→SSR→UR. Tiến hóa chiêu cần sao bậc 3 + tem cấp {EVOLVE_MIN_ENHANCE}.</p>
       <div className="mb-3 flex flex-wrap gap-2 text-sm font-bold">
         {(Object.keys(MATERIAL_LABEL) as (keyof typeof MATERIAL_LABEL)[]).map((k) => (
           <span key={k} className="nft-chip">{MATERIAL_LABEL[k]}: {state.materials[k]}</span>
@@ -94,7 +94,7 @@ export function UpgradePage({ state, g, defsMap, ownedGroups, upgradeSub, onSubC
           return (
             <div key={k} className="nft-inner nft-inner-sm">
               <NftSlot rarity={def.rarity}><StampCard def={def} grade={gr.grade} count={gr.count} compact enhanceLevel={level} evolved={evolved} onClick={() => onDetail(def, gr.grade)} /></NftSlot>
-              <p className="my-1.5 text-center text-xs text-white/70">Cường hóa +{level}/{ENHANCE_MAX}{evolved ? ' · Tiến hóa chiêu ✦' : ''}</p>
+              <p className="my-1.5 text-center text-xs text-white/70">Tem cấp {level}/{ENHANCE_MAX}{evolved ? ' · Tiến hóa chiêu ✦' : ''}</p>
               <div className="mb-1.5" data-testid={`xp-bar-${gr.key}-${gr.grade}`}>
                 <div className="h-2.5 overflow-hidden rounded-full bg-white/10 ring-1 ring-white/10">
                   <div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-amber-300 transition-all duration-700"
@@ -102,8 +102,8 @@ export function UpgradePage({ state, g, defsMap, ownedGroups, upgradeSub, onSubC
                 </div>
                 <p className="mt-0.5 text-center text-[11px] font-black text-emerald-200/90">
                   {level >= ENHANCE_MAX
-                    ? 'Điểm cường hóa: tối đa'
-                    : `Điểm cường hóa ${state.enhanceXp[k] ?? 0}/${enhanceXpNeeded(level)} · còn ${enhanceXpNeeded(level) - (state.enhanceXp[k] ?? 0)} điểm lên +${level + 1}`}
+                    ? 'Điểm lên cấp: tối đa (cấp 10)'
+                    : `Điểm lên cấp ${state.enhanceXp[k] ?? 0}/${enhanceXpNeeded(level)} · còn ${enhanceXpNeeded(level) - (state.enhanceXp[k] ?? 0)} điểm nữa lên cấp ${level + 1}`}
                 </p>
               </div>
               <div className="flex gap-1.5">
@@ -126,12 +126,12 @@ export function UpgradePage({ state, g, defsMap, ownedGroups, upgradeSub, onSubC
               </button>
               <button data-testid={`evolve-${gr.key}-${gr.grade}`} disabled={evolved} onClick={() => setPreviewTarget({ kind: 'evolve', key: gr.key, grade: gr.grade })}
                 className="mt-1.5 w-full nft-btn btn-fuchsia btn-sm disabled:opacity-40">
-                {evolved ? 'Đã tiến hóa chiêu ✦' : gr.grade !== 3 ? 'Tiến hóa chiêu: cần sao 3' : level < EVOLVE_MIN_ENHANCE ? `Tiến hóa chiêu: cần +${EVOLVE_MIN_ENHANCE}` : matSameCount < EVOLVE_MAT_SAME || matChaosCount < EVOLVE_MAT_CHAOS ? 'Tiến hóa chiêu: thiếu Ngọc' : `Tiến hóa chiêu · ${evCost.coins} xu + ${evCost.gems} ngọc`}
+                {evolved ? 'Đã tiến hóa chiêu ✦' : gr.grade !== 3 ? 'Tiến hóa chiêu: cần sao 3' : level < EVOLVE_MIN_ENHANCE ? `Tiến hóa chiêu: cần tem cấp ${EVOLVE_MIN_ENHANCE}` : matSameCount < EVOLVE_MAT_SAME || matChaosCount < EVOLVE_MAT_CHAOS ? 'Tiến hóa chiêu: thiếu Ngọc' : `Tiến hóa chiêu · ${evCost.coins} xu + ${evCost.gems} ngọc`}
               </button>
               {NEXT_RARITY[def.rarity] ? (
                 <button data-testid={`rarity-evolve-${gr.key}-${gr.grade}`} onClick={() => setRarityTarget({ key: gr.key, grade: gr.grade })}
                   className="mt-1.5 w-full nft-btn btn-primary btn-sm disabled:opacity-40">
-                  <span className="inline-flex items-center gap-1"><ArrowUp size={14} /> {level < ENHANCE_MAX ? `Lên ${RANK_LABEL[NEXT_RARITY[def.rarity]!]}: cần +${ENHANCE_MAX}` : `Tiến hóa lên ${RANK_LABEL[NEXT_RARITY[def.rarity]!]}`}</span>
+                  <span className="inline-flex items-center gap-1"><ArrowUp size={14} /> {level < ENHANCE_MAX ? `Lên ${RANK_LABEL[NEXT_RARITY[def.rarity]!]}: cần tem cấp ${ENHANCE_MAX}` : `Tiến hóa lên ${RANK_LABEL[NEXT_RARITY[def.rarity]!]}`}</span>
                 </button>
               ) : (
                 <p className="mt-1.5 text-center text-[11px] font-black text-amber-300">Bậc UR tối thượng 👑</p>
@@ -191,7 +191,7 @@ function EquipSection({ state, g, defsMap, ownedGroups, onSubChange }: {
       </div>
       <h2 className="wizard-title mb-1 flex items-center gap-2 text-lg font-black text-amber-200"><Swords size={19} className="text-amber-300" />Trang bị cho tem</h2>
       <p className="mb-3 text-sm text-white/70">
-        Mỗi tem gắn 1 Vũ khí (+Công) + 1 Giáp (+HP/Thủ), cường hóa tối đa +{EQUIP_ENHANCE_MAX} — trần +12% Công/HP, +9,6% Thủ.
+        Mỗi tem gắn 1 Vũ khí (+Công) + 1 Giáp (+HP/Thủ), cường hóa tối đa cấp {EQUIP_ENHANCE_MAX} — trần +12% Công/HP, +9,6% Thủ.
         Nguồn: qua boss lần đầu chắc chắn rơi, Hộp trang bị ở Cửa hàng ngọc (8 ngọc), rương ngày 25%.
         Kho {state.equipment.length}/{EQUIP_INVENTORY_MAX} món · {fmt(state.coins)} xu · đá Hỗn Mang: {state.materials.chaos}
       </p>
@@ -218,7 +218,7 @@ function EquipSection({ state, g, defsMap, ownedGroups, onSubChange }: {
                 {item ? (
                   <>
                     <p className="mt-1 font-bold" style={{ color: EQUIP_RARITY_COLOR[item.rarity] }}>
-                      {equipName(item)}{item.level ? ` +${item.level}` : ''} · {EQUIP_RARITY_LABEL[item.rarity]}
+                      {equipName(item)}{item.level ? ` cấp ${item.level}` : ''} · {EQUIP_RARITY_LABEL[item.rarity]}
                     </p>
                     <p className="text-sm text-emerald-300">{itemLine(item)}</p>
                     <button data-testid={`equip-unequip-${slot}`} onClick={() => g.unequipItem(key, slot)}
@@ -247,7 +247,7 @@ function EquipSection({ state, g, defsMap, ownedGroups, onSubChange }: {
             return (
               <div key={item.id} data-testid={`equip-item-${item.id}`} className="nft-inner nft-inner-sm p-3">
                 <p className="font-black" style={{ color: EQUIP_RARITY_COLOR[item.rarity] }}>
-                  {EQUIP_SLOT_ICON[item.slot]} {equipName(item)}{item.level ? ` +${item.level}` : ''} · {EQUIP_RARITY_LABEL[item.rarity]}
+                  {EQUIP_SLOT_ICON[item.slot]} {equipName(item)}{item.level ? ` cấp ${item.level}` : ''} · {EQUIP_RARITY_LABEL[item.rarity]}
                 </p>
                 <p className="text-sm text-emerald-300">{itemLine(item)}</p>
                 <p className="text-xs text-white/60">{owner ? `Đang gắn cho ${defsMap[owner]?.name ?? owner}` : 'Chưa gắn'}</p>
@@ -260,7 +260,7 @@ function EquipSection({ state, g, defsMap, ownedGroups, onSubChange }: {
                   <button data-testid={`equip-enhance-${item.id}`} disabled={!canEnhance}
                     onClick={() => g.enhanceEquip(item.id)}
                     className="nft-btn btn-jade btn-sm disabled:opacity-40">
-                    {cost ? <span className="inline-flex items-center gap-1">Cường hóa +{item.level + 1} · {cost.coins} xu{cost.chaos ? <> + 1 <ElementIcon element="chaos" size={15} /></> : ''}</span> : 'Cường hóa tối đa'}
+                    {cost ? <span className="inline-flex items-center gap-1">Cường hóa lên cấp {item.level + 1} · {cost.coins} xu{cost.chaos ? <> + 1 <ElementIcon element="chaos" size={15} /></> : ''}</span> : 'Cường hóa tối đa'}
                   </button>
                   <button data-testid={`equip-sell-${item.id}`} onClick={() => g.sellEquip(item.id)}
                     className="nft-btn btn-ghost btn-sm">Bán {equipSellCoins(item)} xu</button>
@@ -281,7 +281,7 @@ function displayStats(def: StampDef, grade: Grade, level: number, evolved: boole
   return { hp: Math.round(def.hp * m), atk: Math.round(def.atk * m), def: Math.round(def.def * m) }
 }
 
-interface MaterialCell { icon: React.ReactNode; label: string; have: number; need: number }
+interface MaterialCell { icon: React.ReactNode; label: string; have: number; need: number; unit?: string }
 
 /** Hàng nguyên liệu sáng/xám (v104): đủ sáng viền vàng, thiếu xám mờ ghi
  *  thiếu bao nhiêu — như game gốc. */
@@ -297,7 +297,7 @@ function MaterialCells({ cells, testid }: { cells: MaterialCell[]; testid: strin
               : 'rounded-xl bg-white/[0.04] px-2.5 py-2 opacity-55 grayscale ring-1 ring-white/10'}>
             <p className="flex items-center gap-1.5 text-xs font-black leading-tight">{c.icon}<span className="min-w-0 truncate">{c.label}</span></p>
             <p className={`mt-0.5 text-xs font-bold ${enough ? 'text-emerald-300' : 'text-rose-300'}`}>
-              Có {fmt(c.have)}/{fmt(c.need)}{enough ? ' ✓' : ` · thiếu ${fmt(c.need - c.have)}`}
+              Có {c.unit ? `${c.unit} ` : ''}{fmt(c.have)}/{fmt(c.need)}{enough ? ' ✓' : ` · thiếu ${fmt(c.need - c.have)}${c.unit ? ` ${c.unit}` : ''}`}
             </p>
           </div>
         )
@@ -395,34 +395,34 @@ function UpgradePreviewModal({ state, g, defsMap, target, onClose }: {
   let onConfirm = () => {}
   if (target.kind === 'enhance') {
     const cost = enhanceCost(level)
-    title = `Cường hóa ${def.name} +${level} → +${level + 1}`
+    title = `Cường hóa ${def.name}: cấp ${level} → cấp ${level + 1}`
     cells = [
       { icon: <Coins size={15} className="shrink-0 text-amber-400" />, label: 'Xu', have: state.coins, need: cost.coins },
       { icon: <ElementIcon element={def.element} size={18} />, label: MATERIAL_LABEL[def.element], have: state.materials[def.element], need: 1 },
       ...(cost.chaos ? [{ icon: <ElementIcon element="chaos" size={18} />, label: MATERIAL_LABEL.chaos, have: state.materials.chaos, need: cost.chaos }] : []),
     ]
     afterLevel = level + 1
-    confirmLabel = `Cường hóa lên +${level + 1} ngay`
-    resultText = `Cường hóa thành công! ${def.name} đã lên +${level + 1}, chỉ số +7%.`
+    confirmLabel = `Cường hóa lên cấp ${level + 1} ngay`
+    resultText = `Cường hóa thành công! ${def.name} đã lên cấp ${level + 1}, chỉ số +7%.`
     onConfirm = () => g.enhance(target.key, target.grade)
   } else if (target.kind === 'sacrifice') {
     const useSame = matSameCount > 0
     const mat = useSame ? matSame : MATERIAL_STAMP_MAP['ngoc-hon-mang']
-    title = `Hiến Ngọc cho ${def.name} +${level} → +${level + 1}`
+    title = `Hiến Ngọc cho ${def.name}: cấp ${level} → cấp ${level + 1}`
     cells = [
       { icon: <MaterialIcon element={mat.materialElement} size={20} className="mx-0 shrink-0" />, label: mat.name, have: useSame ? matSameCount : matChaosCount, need: 1 },
       { icon: <Coins size={15} className="shrink-0 text-amber-400" />, label: 'Xu', have: state.coins, need: SACRIFICE_COINS },
     ]
     afterLevel = level + 1
-    confirmLabel = `Hiến Ngọc, lên +${level + 1} ngay`
-    resultText = `Hiến Ngọc thành công! ${def.name} đã lên cường hóa +${level + 1}.`
+    confirmLabel = `Hiến Ngọc, lên cấp ${level + 1} ngay`
+    resultText = `Hiến Ngọc thành công! ${def.name} đã lên cấp ${level + 1}.`
     onConfirm = () => g.sacrificeEnhance(target.key, target.grade)
   } else {
     const cost = evolveCost()
     title = `Tiến hóa chiêu ${def.name}`
     cells = [
       { icon: <Star size={15} className="shrink-0 text-amber-300" />, label: 'Sao bậc 3', have: target.grade, need: 3 },
-      { icon: <Hammer size={15} className="shrink-0 text-emerald-300" />, label: `Cường hóa +${EVOLVE_MIN_ENHANCE}`, have: level, need: EVOLVE_MIN_ENHANCE },
+      { icon: <Hammer size={15} className="shrink-0 text-emerald-300" />, label: `Tem cấp ${EVOLVE_MIN_ENHANCE}`, unit: 'cấp', have: level, need: EVOLVE_MIN_ENHANCE },
       { icon: <MaterialIcon element={matSame.materialElement} size={20} className="mx-0 shrink-0" />, label: matSame.name, have: matSameCount, need: EVOLVE_MAT_SAME },
       { icon: <MaterialIcon element="chaos" size={20} className="mx-0 shrink-0" />, label: 'Ngọc Hỗn Mang', have: matChaosCount, need: EVOLVE_MAT_CHAOS },
       { icon: <Coins size={15} className="shrink-0 text-amber-400" />, label: 'Xu', have: state.coins, need: cost.coins },
@@ -460,8 +460,8 @@ function UpgradePreviewModal({ state, g, defsMap, target, onClose }: {
               <BeforeAfterCards before={def} after={def} grade={target.grade}
                 beforeLevel={level} afterLevel={afterLevel}
                 beforeEvolved={evolved} afterEvolved={afterEvolved}
-                beforeLabel={`Hiện tại · +${level}${evolved ? ' ✦' : ''}`}
-                afterLabel={`Sau nâng cấp · +${afterLevel}${afterEvolved ? ' ✦' : ''}`} />
+                beforeLabel={`Hiện tại · Cấp ${level}${evolved ? ' ✦' : ''}`}
+                afterLabel={`Sau nâng cấp · Cấp ${afterLevel}${afterEvolved ? ' ✦' : ''}`} />
               {target.kind === 'evolve' ? <SkillBeforeAfter def={def} /> : null}
               <p className="mb-1.5 mt-3 text-sm font-black">Nguyên liệu cần</p>
               <MaterialCells cells={cells} testid="upgrade-preview-materials" />
@@ -564,13 +564,13 @@ function FeedModal({ state, g, defsMap, ownedGroups, target, onClose }: {
         <div className="modal-header flex items-start justify-between">
           <div>
             <p className="text-lg font-black leading-tight">Ép tem cho {main.name}</p>
-            <p className="mt-1 text-xs text-white/70">Cường hóa +{level}/{ENHANCE_MAX} · điểm {xp}/{level < ENHANCE_MAX ? enhanceXpNeeded(level) : '—'} · cùng hệ +50% điểm, Tanker/Quỷ +25%</p>
+            <p className="mt-1 text-xs text-white/70">Tem cấp {level}/{ENHANCE_MAX} · điểm lên cấp {xp}/{level < ENHANCE_MAX ? enhanceXpNeeded(level) : '—'} · cùng hệ +50% điểm, Tanker/Quỷ +25%</p>
           </div>
           <button data-testid="feed-close" onClick={onClose} className="nft-btn btn-ghost btn-icon"><X className="h-4 w-4" /></button>
         </div>
         <div className="modal-body scroll-thin">
           <p className="mb-2 rounded-xl bg-emerald-500/15 px-3 py-2 text-xs font-bold leading-relaxed text-emerald-100">
-            Cách dùng: bấm + để chọn tem thừa / Ngọc / bình cường hóa, đủ điểm là {main.name} lên cấp cường hóa.
+            Cách dùng: bấm + để chọn tem thừa / Ngọc / bình cường hóa, đủ điểm là {main.name} lên cấp tem.
             Cùng hệ +50% điểm. Tem đã chọn sẽ mất hẳn; tem trong đội/thủ lĩnh/đội thủ không ép được.
           </p>
           <div className="mb-2 flex gap-1.5">
@@ -583,8 +583,8 @@ function FeedModal({ state, g, defsMap, ownedGroups, target, onClose }: {
           <BeforeAfterCards before={main} after={main} grade={target.grade}
             beforeLevel={level} afterLevel={previewLevel}
             beforeEvolved={!!state.evolved[mainKey]} afterEvolved={!!state.evolved[mainKey]}
-            beforeLabel={`Hiện tại · +${level} · ${xp} điểm`}
-            afterLabel={totalPoints > 0 ? `Sau khi ép · +${previewLevel} · ${previewXp} điểm` : 'Chọn nguyên liệu để xem'} />
+            beforeLabel={`Hiện tại · Cấp ${level} · ${xp} điểm`}
+            afterLabel={totalPoints > 0 ? `Sau khi ép · Cấp ${previewLevel} · ${previewXp} điểm` : 'Chọn nguyên liệu để xem'} />
           <p className="mb-1.5 mt-3 text-sm font-black">Nguyên liệu đã chọn</p>
           {totalPoints > 0 ? (
             <MaterialCells testid="feed-materials" cells={[
@@ -646,7 +646,7 @@ function FeedModal({ state, g, defsMap, ownedGroups, target, onClose }: {
             ) : null}
           </div>
           <div className="mt-3 rounded-xl bg-violet-500/15 px-3 py-2 text-sm font-bold">
-            <p data-testid="feed-preview">Nhận +{totalPoints} điểm{coinsCost ? ` · phí ${coinsCost} xu` : ''} → cường hóa +{previewLevel}{previewLevel < ENHANCE_MAX ? ` (điểm ${previewXp}/${enhanceXpNeeded(previewLevel)})` : ' tối đa'}</p>
+            <p data-testid="feed-preview">Nhận +{totalPoints} điểm{coinsCost ? ` · phí ${coinsCost} xu` : ''} → tem cấp {previewLevel}{previewLevel < ENHANCE_MAX ? ` (điểm ${previewXp}/${enhanceXpNeeded(previewLevel)})` : ' tối đa'}</p>
             {state.coins < coinsCost ? <p className="mt-1 text-xs text-rose-300">Không đủ xu (đang có {fmt(state.coins)} xu).</p> : null}
           </div>
           <button data-testid="feed-confirm" disabled={!canConfirm}
@@ -654,8 +654,8 @@ function FeedModal({ state, g, defsMap, ownedGroups, target, onClose }: {
               g.feedEnhance(target.key, target.grade,
                 Object.entries(picks).filter(([, n]) => n > 0).map(([k, n]) => ({ collKey: k, count: n })))
               setResult(previewLevel > level
-                ? `Ép thành công! Nhận +${totalPoints} điểm, ${main.name} cường hóa +${level} → +${previewLevel}${previewLevel < ENHANCE_MAX ? ` (điểm ${previewXp}/${enhanceXpNeeded(previewLevel)})` : ' tối đa'}.`
-                : `Ép thành công! Nhận +${totalPoints} điểm, ${main.name} đang ${previewXp}/${enhanceXpNeeded(previewLevel)} điểm — còn ${enhanceXpNeeded(previewLevel) - previewXp} điểm nữa lên +${previewLevel + 1}.`)
+                ? `Ép thành công! Nhận +${totalPoints} điểm, ${main.name} lên cấp ${level} → cấp ${previewLevel}${previewLevel < ENHANCE_MAX ? ` (điểm ${previewXp}/${enhanceXpNeeded(previewLevel)})` : ' tối đa'}.`
+                : `Ép thành công! Nhận +${totalPoints} điểm, ${main.name} đang ${previewXp}/${enhanceXpNeeded(previewLevel)} điểm — còn ${enhanceXpNeeded(previewLevel) - previewXp} điểm nữa lên cấp ${previewLevel + 1}.`)
               setPicks({})
             }}
             className="mt-3 w-full nft-btn btn-jade disabled:opacity-40">
@@ -706,7 +706,7 @@ function RarityEvolveModal({ state, g, defsMap, target, onClose }: {
         <div className="modal-header flex items-start justify-between">
           <div>
             <p className="text-lg font-black leading-tight">Tiến hóa {def.name} lên {RANK_LABEL[next]}</p>
-            <p className="mt-1 text-xs text-white/70">Giữ sao {gradeStars(target.grade)}, cường hóa +{level} và trang bị · không xác suất thất bại</p>
+            <p className="mt-1 text-xs text-white/70">Giữ sao {gradeStars(target.grade)}, cấp tem {level} và trang bị · không xác suất thất bại</p>
           </div>
           <button data-testid="rarity-evolve-close" onClick={onClose} className="nft-btn btn-ghost btn-icon"><X className="h-4 w-4" /></button>
         </div>
@@ -714,14 +714,14 @@ function RarityEvolveModal({ state, g, defsMap, target, onClose }: {
           <BeforeAfterCards before={def} after={nextDef} grade={target.grade}
             beforeLevel={level} afterLevel={level}
             beforeEvolved={evolved} afterEvolved={evolved}
-            beforeLabel={`Hiện tại · ${RANK_LABEL[def.rarity]} +${level}`}
-            afterLabel={`Sau tiến hóa · ${RANK_LABEL[next]} +${level}`} />
+            beforeLabel={`Hiện tại · ${RANK_LABEL[def.rarity]} cấp ${level}`}
+            afterLabel={`Sau tiến hóa · ${RANK_LABEL[next]} cấp ${level}`} />
           {nextDef.skill2Name && !def.skill2Name ? (
             <p className="mt-2 rounded-xl bg-amber-400/10 px-3 py-2 text-xs font-bold text-amber-200 ring-1 ring-amber-300/40">Mở hệ phụ {ELEMENT_LABEL[nextDef.element2!]} + chiêu 2: <b>{nextDef.skill2Name}</b> ({nextDef.energyCost}⚡)</p>
           ) : null}
           <p className="mb-1.5 mt-3 text-sm font-black">Nguyên liệu cần</p>
           <MaterialCells testid="rarity-evolve-materials" cells={[
-            { icon: <Hammer size={15} className="shrink-0 text-emerald-300" />, label: `Cường hóa +${ENHANCE_MAX}`, have: level, need: ENHANCE_MAX },
+            { icon: <Hammer size={15} className="shrink-0 text-emerald-300" />, label: `Tem cấp ${ENHANCE_MAX}`, unit: 'cấp', have: level, need: ENHANCE_MAX },
             { icon: <MaterialIcon element={matSame.materialElement} size={20} className="mx-0 shrink-0" />, label: matSame.name, have: matSameCount, need: cost.matSame },
             { icon: <MaterialIcon element="chaos" size={20} className="mx-0 shrink-0" />, label: 'Ngọc Hỗn Mang', have: matChaosCount, need: cost.matChaos },
             { icon: <Coins size={15} className="shrink-0 text-amber-400" />, label: 'Xu', have: state.coins, need: cost.coins },
@@ -734,7 +734,7 @@ function RarityEvolveModal({ state, g, defsMap, target, onClose }: {
             }}
             className="mt-3 w-full nft-btn btn-primary disabled:opacity-40">
             {can ? `Tiến hóa lên ${RANK_LABEL[next]} ngay` : `Thiếu: ${[
-              ...(level < ENHANCE_MAX ? [`cường hóa +${ENHANCE_MAX}`] : []),
+              ...(level < ENHANCE_MAX ? [`tem cấp ${ENHANCE_MAX}`] : []),
               ...(matSameCount < cost.matSame ? [matSame.name] : []),
               ...(matChaosCount < cost.matChaos ? ['Ngọc Hỗn Mang'] : []),
               ...(state.coins < cost.coins ? ['xu'] : []),

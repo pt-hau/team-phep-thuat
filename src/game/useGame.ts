@@ -179,7 +179,7 @@ export function useGame() {
         coins: p.coins - cost.coins,
         materials: { ...p.materials, chaos: p.materials.chaos - cost.chaos },
         equipment: p.equipment.map((i) => (i.id === itemId ? { ...i, level: i.level + 1 } : i)),
-        ...toastOf(p, `Cường hóa trang bị thành công! ${equipName(item)} +${item.level} → +${item.level + 1}.`),
+        ...toastOf(p, `Cường hóa trang bị thành công! ${equipName(item)} cấp ${item.level} → cấp ${item.level + 1}.`),
       }
     })
   }, [update])
@@ -197,7 +197,7 @@ export function useGame() {
           if (pair.weapon || pair.armor) equipped[k] = pair; else delete equipped[k]
         }
       }
-      return { ...p, coins: p.coins + equipSellCoins(item), equipment: p.equipment.filter((i) => i.id !== itemId), equipped, ...toastOf(p, `Đã bán ${equipName(item)}${item.level ? ` +${item.level}` : ''}: +${equipSellCoins(item)} xu.`) }
+      return { ...p, coins: p.coins + equipSellCoins(item), equipment: p.equipment.filter((i) => i.id !== itemId), equipped, ...toastOf(p, `Đã bán ${equipName(item)}${item.level ? ` cấp ${item.level}` : ''}: +${equipSellCoins(item)} xu.`) }
     })
   }, [update])
 
@@ -260,7 +260,7 @@ export function useGame() {
       if (p.coins < cost.coins || p.materials[element] < 1 || p.materials.chaos < cost.chaos) return null
       return bumpWeekly({
         ...p,
-        ...toastOf(p, `Cường hóa thành công! ${lookupDef(p, key).name} +${level} → +${level + 1} (+7% chỉ số).`),
+        ...toastOf(p, `Cường hóa thành công! ${lookupDef(p, key).name} lên cấp ${level} → cấp ${level + 1} (+7% chỉ số).`),
         coins: p.coins - cost.coins,
         materials: { ...p.materials, [element]: p.materials[element] - 1, chaos: p.materials.chaos - cost.chaos },
         enhance: { ...p.enhance, [k]: level + 1 },
@@ -284,7 +284,7 @@ export function useGame() {
       if (!useKey) return null
       return bumpWeekly({
         ...p,
-        ...toastOf(p, `Hiến Ngọc thành công! ${lookupDef(p, key).name} cường hóa +${level} → +${level + 1}.`),
+        ...toastOf(p, `Hiến Ngọc thành công! ${lookupDef(p, key).name} lên cấp ${level} → cấp ${level + 1}.`),
         coins: p.coins - SACRIFICE_COINS,
         collection: { ...p.collection, [matKey(useKey)]: p.collection[matKey(useKey)] - 1 },
         enhance: { ...p.enhance, [k]: level + 1 },
@@ -383,8 +383,8 @@ export function useGame() {
         enhance: { ...p.enhance, [k]: level },
         enhanceXp: { ...p.enhanceXp, [k]: xp },
         toast: gained > 0
-          ? `Ép tem thành công! Nhận +${points} điểm, ${main.name} cường hóa +${level0} → +${level}.`
-          : `Ép tem thành công! Nhận +${points} điểm, ${main.name} đang ${xp}/${enhanceXpNeeded(level)} điểm — còn ${enhanceXpNeeded(level) - xp} điểm nữa lên +${level + 1}.`,
+          ? `Ép tem thành công! Nhận +${points} điểm, ${main.name} lên cấp ${level0} → cấp ${level}.`
+          : `Ép tem thành công! Nhận +${points} điểm, ${main.name} đang ${xp}/${enhanceXpNeeded(level)} điểm — còn ${enhanceXpNeeded(level) - xp} điểm nữa lên cấp ${level + 1}.`,
       }, 'w-enhance', Math.max(1, gained))
     })
   }, [update])
@@ -909,7 +909,7 @@ export function useGame() {
           toastSeq: (prev.toastSeq ?? 0) + 1,
         }
       })
-      return { status: 'ok', message: `🎉 Đã nhận: ${list}. Đủ cường hóa +10, tiến hóa chiêu và tiến hóa lên UR dạng VIP!` }
+      return { status: 'ok', message: `🎉 Đã nhận: ${list}. Đủ nâng tem lên cấp 10, tiến hóa chiêu và tiến hóa lên UR dạng VIP!` }
     }
     if (normalized === 'temmayman2026') {
       if (stateRef.current.giftcodeLuckyClaimed) return { status: 'claimed', message: 'Mã này đã nhận rồi — mỗi save chỉ nhận 1 lần thôi.' }

@@ -63,7 +63,7 @@ export function SoloUnit({ unit, fx, variant, isCurrent, skillActive = false, at
               className={`battle-unit-card relative overflow-hidden rounded-lg bg-gradient-to-b from-[#1d1038] to-[#0b0618] text-left text-white shadow-2xl ${skillActive ? 'skill-ready' : ''}`}
               style={{ '--c': ELEMENT_COLOR[unit.element] } as CSSProperties}>
               <div className="battle-card-head flex items-start justify-between px-1.5 pt-1.5">
-                <span className="battle-card-name min-w-0 truncate font-black leading-tight">{unit.isLeader ? <Crown size={12} className="mr-0.5 inline text-amber-300" /> : null}{unit.evolved ? '✦ ' : ''}{unit.name}{unit.enhanceLevel > 0 ? ` +${unit.enhanceLevel}` : ''}</span>
+                <span className="battle-card-name min-w-0 truncate font-black leading-tight">{unit.isLeader ? <Crown size={12} className="mr-0.5 inline text-amber-300" /> : null}{unit.evolved ? '✦ ' : ''}{unit.name}{unit.enhanceLevel > 0 ? ` · Cấp ${unit.enhanceLevel}` : ''}</span>
                 <span className="battle-card-rank ml-1 shrink-0 rounded-sm bg-amber-300 px-1 py-px font-black tracking-wide text-slate-900 shadow">{RANK_LABEL[unit.rarity]}</span>
               </div>
               <div className={`battle-card-portrait relative mx-1.5 mb-1.5 mt-1 aspect-square overflow-hidden rounded-md bg-gradient-to-br ${unit.gradient}`}>
@@ -72,7 +72,7 @@ export function SoloUnit({ unit, fx, variant, isCurrent, skillActive = false, at
                 ) : (
                   <div className={`battle-card-emoji flex h-full items-center justify-center drop-shadow-lg ${dead ? 'grayscale opacity-50' : ''}`}>{unit.evolved && unit.evolvedEmoji ? unit.evolvedEmoji : unit.emoji}</div>
                 )}
-                {unit.key === 'nu-hoang-bang' && !dead ? <IceQueenFx /> : null}
+                {unit.key === 'nu-hoang-bang' && !dead ? <IceQueenFx art={unit.art} ur={unit.rarity === 'orange'} /> : null}
                 <span className={glossClassName(cardFx)} aria-hidden />
                 {/* Hệ chỉ hiện ICON (v69 — bỏ nhãn chữ "Nước/Lửa/Sét"). */}
                 <span className="battle-card-element absolute left-1 top-1 z-10" aria-hidden><ElementIcon element={unit.element} size={22} /></span>

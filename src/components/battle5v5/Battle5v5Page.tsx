@@ -337,7 +337,7 @@ export function Battle5v5Page({ state, defsMap, teamSlots, equipOf, quoteFxOn, o
                 ) : (
                   <span className="flex h-full items-center justify-center text-2xl">{u.unit.evolvedEmoji ?? u.unit.emoji}</span>
                 )}
-                {u.unit.key === 'nu-hoang-bang' && !dead ? <IceQueenFx /> : null}
+                {u.unit.key === 'nu-hoang-bang' && !dead ? <IceQueenFx art={u.unit.art} ur={u.unit.rarity === 'orange'} /> : null}
                 <span className="absolute left-0.5 top-0.5"><ElementIcon element={u.unit.element} size={14} /></span>
                 {stunned && !dead ? <span className="absolute right-0.5 top-0.5 rounded bg-sky-500/85 px-1 text-[9px] font-black text-white">CHOÁNG</span> : null}
                 {u.channel ? <span className="absolute bottom-0.5 right-0.5 rounded bg-fuchsia-600/85 px-1 text-[9px] font-black text-white">{u.channel.hitsLeft} đợt</span> : null}

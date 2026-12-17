@@ -35,7 +35,7 @@ export function StampCard({ def, grade, count, selected, onClick, testId, compac
       <button data-testid={testId} onClick={onClick} title={`${def.name} · bấm để xem chi tiết`}
         className="block w-full overflow-hidden rounded-lg bg-gradient-to-b from-[#1d1038] to-[#0b0618] text-left text-white transition active:scale-95">
         <div className="flex items-start justify-between px-1.5 pt-1.5">
-          <span className="min-w-0 truncate text-[12px] font-black leading-tight">{isLeader ? <Crown size={12} className="mr-0.5 inline text-amber-300" /> : null}{evolved ? '✦ ' : ''}{def.name}{enhanceLevel > 0 ? ` +${enhanceLevel}` : ''}</span>
+          <span className="min-w-0 truncate text-[12px] font-black leading-tight">{isLeader ? <Crown size={12} className="mr-0.5 inline text-amber-300" /> : null}{evolved ? '✦ ' : ''}{def.name}{enhanceLevel > 0 ? ` · Cấp ${enhanceLevel}` : ''}</span>
           <span className="ml-1 shrink-0 rounded-sm bg-amber-300 px-1 py-px text-[10px] font-black tracking-wide text-slate-900 shadow">{RANK_LABEL[def.rarity]}</span>
         </div>
         <div className={`stamp-portrait relative mx-1.5 mt-1 aspect-square overflow-hidden rounded-md bg-gradient-to-br ${def.gradient}`}>
