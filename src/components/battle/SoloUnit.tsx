@@ -47,6 +47,15 @@ export function SoloUnit({ unit, fx, variant, isCurrent, skillActive = false, at
   // idle đứng yên, đánh thường attack, tung chiêu skill, xong về idle.
   const animated = hasAnimatedArt(unit.key)
   const animKind = skillActive ? 'skill' : attacking ? 'attack' : 'idle'
+  // v142: tem GIF thanh máu + số máu nằm ngay trên đầu nhân vật
+  // (dưới tên, trên ảnh), không còn dưới chân; tem thường giữ dưới thẻ.
+  const hpBar = (
+    <div data-testid={`hp-bar-${unit.side}`} data-hp-position={animated ? 'above-head' : 'below-card'}
+      className={`bfx-hp relative z-20 mx-auto ${animated ? 'bfx-hp--above-head' : ''}`}>
+      <motion.div data-testid={`hp-fill-${unit.side}`} className="bfx-hp-fill" animate={{ width: `${pct}%` }} transition={{ type: 'spring', stiffness: 110 * speed * speed, damping: 22 * speed, delay: skillOn ? skillImpactMs() / 1000 / speed : 0 }} />
+      <span className="battle-hp-text absolute inset-0 flex items-center justify-center font-black text-white" style={{ textShadow: '0 1px 2px rgba(0,0,0,.9)' }}><Heart size={11} className="mr-0.5 inline" />{unit.hp}/{unit.maxHp}</span>
+    </div>
+  )
   return (
     <motion.div className={`battle-unit battle-unit--${variant} w-full`} data-testid={`battle-${unit.side}-${unit.key}`}
       animate={isMissFx ? { x: [0, isPlayer ? -38 : 38, 0], y: [0, -10, 0] } : isCritFx ? { x: [0, -13, 13, -8, 8, 0] } : isFx ? { x: [0, -7, 7, -4, 0] } : skillActive || attacking ? { x: [0, isPlayer ? 42 : -42, 0] } : { x: 0 }} transition={{ duration: (skillActive ? 0.55 : 0.4) / speed, delay: skillActive ? skillBannerMs() / 1000 / speed : 0 }}>
@@ -70,7 +79,8 @@ export function SoloUnit({ unit, fx, variant, isCurrent, skillActive = false, at
                 <span className="battle-card-name min-w-0 truncate font-black leading-tight">{unit.isLeader ? <Crown size={12} className="mr-0.5 inline text-amber-300" /> : null}{unit.evolved ? '✦ ' : ''}{unit.name}{unit.enhanceLevel > 0 ? ` · Cấp ${unit.enhanceLevel}` : ''}</span>
                 {animated ? null : <span className="battle-card-rank ml-1 shrink-0 rounded-sm bg-amber-300 px-1 py-px font-black tracking-wide text-slate-900 shadow">{RANK_LABEL[unit.rarity]}</span>}
               </div>
-              <div className={`battle-card-portrait relative mt-1 ${animated ? 'mx-0 mb-0 aspect-[4/5]' : `mx-1.5 mb-1.5 aspect-square overflow-hidden rounded-md bg-gradient-to-br ${unit.gradient}`}`}>
+              {animated ? hpBar : null}
+              <div className={`battle-card-portrait relative ${animated ? 'mx-0 mb-0 mt-0.5 aspect-[4/5]' : `mx-1.5 mb-1.5 mt-1 aspect-square overflow-hidden rounded-md bg-gradient-to-br ${unit.gradient}`}`}>
                 {animated ? (
                   <AnimatedStampArt testId={`battle-animated-${unit.side}`} stampKey={unit.key} rarity={unit.rarity} kind={animKind} fallback={unit.art} alt={unit.name} className={`h-full w-full object-contain ${dead ? 'grayscale opacity-50' : ''}`} />
                 ) : unit.art ? (
@@ -100,11 +110,9 @@ export function SoloUnit({ unit, fx, variant, isCurrent, skillActive = false, at
             </div>
           </NftSlot>
         </motion.div>
-        {/* Thanh máu ĐỎ mảnh, rộng bằng thẻ, gắn sát dưới thẻ. */}
-        <div data-testid={`hp-bar-${unit.side}`} className="bfx-hp relative z-20 mx-auto">
-          <motion.div data-testid={`hp-fill-${unit.side}`} className="bfx-hp-fill" animate={{ width: `${pct}%` }} transition={{ type: 'spring', stiffness: 110 * speed * speed, damping: 22 * speed, delay: skillOn ? skillImpactMs() / 1000 / speed : 0 }} />
-          <span className="battle-hp-text absolute inset-0 flex items-center justify-center font-black text-white" style={{ textShadow: '0 1px 2px rgba(0,0,0,.9)' }}><Heart size={11} className="mr-0.5 inline" />{unit.hp}/{unit.maxHp}</span>
-        </div>
+        {/* Thanh máu ĐỎ mảnh: tem thường gắn sát dưới thẻ, tem GIF đã
+            đưa lên trên đầu nhân vật (v142) nên không vẽ ở đây nữa. */}
+        {animated ? null : hpBar}
         <Sigil color={full ? '#fbbf24' : spec.color} hot={isCurrent || skillActive} full={full} dur={spec.spin} reverse={spec.reverse} size={140} />
         {/* v83: số sát thương chuyển sang lớp overlay trên cùng ở
             BattleView (.battle-dmg-overlay z-30) để không bị canvas
