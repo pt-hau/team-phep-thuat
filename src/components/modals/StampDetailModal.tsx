@@ -70,12 +70,14 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
     <div data-testid="stamp-detail-modal" className="modal-shell absolute inset-0 z-[55] flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
       <div className="modal-card modal-pop nft-panel nft-panel-roomy w-full max-w-md" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header flex items-start justify-between">
-          <div className="flex gap-3">
+          <div className={animated ? "flex w-full flex-col items-center gap-1 text-center" : "flex gap-3"}>
             {/* v92: khung ảnh dùng viền chạy 2 cung theo bậc như thẻ Bộ tem
                 (NftSlot classes + .cfx-line), ôm sát ảnh, không khoảng xám. */}
             {animated ? (
-              <div data-testid="detail-portrait-frame" data-animated-frameless className="relative aspect-[4/5] w-24 shrink-0">
-                <AnimatedStampArt testId="detail-animated-idle" stampKey={def.key} rarity={def.rarity} kind="idle" fallback={def.art} alt={def.name} className="h-full w-full object-contain" />
+              <div data-testid="detail-portrait-frame" data-animated-frameless className="detail-stage relative aspect-[4/5] w-48 shrink-0">
+                <img src="placeholders/detail-ice-platform.png" alt="" aria-hidden className="detail-stage-platform-img" />
+                <span className="detail-stage-orbit" aria-hidden><i /><i /><i /><i /><i /><i /><i /><i /></span>
+                <AnimatedStampArt testId="detail-animated-idle" stampKey={def.key} rarity={def.rarity} kind="idle" fallback={def.art} alt={def.name} className="detail-stage-character relative z-10 h-full w-full object-contain" />
               </div>
             ) : (
             <div data-testid="detail-portrait-frame" className={`nft-slot nft-slot--${def.rarity} ${borderClassName(detailFx)} detail-portrait-frame relative h-28 w-28 shrink-0`}>
@@ -91,12 +93,12 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
             )}
             <div className="min-w-0">
               <p className="text-lg font-black leading-tight">{isLeader ? <Crown size={16} className="mr-1 inline text-amber-300" /> : null}{evolved ? '✦ ' : ''}{def.name}{enhanceLevel > 0 ? ` · Cấp ${enhanceLevel}` : ''}</p>
-              <p className="mt-1 flex flex-wrap items-center gap-1.5">
+              <p className={`mt-1 flex flex-wrap items-center gap-1.5 ${animated ? "justify-center" : ""}`}>
                 <span className="rounded bg-amber-300 px-1.5 py-0.5 text-[11px] font-black text-slate-900">{RANK_LABEL[def.rarity]}</span>
                 <span className="text-sm font-black text-yellow-200">{gradeStars(grade)}</span>
                 <span className="text-xs text-white/60">Bậc {grade}</span>
               </p>
-              <p className="mt-1.5 flex flex-wrap items-center gap-1 text-xs text-white/70"><ElementIcon element={def.element} size={18} /> {ELEMENT_LABEL[def.element]}{def.element2 ? <><span>+</span><ElementIcon element={def.element2} size={18} /> {ELEMENT_LABEL[def.element2]}</> : null} · {ROLE_LABEL[def.role]}</p>
+              <p className={`mt-1.5 flex flex-wrap items-center gap-1 text-xs text-white/70 ${animated ? "justify-center" : ""}`}><ElementIcon element={def.element} size={18} /> {ELEMENT_LABEL[def.element]}{def.element2 ? <><span>+</span><ElementIcon element={def.element2} size={18} /> {ELEMENT_LABEL[def.element2]}</> : null} · {ROLE_LABEL[def.role]}</p>
               <p className="text-xs text-white/60">{RARITY_LABEL[def.rarity]} · {count > 0 ? `Đang có x${count}` : 'Chưa sở hữu'}</p>
             </div>
           </div>
