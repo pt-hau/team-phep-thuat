@@ -49,6 +49,22 @@ export function skillFxTotalMs() { return skillBannerMs() + SKILL_EFFECT_MS }
 export function skillImpactMs() { return skillBannerMs() + 250 }
 
 /**
+ * Đòn thường v136: hoạt ảnh đánh chạy TRƯỚC, sát thương mới áp lúc đòn
+ * chạm. GIF attack dài 38 khung × 50ms = 1.900ms, đỉnh chưởng (lúc chạm)
+ * ở ~900ms. Tem không GIF dùng cùng nhịp: lao tới ngay khi bắt đầu,
+ * máu/số sát thương/rung sân/tiếng trúng đòn chỉ xuất hiện ở mốc chạm,
+ * nút đánh/chiêu/đổi tem/thủ lĩnh khóa tới khi hoạt ảnh chạy hết.
+ * x2 chia đôi cả hai mốc.
+ */
+export const ATTACK_ANIM_MS = 1900
+export const ATTACK_IMPACT_MS = 900
+/** Đòn thường đang chạy: tem nào đang đánh + id để phân biệt từng đòn. */
+export type AttackFx = {
+  actorUid: string
+  id: number
+} | null
+
+/**
  * Số sát thương/hồi máu bay trên thẻ mục tiêu (lớp overlay z-30).
  * v99: `kind` phân biệt chí mạng (chữ CRIT vàng to) / trượt (MISS xám,
  * tem né) / hồi máu / thường.

@@ -104,8 +104,9 @@ export function Battle5v5Page({ state, defsMap, teamSlots, equipOf, quoteFxOn, o
   const [speed, setSpeed] = useState<1 | 2>(state.battleSpeed)
   const [floats, setFloats] = useState<Float5[]>([])
   const [lunges, setLunges] = useState<Record<string, Lunge5>>({})
-  // v134: mốc đánh thường gần nhất theo uid — tem GIF đổi sang attack GIF
-  // trong cửa sổ này rồi về idle (đánh thường 5v5 đứng yên, chỉ đạn bay).
+  // v134/v136: mốc ra đòn thường gần nhất theo uid (sự kiện windup) —
+  // tem GIF đổi sang attack GIF trong cửa sổ 950ms rồi về idle; sát
+  // thương/đạn/số bay chỉ xuất hiện lúc đòn chạm (attack/miss).
   const [attackFx, setAttackFx] = useState<Record<string, number>>({})
   const [shots, setShots] = useState<Shot5[]>([])
   const [pixFx, setPixFx] = useState<PixFx5[]>([])
@@ -157,7 +158,9 @@ export function Battle5v5Page({ state, defsMap, teamSlots, equipOf, quoteFxOn, o
         const actor = battle.units.find((u) => u.unit.uid === e.actorUid)
         // v108: đánh thường tem ĐỨNG YÊN một chỗ so le — chỉ đạn hiệu ứng
         // bay về phía mục tiêu. Tung chiêu chỉ nhích rất nhẹ về phía địch.
-        if (actor && (e.kind === 'attack' || e.kind === 'miss')) {
+        // v136: GIF attack bắt đầu từ windup (lúc ra đòn); đạn/số sát
+        // thương/pixelfx vẫn từ attack/miss ở lúc đòn chạm.
+        if (actor && e.kind === 'windup') {
           setAttackFx((prev) => ({ ...prev, [e.actorUid]: now }))
         }
         if (actor && e.targetUid && e.targetUid !== e.actorUid && (e.kind === 'attack' || e.kind === 'miss')) {
@@ -341,7 +344,7 @@ export function Battle5v5Page({ state, defsMap, teamSlots, equipOf, quoteFxOn, o
               </div>
               <div data-animated-frameless={animated || undefined} className={`relative ${animated ? 'aspect-[4/5]' : `aspect-[3/4] overflow-hidden rounded-lg bg-gradient-to-b ${u.unit.gradient} ring-2 ${RARITY_RING[u.unit.rarity]}`} ${dead ? 'opacity-35 grayscale' : ''} ${u.casting && !animated ? 'shadow-[0_0_18px_rgba(251,191,36,.85)]' : ''}`}>
                 {animated ? (
-                  <AnimatedStampArt stampKey={u.unit.key} rarity={u.unit.rarity} kind={u.casting || u.channel ? 'skill' : attackFx[u.unit.uid] && performance.now() - attackFx[u.unit.uid] < 550 ? 'attack' : 'idle'} fallback={u.unit.art} alt={u.unit.name} className="h-full w-full object-contain" />
+                  <AnimatedStampArt stampKey={u.unit.key} rarity={u.unit.rarity} kind={u.casting || u.channel ? 'skill' : attackFx[u.unit.uid] && performance.now() - attackFx[u.unit.uid] < 950 ? 'attack' : 'idle'} fallback={u.unit.art} alt={u.unit.name} className="h-full w-full object-contain" />
                 ) : u.unit.art ? (
                   <StampArtImg src={u.unit.art} fallback={u.unit.artFallback} alt={u.unit.name} className="h-full w-full object-cover object-top" />
                 ) : (

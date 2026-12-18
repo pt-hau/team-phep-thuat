@@ -68,7 +68,9 @@ export interface Zone5 extends Channel5 {
 
 export interface Fx5 {
   id: number
-  kind: 'attack' | 'skill' | 'heal' | 'shield' | 'miss' | 'ko' | 'cast' | 'interrupt' | 'zone' | 'burn'
+  /** v136: 'windup' = đòn thường vừa ra (hoạt ảnh đánh bắt đầu, chưa
+      chạm) — amount 0, text rỗng nên không vào log/số sát thương. */
+  kind: 'windup' | 'attack' | 'skill' | 'heal' | 'shield' | 'miss' | 'ko' | 'cast' | 'interrupt' | 'zone' | 'burn'
   actorUid: string
   targetUid: string | null
   amount: number
@@ -81,10 +83,19 @@ export interface Fx5 {
   text: string
 }
 
+/** v136: đòn thường đang bay — tới impactAt mới roll trượt/chí mạng
+    và áp sát thương (hoạt ảnh đánh chạy trước, chạm sau). */
+export interface PendingHit5 {
+  actorUid: string
+  targetUid: string
+  impactAt: number
+}
+
 export interface Battle5State {
   time: number
   units: Unit5[]
   zones: Zone5[]
+  pendingHits: PendingHit5[]
   seed: number
   rollCount: number
   fxSeq: number
@@ -107,6 +118,9 @@ export const BATTLE5_HEAL_MULT = 3
  *  phản hồi đánh nhanh quá) — khoảng cách 2 đòn = 1/(atkSpeed × hệ số
  *  này). Chỉ áp trong 5v5, chỉ số tốc độ đánh gốc của tem không đổi. */
 export const BATTLE5_ATTACK_RATE_MULT = 0.55
+/** v136: thời gian từ lúc ra đòn thường tới lúc đòn chạm (giây
+    game-time) — hoạt ảnh đánh hiện trước, sát thương áp ở mốc này. */
+export const BATTLE5_ATTACK_WINDUP = 0.45
 
 export function createBattle5(
   playerUnits: BattleUnit[],
@@ -132,6 +146,7 @@ export function createBattle5(
     time: 0,
     units: [...wrap(playerUnits, playerRows), ...wrap(enemyUnits, enemyRows)],
     zones: [],
+    pendingHits: [],
     seed,
     rollCount: 0,
     fxSeq: 0,
@@ -320,9 +335,29 @@ function fireSkill(s: Battle5State, fx: Fx5[], caster: Unit5, skillIndex: 1 | 2)
   }
 }
 
+/**
+ * v136 — Đòn thường 2 pha. Pha 1 (ra đòn): chỉ phát 'windup' để UI chạy
+ * hoạt ảnh đánh + xếp đòn chờ chạm sau BATTLE5_ATTACK_WINDUP giây
+ * game-time, chưa roll/chưa sát thương. Pha 2 (resolvePendingHit, tới
+ * impactAt trong stepBattle5): mới roll trượt/chí mạng + áp sát thương
+ * + năng lượng + KO như cũ.
+ */
 function normalAttack(s: Battle5State, fx: Fx5[], u: Unit5) {
   const foes = foesOf(s, u).sort(frontFirst)
   const target = foes[0]
+  if (!target) return
+  pushFx(s, fx, { kind: 'windup', actorUid: u.unit.uid, targetUid: target.unit.uid, amount: 0, element: u.unit.element, text: '' })
+  s.pendingHits.push({ actorUid: u.unit.uid, targetUid: target.unit.uid, impactAt: s.time + BATTLE5_ATTACK_WINDUP })
+}
+
+/** Pha 2 của đòn thường: đòn chạm. Người đánh đã gục trước lúc chạm
+ *  thì hủy đòn; mục tiêu đã gục thì chuyển sang địch hàng trước còn
+ *  sống, không còn ai thì hủy đòn. */
+function resolvePendingHit(s: Battle5State, fx: Fx5[], hit: PendingHit5) {
+  const u = s.units.find((x) => x.unit.uid === hit.actorUid)
+  if (!u || !alive(u)) return
+  let target = s.units.find((x) => x.unit.uid === hit.targetUid)
+  if (!target || !alive(target)) target = foesOf(s, u).sort(frontFirst)[0]
   if (!target) return
   const r = roll(s)
   if (r < MISS_CHANCE) {
@@ -418,6 +453,15 @@ export function stepBattle5(s: Battle5State, dt: number, commands: Command5[] = 
       }
     }
     s.zones = s.zones.filter((z) => z.hitsLeft > 0)
+    // v136: đòn thường tới mốc chạm — áp sát thương theo thứ tự ra đòn
+    // (epsilon chống lệch số thực khi cộng dồn bước 0,05s).
+    if (s.pendingHits.length) {
+      const due = s.pendingHits.filter((h) => s.time + 1e-9 >= h.impactAt)
+      if (due.length) {
+        s.pendingHits = s.pendingHits.filter((h) => s.time + 1e-9 < h.impactAt)
+        for (const h of due) resolvePendingHit(s, fx, h)
+      }
+    }
     // AI tung chiêu (địch luôn tự đánh; đội mình theo auto).
     for (const u of s.units) {
       if (!alive(u) || u.casting || u.channel || s.time < u.stunUntil) continue
