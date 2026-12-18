@@ -71,7 +71,7 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
     <div data-testid="stamp-detail-modal" className="modal-shell absolute inset-0 z-[55] flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
       <div className="modal-card modal-pop nft-panel nft-panel-roomy w-full max-w-md" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header flex items-start justify-between">
-          <div className={animated ? "flex w-full flex-col items-center gap-1 text-center" : "flex gap-3"}>
+          <div className={animated ? "flex w-full flex-col items-center gap-3 text-center" : "flex gap-3"}>
             {/* v92: khung ảnh dùng viền chạy 2 cung theo bậc như thẻ Bộ tem
                 (NftSlot classes + .cfx-line), ôm sát ảnh, không khoảng xám. */}
             {animated ? (

@@ -344,4 +344,4 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
 @media (prefers-reduced-motion: reduce) {
   .detail-stage-character, .detail-stage-platform-img, .detail-stage-orbit i { animation: none; }
 }
-.detail-stage-canvas { position: absolute; left: 50%; bottom: -6%; z-index: 0; width: 190%; max-width: none; transform: translateX(-50%); pointer-events: none; }
+.detail-stage-canvas { position: absolute; left: 50%; bottom: 1%; z-index: 0; width: 152%; max-width: none; transform: translateX(-50%); pointer-events: none; }
