@@ -6,7 +6,7 @@ import { PixelfxCanvas } from './PixelfxCanvas'
 import { KoOverlay } from './KoOverlay'
 import { TeamRoster } from './TeamRoster'
 import { skillImpactMs } from './types'
-import type { BattleFx, BattleState, SkillFx } from './types'
+import type { AttackFx, BattleFx, BattleState, SkillFx } from './types'
 import { ELEMENT_ICON, LEADER_SKILLS, STAGES } from '../../data/stamps'
 import { aiChoose, aiShouldUseLeaderSkill } from '../../game/engine'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -17,8 +17,11 @@ import { Bot, DoorOpen, FastForward, MessageCircle, Trophy, Swords } from 'lucid
 import { SkillIcon } from '../SkillIcon'
 import { leaderSkillIconSrc, skillIconSrc } from '../../data/skillAssets'
 
-export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleSpeed, quoteFxOn, onToggleQuoteFx, onAct, onSwap, onLeaderSkill, onExit, onRematch }: {
+export function BattleView({ battle, currentActor, fx, skillFx, attackFx, speed, onToggleSpeed, quoteFxOn, onToggleQuoteFx, onAct, onSwap, onLeaderSkill, onExit, onRematch }: {
   battle: BattleState; currentActor: BattleUnit | null; fx: BattleFx; skillFx: SkillFx;
+  /** v136: đòn thường đang chạy hoạt ảnh (chưa chạm/chưa hết) — tem đánh
+      hiện GIF attack/lao tới, nút khóa như lúc tung chiêu. */
+  attackFx: AttackFx;
   /** Tốc độ trận (v40): 1 = thường, 2 = nhanh gấp đôi nhịp đánh + animation. */
   speed: 1 | 2; onToggleSpeed: () => void;
   /** v51: hiệu ứng câu nói (banner + giọng đọc) bật/tắt ngay trong trận, kế nút x2;
@@ -42,8 +45,8 @@ export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleS
   onActRef.current = onAct
   const onLeaderRef = useRef(onLeaderSkill)
   onLeaderRef.current = onLeaderSkill
-  const autoGuardRef = useRef({ auto, isPlayerTurn, winner: battle.winner, skillFx })
-  autoGuardRef.current = { auto, isPlayerTurn, winner: battle.winner, skillFx }
+  const autoGuardRef = useRef({ auto, isPlayerTurn, winner: battle.winner, skillFx, attackFx })
+  autoGuardRef.current = { auto, isPlayerTurn, winner: battle.winner, skillFx, attackFx }
   const leaderInfo = battle.leaderSkill.player
   const leaderUsed = battle.leaderSkillUsed.player
   useEffect(() => {
@@ -54,6 +57,8 @@ export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleS
       if (!g.auto || !g.isPlayerTurn || g.winner) return
       // v43: chờ banner câu nói + hiệu ứng của chiêu trước chạy xong.
       if (g.skillFx) { t = window.setTimeout(act, 950 / speed); return }
+      // v136: chờ hoạt ảnh đòn thường chạy hết mới đánh tiếp.
+      if (g.attackFx) { t = window.setTimeout(act, 200 / speed); return }
       // v41: tự động cũng dùng kỹ năng thủ lĩnh khi hợp lý (cùng luật AI địch),
       // dùng xong effect chạy lại rồi mới đánh thường/chiêu.
       if (leaderInfo && !leaderUsed && aiShouldUseLeaderSkill(battle.units, 'player', leaderInfo.element)) {
@@ -75,8 +80,9 @@ export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleS
   /** Đòn thường trúng (kể cả chí mạng, không phải hồi máu/trượt/chiêu): hiện hiệu ứng + lao tới. */
   const isHitFx = !!fx && !skillFx && (fx.kind === 'hit' || fx.kind === 'crit')
   const isCritFx = fx?.kind === 'crit'
-  /** Tem tấn công lao tới cả khi trượt (mục tiêu né ở SoloUnit). */
-  const isAttackFx = !!fx && !skillFx && (fx.kind === 'hit' || fx.kind === 'crit' || fx.kind === 'miss')
+  /** v136: tem đang đánh thường suy từ attackFx (bắt đầu ngay khi ra đòn,
+      trước cả lúc sát thương chạm — fx chỉ xuất hiện ở mốc chạm). */
+  const attackingUid = attackFx?.actorUid
   return (
     <section className="battle-shell flex min-h-0 flex-1 flex-col">
       <div className="battle-topbar mb-2 flex items-center justify-between gap-2">
@@ -87,7 +93,7 @@ export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleS
       {/* Thông tin 5 thành viên mỗi đội, 2 bên ở trên — như ảnh mẫu. Bấm tem dự bị để đổi tem (tốn 1 lượt). */}
       <div className="battle-rosters mb-2 flex items-start justify-between gap-3">
         <TeamRoster units={battle.units.filter((u) => u.side === 'player')} activeUid={player.uid} currentUid={currentActor?.uid} label="ĐỘI BẠN" side="player"
-          canSwap={isPlayerTurn && !battle.winner && !skillFx} onSwap={onSwap} />
+          canSwap={isPlayerTurn && !battle.winner && !skillFx && !attackFx} onSwap={onSwap} />
         <TeamRoster units={battle.units.filter((u) => u.side === 'enemy')} activeUid={enemy.uid} currentUid={currentActor?.uid} label="ĐỘI ĐỊCH" side="enemy" />
       </div>
 
@@ -105,10 +111,10 @@ export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleS
         {/* So le như ảnh mẫu: địch (phải) nằm trên, bạn (trái) nằm dưới. */}
         <div className="battle-units relative z-10 min-h-0 flex-1">
           <div className="battle-unit-slot battle-unit-slot--enemy absolute right-0 top-0 w-[46%]">
-            <SoloUnit unit={enemy} fx={fx} variant="enemy" speed={speed} isCurrent={currentActor?.uid === enemy.uid} skillActive={skillFx?.actorUid === enemy.uid} attacking={isAttackFx && fx?.uid !== enemy.uid} skillOn={!!skillFx} />
+            <SoloUnit unit={enemy} fx={fx} variant="enemy" speed={speed} isCurrent={currentActor?.uid === enemy.uid} skillActive={skillFx?.actorUid === enemy.uid} attacking={attackingUid === enemy.uid} skillOn={!!skillFx} />
           </div>
           <div className="battle-unit-slot battle-unit-slot--player absolute bottom-0 left-0 w-[46%]">
-            <SoloUnit unit={player} fx={fx} variant="player" speed={speed} isCurrent={currentActor?.uid === player.uid} skillActive={skillFx?.actorUid === player.uid} attacking={isAttackFx && fx?.uid !== player.uid} skillOn={!!skillFx} />
+            <SoloUnit unit={player} fx={fx} variant="player" speed={speed} isCurrent={currentActor?.uid === player.uid} skillActive={skillFx?.actorUid === player.uid} attacking={attackingUid === player.uid} skillOn={!!skillFx} />
           </div>
           <span className="battle-vs absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2" aria-hidden><span className="nft-vs">VS</span></span>
         </div>
@@ -152,14 +158,14 @@ export function BattleView({ battle, currentActor, fx, skillFx, speed, onToggleS
 
       <motion.div className="battle-actionbar nft-actionbar mt-2 rounded-3xl bg-slate-950/90 p-2">
         <div className="battle-controls flex flex-wrap items-center justify-center gap-2">
-          <motion.button whileTap={{ scale: 0.94 }} data-testid="attack" title="Đánh thường · +1⚡" aria-label="Đánh thường, cộng 1 năng lượng" disabled={auto || !isPlayerTurn || !!battle.winner || !!skillFx} onClick={() => onAct(false)} className="battle-icon-btn battle-icon-btn--attack"><Swords /><span className="battle-icon-btn-badge">+1⚡</span></motion.button>
-          <motion.button whileTap={{ scale: 0.94 }} data-testid="use-skill" title={`${player.skillName} · tốn ${player.skillEnergyCost}⚡ (đang có ${player.energy}⚡)`} aria-label={`Tung chiêu ${player.skillName}, tốn ${player.skillEnergyCost} năng lượng`} disabled={auto || !isPlayerTurn || !!battle.winner || !!skillFx || player.energy < player.skillEnergyCost} onClick={() => onAct(true, 1)} className={`battle-icon-btn battle-icon-btn--skill ${skillReady ? 'skill-ready is-ready' : ''}`}><SkillIcon testId="skill-button-icon" src={skillIconSrc(player.key, player.element, player.skillEffect)} fallback="⚡" size={34} /><span className="battle-icon-btn-badge">{player.skillEnergyCost}⚡</span></motion.button>
-          {player.skill2 ? <motion.button whileTap={{ scale: 0.94 }} data-testid="use-skill-2" title={`${player.skill2.name} · tốn ${player.skill2.energyCost}⚡ (đang có ${player.energy}⚡)`} aria-label={`Tung chiêu ${player.skill2.name}, tốn ${player.skill2.energyCost} năng lượng`} disabled={auto || !isPlayerTurn || !!battle.winner || !!skillFx || player.energy < player.skill2.energyCost} onClick={() => onAct(true, 2)} className={`battle-icon-btn battle-icon-btn--skill2 ${skill2Ready ? 'skill-ready is-ready' : ''}`}><SkillIcon testId="skill2-button-icon" src={skillIconSrc(undefined, player.skill2.element, player.skill2.effect)} fallback="✨" size={34} /><span className="battle-icon-btn-badge">{player.skill2.energyCost}⚡</span></motion.button> : null}
+          <motion.button whileTap={{ scale: 0.94 }} data-testid="attack" title="Đánh thường · +1⚡" aria-label="Đánh thường, cộng 1 năng lượng" disabled={auto || !isPlayerTurn || !!battle.winner || !!skillFx || !!attackFx} onClick={() => onAct(false)} className="battle-icon-btn battle-icon-btn--attack"><Swords /><span className="battle-icon-btn-badge">+1⚡</span></motion.button>
+          <motion.button whileTap={{ scale: 0.94 }} data-testid="use-skill" title={`${player.skillName} · tốn ${player.skillEnergyCost}⚡ (đang có ${player.energy}⚡)`} aria-label={`Tung chiêu ${player.skillName}, tốn ${player.skillEnergyCost} năng lượng`} disabled={auto || !isPlayerTurn || !!battle.winner || !!skillFx || !!attackFx || player.energy < player.skillEnergyCost} onClick={() => onAct(true, 1)} className={`battle-icon-btn battle-icon-btn--skill ${skillReady ? 'skill-ready is-ready' : ''}`}><SkillIcon testId="skill-button-icon" src={skillIconSrc(player.key, player.element, player.skillEffect)} fallback="⚡" size={34} /><span className="battle-icon-btn-badge">{player.skillEnergyCost}⚡</span></motion.button>
+          {player.skill2 ? <motion.button whileTap={{ scale: 0.94 }} data-testid="use-skill-2" title={`${player.skill2.name} · tốn ${player.skill2.energyCost}⚡ (đang có ${player.energy}⚡)`} aria-label={`Tung chiêu ${player.skill2.name}, tốn ${player.skill2.energyCost} năng lượng`} disabled={auto || !isPlayerTurn || !!battle.winner || !!skillFx || !!attackFx || player.energy < player.skill2.energyCost} onClick={() => onAct(true, 2)} className={`battle-icon-btn battle-icon-btn--skill2 ${skill2Ready ? 'skill-ready is-ready' : ''}`}><SkillIcon testId="skill2-button-icon" src={skillIconSrc(undefined, player.skill2.element, player.skill2.effect)} fallback="✨" size={34} /><span className="battle-icon-btn-badge">{player.skill2.energyCost}⚡</span></motion.button> : null}
           {leaderInfo ? (
             <motion.button whileTap={{ scale: 0.94 }} data-testid="leader-skill"
               title={leaderUsed ? 'Kỹ năng thủ lĩnh đã dùng trong trận này' : `Kỹ năng thủ lĩnh ${LEADER_SKILLS[leaderInfo.element].name}: ${LEADER_SKILLS[leaderInfo.element].desc} Dùng 1 lần/trận, không tốn lượt.`}
               aria-label={leaderUsed ? 'Kỹ năng thủ lĩnh đã dùng' : `Dùng kỹ năng thủ lĩnh ${LEADER_SKILLS[leaderInfo.element].name}`}
-              disabled={auto || !isPlayerTurn || !!battle.winner || !!skillFx || leaderUsed} onClick={onLeaderSkill}
+              disabled={auto || !isPlayerTurn || !!battle.winner || !!skillFx || !!attackFx || leaderUsed} onClick={onLeaderSkill}
               className={`battle-icon-btn battle-icon-btn--leader ${!leaderUsed && isPlayerTurn ? 'is-ready' : ''}`}>
               <SkillIcon testId="leader-button-icon" src={leaderSkillIconSrc(leaderInfo.element)} fallback="👑" size={30} />
             </motion.button>

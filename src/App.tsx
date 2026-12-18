@@ -1,6 +1,6 @@
 import FallingParticles from './components/FallingParticles'
-import { skillFxTotalMs, skillImpactMs } from './components/battle/types'
-import type { BattleFx, BattleState, SkillFx } from './components/battle/types'
+import { ATTACK_ANIM_MS, ATTACK_IMPACT_MS, skillFxTotalMs, skillImpactMs } from './components/battle/types'
+import type { AttackFx, BattleFx, BattleState, SkillFx } from './components/battle/types'
 import { LoginGate } from './components/layout/LoginGate'
 import { AppHeader } from './components/layout/Header'
 import { LobbyPage } from './components/lobby/LobbyPage'
@@ -92,6 +92,14 @@ export default function App() {
   const [skillFx, setSkillFx] = useState<SkillFx>(null)
   const skillFxRef = useRef<SkillFx>(null)
   useEffect(() => { skillFxRef.current = skillFx }, [skillFx])
+  // v136: đòn thường đang chạy hoạt ảnh — sát thương chỉ áp ở mốc chạm
+  // (ATTACK_IMPACT_MS), khóa nút/AI tới khi hoạt ảnh hết (ATTACK_ANIM_MS).
+  // Token chống áp nhầm đòn đang chờ khi thoát/đấu lại giữa chừng.
+  const [attackFx, setAttackFx] = useState<AttackFx>(null)
+  const attackFxRef = useRef<AttackFx>(null)
+  const attackTokenRef = useRef(0)
+  const attackImpactTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const attackClearTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [turnStarted, setTurnStarted] = useState<string>('')
   const resultApplied = useRef(false)
   const fxTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -492,8 +500,9 @@ export default function App() {
     // v43/v50: chiêu vừa tung thì chờ banner + hiệu ứng chạy xong
     // (tổng 3,9s ở 1x khi bật câu nói, 0,9s khi tắt) mới sang vòng,
     // tránh vòng mới cắt ngang hiệu ứng. Kiểm tra lặp tới khi chuỗi xong.
+    // v136: đòn thường cũng chờ hoạt ảnh chạy hết mới sang vòng.
     const waitFx = () => {
-      if (skillFxRef.current) t = setTimeout(waitFx, 200 / state.battleSpeed)
+      if (skillFxRef.current || attackFxRef.current) t = setTimeout(waitFx, 200 / state.battleSpeed)
       else nextRound()
     }
     t = setTimeout(waitFx, 500 / state.battleSpeed)
@@ -560,8 +569,9 @@ export default function App() {
     // v43/v50: nếu chuỗi banner -> hiệu ứng đang chạy thì chờ nó xong hẳn
     // (tổng 3,9s ở 1x khi bật câu nói, 0,9s khi tắt) mới tới lượt địch.
     // Kiểm tra lặp tới khi chuỗi xong, không hành động giữa banner.
+    // v136: hoạt ảnh đòn thường chưa chạy hết thì địch cũng chờ.
     const waitFx = () => {
-      if (skillFxRef.current) t = setTimeout(waitFx, 200 / state.battleSpeed)
+      if (skillFxRef.current || attackFxRef.current) t = setTimeout(waitFx, 200 / state.battleSpeed)
       else act()
     }
     t = setTimeout(waitFx, 900 / state.battleSpeed)
@@ -587,6 +597,18 @@ export default function App() {
     skillTimer.current = setTimeout(() => setSkillFx(null), skillFxTotalMs() / stateRef.current.battleSpeed)
   }
 
+  /** v136: hủy đòn thường đang chờ chạm (thoát/đấu lại giữa chừng) —
+      tăng token + xóa hẹn giờ để sát thương không áp nhầm vào trận mới. */
+  function cancelAttackFx() {
+    attackTokenRef.current++
+    if (attackImpactTimer.current) clearTimeout(attackImpactTimer.current)
+    if (attackClearTimer.current) clearTimeout(attackClearTimer.current)
+    attackImpactTimer.current = null
+    attackClearTimer.current = null
+    attackFxRef.current = null
+    setAttackFx(null)
+  }
+
   function doAction(actorUid: string, targetUid: string | null, useSkill: boolean, skillIndex: 1 | 2 = 1) {
     const b = battleRef.current
     if (!b) return
@@ -597,26 +619,56 @@ export default function App() {
     const res = applyAction(b.units, actorUid, targetUid, useSkill, skillIndex, rollForAction(b.seed, b.rollCount))
     if (useSkill && actor) { const eff = skillIndex === 2 && actor.skill2 ? actor.skill2.effect : actor.skillEffect; showSkillFx(actor, eff === 'heal' || eff === 'shield' ? actorUid : targetUid, skillIndex) }
     const dmgEvent = res.events.find((e) => e.kind === 'skill' || e.kind === 'attack' || e.kind === 'heal')
-    if (dmgEvent) {
+    /** Số sát thương + tiếng trúng đòn: chiêu trễ theo banner (v43),
+        đòn thường gọi đúng lúc chạm nên không trễ thêm. */
+    const showDamage = (delayMs: number) => {
+      if (!dmgEvent) return
       const txt = dmgEvent.miss ? 'MISS' : dmgEvent.kind === 'heal' ? `+${dmgEvent.amount}` : dmgEvent.crit ? `CRIT -${dmgEvent.amount}` : `-${dmgEvent.amount}`
       const fxKind = dmgEvent.miss ? 'miss' : dmgEvent.crit ? 'crit' : dmgEvent.kind === 'heal' ? 'heal' : 'hit'
-      // v43: số sát thương của chiêu hiện khi hiệu ứng chạm mục tiêu,
-      // sau khi banner câu nói chạy xong.
-      showFx(dmgEvent.targetUid ?? actorUid, txt, useSkill ? skillImpactMs() : 0, fxKind)
+      showFx(dmgEvent.targetUid ?? actorUid, txt, delayMs, fxKind)
       if (dmgEvent.kind !== 'heal' && !dmgEvent.miss) {
-        if (useSkill) window.setTimeout(playHit, skillImpactMs() / stateRef.current.battleSpeed)
+        if (delayMs > 0) window.setTimeout(playHit, delayMs / stateRef.current.battleSpeed)
         else playHit()
       }
     }
-    if (actor?.side === 'player') actionLogRef.current.push({ kind: 'act', actorUid, targetUid, useSkill, skillIndex })
-    const winner = battleWinner(res.units)
-    const enterLogs: string[] = (['player', 'enemy'] as const).flatMap((side) => {
-      const before = activeUnit(b.units, side)
-      const after = activeUnit(res.units, side)
-      return before && after && before.uid !== after.uid ? [`${after.name} ra trận thay ${before.name}!`] : []
-    })
-    setBattle({ ...b, units: res.units, rollCount: b.rollCount + 1, log: [...b.log, ...res.events.map((e) => e.text), ...enterLogs].slice(-30), winner: winner ?? b.winner })
-    setTurnStarted('')
+    /** Áp kết quả nước đánh vào trạng thái trận (máu/năng lượng/log/thắng thua). */
+    const commit = () => {
+      if (actor?.side === 'player') actionLogRef.current.push({ kind: 'act', actorUid, targetUid, useSkill, skillIndex })
+      const winner = battleWinner(res.units)
+      const enterLogs: string[] = (['player', 'enemy'] as const).flatMap((side) => {
+        const before = activeUnit(b.units, side)
+        const after = activeUnit(res.units, side)
+        return before && after && before.uid !== after.uid ? [`${after.name} ra trận thay ${before.name}!`] : []
+      })
+      setBattle({ ...b, units: res.units, rollCount: b.rollCount + 1, log: [...b.log, ...res.events.map((e) => e.text), ...enterLogs].slice(-30), winner: winner ?? b.winner })
+      setTurnStarted('')
+    }
+    if (useSkill) {
+      // v43: số sát thương của chiêu hiện khi hiệu ứng chạm mục tiêu,
+      // sau khi banner câu nói chạy xong; trạng thái áp ngay như cũ.
+      showDamage(skillImpactMs())
+      commit()
+      return
+    }
+    // v136: đòn thường có thời gian thực hiện — hoạt ảnh đánh (GIF
+    // attack/lao tới) chạy ngay, sát thương/hiệu ứng chạm/rung/máu chỉ
+    // áp ở mốc chạm ATTACK_IMPACT_MS, khóa tới hết ATTACK_ANIM_MS.
+    const token = ++attackTokenRef.current
+    const speed = stateRef.current.battleSpeed
+    const fxNow: AttackFx = { actorUid, id: token }
+    attackFxRef.current = fxNow
+    setAttackFx(fxNow)
+    attackImpactTimer.current = setTimeout(() => {
+      // Thoát/đấu lại giữa chừng thì token/trận đã đổi — bỏ đòn này.
+      if (attackTokenRef.current !== token || battleRef.current !== b) return
+      showDamage(0)
+      commit()
+    }, ATTACK_IMPACT_MS / speed)
+    attackClearTimer.current = setTimeout(() => {
+      if (attackTokenRef.current !== token) return
+      attackFxRef.current = null
+      setAttackFx(null)
+    }, ATTACK_ANIM_MS / speed)
   }
 
   /** Bonus trang bị đang gắn cho 1 tem của mình (v41). */
@@ -693,6 +745,7 @@ export default function App() {
     // Chỉ tem đầu mỗi bên được đánh ở vòng 1, các tem còn lại chờ trên ghế dự bị.
     const firstUids = new Set([activeUnit(rawUnits, 'player')?.uid, activeUnit(rawUnits, 'enemy')?.uid].filter(Boolean))
     const units = rawUnits.map((u) => firstUids.has(u.uid) ? u : { ...u, acted: true })
+    cancelAttackFx()
     resultApplied.current = false
     actionLogRef.current = []
     const foe0 = units.find((u) => u.side === 'enemy')
@@ -723,6 +776,7 @@ export default function App() {
     ]
     const firstUids = new Set([activeUnit(rawUnits, 'player')?.uid, activeUnit(rawUnits, 'enemy')?.uid].filter(Boolean))
     const units = rawUnits.map((u) => firstUids.has(u.uid) ? u : { ...u, acted: true })
+    cancelAttackFx()
     resultApplied.current = false
     actionLogRef.current = []
     const foe0 = units.find((u) => u.side === 'enemy')
@@ -756,6 +810,7 @@ export default function App() {
       : rawUnits
     const firstUids = new Set([activeUnit(units0, 'player')?.uid, activeUnit(units0, 'enemy')?.uid].filter(Boolean))
     const units = units0.map((u) => firstUids.has(u.uid) ? u : { ...u, acted: true })
+    cancelAttackFx()
     resultApplied.current = false
     actionLogRef.current = []
     const foe0 = units.find((u) => u.side === 'enemy')
@@ -799,6 +854,7 @@ export default function App() {
       : rawUnits
     const firstUids = new Set([activeUnit(units0, 'player')?.uid, activeUnit(units0, 'enemy')?.uid].filter(Boolean))
     const units = units0.map((u) => firstUids.has(u.uid) ? u : { ...u, acted: true })
+    cancelAttackFx()
     resultApplied.current = false
     actionLogRef.current = []
     setBattle({ stageId: 0, units, round: 1, seed: Math.floor(Math.random() * 0xffffffff), rollCount: 0, log: [`Đấu trường online! Bạn thách đấu ${opp.displayName} (${opp.honour} danh vọng).`, 'Đội thủ là đội thật của người chơi đó, đã đồng bộ từ đám mây. Thắng +10 danh vọng (máy chủ cộng).'], winner: null, arena: { rivalIdx: -1, rivalName: opp.displayName, honour: ONLINE_WIN_HONOUR, coins: ONLINE_WIN_COINS, online: { defenderId: opp.id, defenderName: opp.displayName } },
@@ -809,7 +865,8 @@ export default function App() {
   }
 
   function playerAct(useSkill: boolean, skillIndex: 1 | 2 = 1) {
-    if (!battle || !currentActor || currentActor.side !== 'player') return
+    // v136: hoạt ảnh đòn thường chưa chạy hết thì chưa đánh tiếp được.
+    if (!battle || !currentActor || currentActor.side !== 'player' || attackFxRef.current) return
     const cost = skillIndex === 2 && currentActor.skill2 ? currentActor.skill2.energyCost : currentActor.skillEnergyCost
     if (useSkill && currentActor.energy < cost) return
     const enemy = activeUnit(battle.units, 'enemy')
@@ -818,7 +875,7 @@ export default function App() {
 
   /** Đổi tem giữa trận: tem dự bị lên thay, tốn luôn lượt này. */
   function swapActive(targetUid: string) {
-    if (!battle || !currentActor || currentActor.side !== 'player' || battle.winner) return
+    if (!battle || !currentActor || currentActor.side !== 'player' || battle.winner || attackFxRef.current) return
     actionLogRef.current.push({ kind: 'swap', targetUid })
     setBattle((b) => {
       if (!b) return b
@@ -852,7 +909,7 @@ export default function App() {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,#7c3aed55_0%,transparent_55%)]" style={{ zIndex: -15 }} />
       {!battle && !liveSession && PAGE_BG[page] ? <div className="scene-bg" style={{ backgroundImage: `url(${PAGE_BG[page]})`, zIndex: -15 }} /> : null}
 
-      <AppHeader state={state} onlineUser={onlineUser} onlineName={onlineName} onHome={() => { playClick(); setPage('lobby'); setBattle(null) }} onToggleMute={() => g.toggleMute()} onOpenAccount={() => { setSyncNote(''); setShowAccount(true) }} />
+      <AppHeader state={state} onlineUser={onlineUser} onlineName={onlineName} onHome={() => { playClick(); cancelAttackFx(); setPage('lobby'); setBattle(null) }} onToggleMute={() => g.toggleMute()} onOpenAccount={() => { setSyncNote(''); setShowAccount(true) }} />
 
       {!battle && !liveSession && toastPhase !== 'hide' ? (
         <p data-testid="toast" className="pointer-events-none relative z-[60] mx-3 overflow-hidden rounded-full bg-slate-900/70 px-4 text-center text-sm text-white/90 ring-1 ring-amber-300/30 transition-all duration-300"
@@ -872,7 +929,7 @@ export default function App() {
             onRematch={() => { setLiveSession(null); setLiveQueueing(true) }}
             onDetail={(u) => setDetailStamp({ def: defsMap[u.key] ?? STAMP_MAP[u.key], grade: u.grade })} />
         ) : battle ? (
-          <BattleView battle={battle} currentActor={currentActor} fx={fx} skillFx={skillFx} speed={state.battleSpeed} onToggleSpeed={() => g.setBattleSpeed(state.battleSpeed === 2 ? 1 : 2)} quoteFxOn={quoteFxOn} onToggleQuoteFx={toggleQuoteFx} onAct={playerAct} onSwap={swapActive} onLeaderSkill={() => { if (currentActor?.side === 'player') doLeaderSkill('player') }} onExit={() => setBattle(null)} onRematch={() => battle.forest ? startForestBattle(battle.forest.floorId) : battle.arena?.online && lastOnlineOppRef.current ? startOnlineArenaBattle(lastOnlineOppRef.current) : battle.arena ? startArenaBattle(battle.arena.rivalIdx) : startBattle(battle.stageId)} onDetail={(u) => setDetailStamp({ def: defsMap[u.key] ?? STAMP_MAP[u.key], grade: u.grade })} />
+          <BattleView battle={battle} currentActor={currentActor} fx={fx} skillFx={skillFx} attackFx={attackFx} speed={state.battleSpeed} onToggleSpeed={() => g.setBattleSpeed(state.battleSpeed === 2 ? 1 : 2)} quoteFxOn={quoteFxOn} onToggleQuoteFx={toggleQuoteFx} onAct={playerAct} onSwap={swapActive} onLeaderSkill={() => { if (currentActor?.side === 'player' && !attackFxRef.current) doLeaderSkill('player') }} onExit={() => { cancelAttackFx(); setBattle(null) }} onRematch={() => battle.forest ? startForestBattle(battle.forest.floorId) : battle.arena?.online && lastOnlineOppRef.current ? startOnlineArenaBattle(lastOnlineOppRef.current) : battle.arena ? startArenaBattle(battle.arena.rivalIdx) : startBattle(battle.stageId)} onDetail={(u) => setDetailStamp({ def: defsMap[u.key] ?? STAMP_MAP[u.key], grade: u.grade })} />
         ) : page === 'lobby' ? (
           <LobbyPage state={state} onGo={(p) => setPage(p)} onReset={() => g.resetGame()}
             loggedIn={!!onlineUser} loginClaimable={loginClaimable} onOpenLogin={() => setLoginOpen(true)} />
