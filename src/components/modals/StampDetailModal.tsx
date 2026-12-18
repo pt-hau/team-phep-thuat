@@ -1,3 +1,4 @@
+import DetailStageCanvas from './DetailStageCanvas'
 import { ELEMENT_LABEL, CLASS_DESC, EQUIP_RARITY_COLOR, EQUIP_RARITY_LABEL, EQUIP_SLOT_ICON, RANK_LABEL, RARITY_LABEL, ROLE_LABEL, NEXT_RARITY, RARITY_EVOLVE_COST, SKILL_CHANNEL_LABEL, SKILL_TARGET_LABEL, atkSpeedOf, channelKindOf, enhanceMult, equipBonusFor, equipName, gradeMult, gradeStars, hitIntervalOf, hitMultOf, materialFor, hasAnimatedArt, skillMetaOf } from '../../data/stamps'
 import type { EquipItem, EquippedPair, Grade, SkillMeta, StampDef } from '../../game/types'
 import { Crosshair, Crown, Gauge, Heart, Repeat, Shield, ShieldCheck, Swords, Timer, Wind, X } from 'lucide-react'
@@ -75,9 +76,7 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
                 (NftSlot classes + .cfx-line), ôm sát ảnh, không khoảng xám. */}
             {animated ? (
               <div data-testid="detail-portrait-frame" data-animated-frameless className={`detail-stage detail-stage--${def.element} relative aspect-[4/5] w-56 shrink-0`}>
-                <img src="placeholders/detail-ice-platform.png" alt="" aria-hidden className="detail-stage-platform-img" />
-                <span className="detail-stage-flakes" aria-hidden><b>❄</b><b>❄</b><b>❄</b><b>❄</b><b>❄</b><b>❄</b><b>❄</b><b>❄</b><b>❄</b><b>❄</b></span>
-                <span className="detail-stage-orbit" aria-hidden><i /><i /><i /><i /><i /><i /><i /><i /></span>
+                <DetailStageCanvas element={def.element} />
                 <AnimatedStampArt testId="detail-animated-idle" stampKey={def.key} rarity={def.rarity} kind="idle" fallback={def.art} alt={def.name} className="detail-stage-character relative z-10 h-full w-full object-contain" />
               </div>
             ) : (
