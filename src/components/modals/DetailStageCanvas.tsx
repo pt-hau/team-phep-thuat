@@ -29,8 +29,8 @@ export default function DetailStageCanvas({ element }: { element: Element }) {
       renderer.shadowMap.type = THREE.PCFSoftShadowMap
       const scene = new THREE.Scene()
       const camera = new THREE.PerspectiveCamera(38, (canvas.clientWidth || 560) / (canvas.clientHeight || 240), 0.1, 100)
-      camera.position.set(0, 3.1, 6.4)
-      camera.lookAt(0, -0.15, 0)
+      camera.position.set(0, 2.35, 6.9)
+      camera.lookAt(0, -0.25, 0)
       scene.add(new THREE.HemisphereLight(0xbfe9ff, 0x1e3a5f, 1.25))
       const sun = new THREE.DirectionalLight(0xffffff, 2.2)
       sun.position.set(5, 9, 6); sun.castShadow = true; scene.add(sun)
@@ -41,7 +41,7 @@ export default function DetailStageCanvas({ element }: { element: Element }) {
         const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; parent.add(o); return o
       }
       // thân bệ đứng yên
-      add(new THREE.CylinderGeometry(2.25, 2.45, 0.34, 64), std(pal.body, 0.25), 0, -0.17, 0)
+      add(new THREE.CylinderGeometry(2.25, 2.5, 0.58, 64), std(pal.body, 0.25), 0, -0.29, 0)
       add(new THREE.CylinderGeometry(2.08, 2.08, 0.07, 64), std(pal.top, 0.22), 0, 0.02, 0)
       const rim = add(new THREE.TorusGeometry(2.22, 0.045, 10, 96), std(pal.rim, 0.3, 0.65), 0, 0.03, 0)
       rim.rotation.x = Math.PI / 2
@@ -89,7 +89,7 @@ export default function DetailStageCanvas({ element }: { element: Element }) {
       for (let i = 0; i < 8; i++) {
         const a = (i * Math.PI) / 4 + Math.PI / 8
         const front = Math.max(0, Math.sin(a))
-        const h = 0.34 + front * 0.22
+        const h = 0.46 + front * 0.3
         const c = add(new THREE.OctahedronGeometry(h, 0), ice, Math.cos(a) * 2.32, h * 0.55, Math.sin(a) * 2.32)
         c.scale.set(0.42, 1.5, 0.42)
       }
