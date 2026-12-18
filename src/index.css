@@ -306,7 +306,7 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
 
 /* v143-v148: chi tiết tem GIF — nhân vật bay trên bệ băng như demo 3D Nữ Hoàng. */
 .detail-stage { isolation: isolate; }
-.detail-stage-character { padding-bottom: 12%; animation: detailStageFloat 2.6s ease-in-out infinite; filter: drop-shadow(0 8px 10px rgba(56,189,248,.35)); }
+.detail-stage-character { padding-bottom: 15%; animation: detailStageFloat 2.6s ease-in-out infinite; filter: drop-shadow(0 8px 10px rgba(56,189,248,.35)); }
 .detail-stage-platform-img {
   position: absolute; left: 50%; bottom: -3%; z-index: 0;
   width: 176%; max-width: none; transform: translateX(-50%);
@@ -344,4 +344,4 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
 @media (prefers-reduced-motion: reduce) {
   .detail-stage-character, .detail-stage-platform-img, .detail-stage-orbit i { animation: none; }
 }
-.detail-stage-canvas { position: absolute; left: 50%; bottom: 2%; z-index: 0; width: 118%; max-width: none; transform: translateX(-50%); pointer-events: none; }
+.detail-stage-canvas { position: absolute; left: 50%; bottom: 1%; z-index: 0; width: 155%; max-width: none; transform: translateX(-50%); pointer-events: none; }
