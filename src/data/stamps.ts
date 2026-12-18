@@ -35,7 +35,7 @@ export const STAMPS: StampDef[] = [
   { key: 'gau-bang', name: 'Triết Bay', quote: 'Tào lao, im đi!', element: 'water', role: 'tanker', rarity: 'green', emoji: '🐻‍❄️', gradient: 'from-sky-200 to-cyan-700', art: 'placeholders/triet-r.jpg', hp: 390, atk: 42, def: 34, spd: 7, skillName: 'Vòng Băng', skillDesc: 'Tạo khiên bằng 1.05x ATK.', skillEffect: 'shield', energyCost: 3, skillMult: 1.05, evolvedSkillName: 'Gấu Bắc Cực', evolvedSkillDesc: 'Tạo khiên lớn bằng 1.7x ATK.', evolvedSkillEffect: 'shield', evolvedSkillMult: 1.7, evolvedEmoji: '❄️' },
   { key: 'hac-trang', name: 'Mi Slay', quote: 'Ê nha bà!', element: 'water', role: 'healer', rarity: 'blue', emoji: '🦢', gradient: 'from-slate-100 to-sky-400', art: 'placeholders/mi-sr.jpg', hp: 290, atk: 52, def: 20, spd: 14, skillName: 'Lông Vũ Hồi', skillDesc: 'Hồi máu bản thân bằng 2.2x ATK.', skillEffect: 'heal', energyCost: 3, skillMult: 2.2, evolvedSkillName: 'Hạc Tiên', evolvedSkillDesc: 'Hồi máu bản thân bằng 2.9x ATK.', evolvedSkillEffect: 'heal', evolvedSkillMult: 2.9, evolvedEmoji: '🕊️' },
   { key: 'ky-lan-bong-toi', name: 'Trang Queen', quote: 'Thả tim ngón giữa!', element: 'lightning', role: 'god', rarity: 'purple', emoji: '🦄', gradient: 'from-violet-500 to-slate-800', art: 'placeholders/trang-ssr.jpg', hp: 360, atk: 84, def: 26, spd: 14, skillName: 'Sừng Tối', skillDesc: 'Chiêu 1 · 2⚡: gây 1.73x sát thương hệ Sét.', skillEffect: 'damage', energyCost: 4, skillMult: 2.4, evolvedSkillName: 'Kỳ Lân Diệt Thế', evolvedSkillDesc: 'Chiêu 1 · 2⚡: gây 2.16x sát thương hệ Sét.', evolvedSkillEffect: 'damage', evolvedSkillMult: 3.0, element2: 'water', energyCost1: 2, skill2Name: 'Queen Tạt Nước', skill2Desc: 'Chiêu 2 · 4⚡ hệ Nước: gây 2.6x sát thương hệ Nước.', skill2Effect: 'damage', skill2Mult: 2.6, evolvedEmoji: '🌑' },
-  { key: 'nu-hoang-bang', name: 'Nữ Hoàng Băng Giá', quote: 'Lạnh chưa?', element: 'water', role: 'god', rarity: 'purple', emoji: '❄️', gradient: 'from-sky-200 to-blue-800', art: 'placeholders/nu-hoang-bang.jpg', artByRarity: { purple: 'placeholders/nu-hoang-bang.jpg', orange: 'placeholders/nu-hoang-bang-ur.jpg' }, hp: 340, atk: 78, def: 25, spd: 12, skillName: 'Trận Pháp Băng Giá', skillDesc: 'Chiêu 1 · 2⚡: gây 1.76x sát thương hệ Nước và làm choáng 1 lượt.', skillEffect: 'stun', energyCost: 4, skillMult: 2.45, evolvedSkillName: 'Băng Vực Nữ Hoàng', evolvedSkillDesc: 'Chiêu 1 · 2⚡: gây 2.20x sát thương hệ Nước, choáng 1 lượt.', evolvedSkillEffect: 'stun', evolvedSkillMult: 3.05, element2: 'lightning', energyCost1: 2, skill2Name: 'Thánh Lôi Giáng Thế', skill2Desc: 'Chiêu 2 · 4⚡ hệ Sét: gây 2.3x sát thương hệ Sét và choáng 1 lượt.', skill2Effect: 'stun', skill2Mult: 2.3, evolvedEmoji: '👑' },
+  { key: 'nu-hoang-bang', name: 'Nữ Hoàng Băng Giá', quote: 'Lạnh chưa?', element: 'water', role: 'god', rarity: 'purple', emoji: '❄️', gradient: 'from-sky-200 to-blue-800', art: 'placeholders/nu-hoang-bang-cover.jpg', artByRarity: { purple: 'placeholders/nu-hoang-bang-cover.jpg', orange: 'placeholders/nu-hoang-bang-cover-ur.jpg' }, animated: true, hp: 340, atk: 78, def: 25, spd: 12, skillName: 'Trận Pháp Băng Giá', skillDesc: 'Chiêu 1 · 2⚡: gây 1.76x sát thương hệ Nước và làm choáng 1 lượt.', skillEffect: 'stun', energyCost: 4, skillMult: 2.45, evolvedSkillName: 'Băng Vực Nữ Hoàng', evolvedSkillDesc: 'Chiêu 1 · 2⚡: gây 2.20x sát thương hệ Nước, choáng 1 lượt.', evolvedSkillEffect: 'stun', evolvedSkillMult: 3.05, element2: 'lightning', energyCost1: 2, skill2Name: 'Thánh Lôi Giáng Thế', skill2Desc: 'Chiêu 2 · 4⚡ hệ Sét: gây 2.3x sát thương hệ Sét và choáng 1 lượt.', skill2Effect: 'stun', skill2Mult: 2.3, evolvedEmoji: '👑' },
   { key: 'than-ho-loi', name: 'Triết Trùm Server', quote: 'Tào lao, im đi!', element: 'lightning', role: 'god', rarity: 'orange', emoji: '🐯', gradient: 'from-amber-300 to-orange-600', art: 'placeholders/triet-ur.jpg', hp: 410, atk: 94, def: 30, spd: 15, skillName: 'Gầm Sấm', skillDesc: 'Chiêu 1 · 3⚡: gây 1.94x sát thương, choáng 1 lượt.', skillEffect: 'stun', energyCost: 5, skillMult: 2.7, evolvedSkillName: 'Hổ Thần Sấm', evolvedSkillDesc: 'Chiêu 1 · 3⚡: gây 2.38x sát thương, choáng 1 lượt.', evolvedSkillEffect: 'stun', evolvedSkillMult: 3.3, element2: 'fire', energyCost1: 3, skill2Name: 'Trùm Nổ Tung', skill2Desc: 'Chiêu 2 · 5⚡ hệ Lửa: gây 2.6x sát thương và đốt 2 lượt.', skill2Effect: 'burn', skill2Mult: 2.8, evolvedEmoji: '⚡' },
 ]
 
@@ -916,6 +916,26 @@ const SECOND_SKILL_NAME: Record<Element, string> = { water: 'Thủy Triều Song
  * `hoa-long-ur.jpg`. Muốn đường dẫn khác thì khai báo `artByRarity` trong
  * data của tem. Chưa có file thì UI tự rơi về ảnh hiện tại, không vỡ hình.
  */
+
+/**
+ * Hoạt ảnh tem (v115, mẫu user chốt): 1 tem có ảnh bìa tĩnh
+ * `placeholders/<key>-cover.jpg` (danh sách/roster) + 3 GIF
+ * `<key>-idle.gif` / `<key>-attack.gif` / `<key>-skill.gif`
+ * (chi tiết thẻ + trận), dạng VIP thêm hậu tố `-ur` trước đuôi file.
+ * Tem chưa có bộ GIF trả undefined, UI dùng ảnh bìa.
+ */
+export type StampAnimKind = 'idle' | 'attack' | 'skill'
+/** Đánh dấu tem có bộ GIF bằng cờ `animated: true` ngay trong dữ liệu tem
+ *  (v134) — thêm tem mới chỉ cần gắn cờ + đặt đủ 3 GIF theo quy ước. */
+const ANIMATED_STAMPS = new Set(STAMPS.filter((s) => s.animated).map((s) => s.key))
+export function hasAnimatedArt(key: string): boolean {
+  return ANIMATED_STAMPS.has(key)
+}
+export function animatedArtPath(key: string, rarity: Rarity, kind: StampAnimKind): string | undefined {
+  if (!ANIMATED_STAMPS.has(key)) return undefined
+  return `placeholders/${key}-${kind}${rarity === 'orange' ? '-ur' : ''}.gif`
+}
+
 export function rarityArtPath(def: Pick<StampDef, 'key' | 'art' | 'artByRarity' | 'isCustom'>, rarity: Rarity): string | undefined {
   if (def.artByRarity?.[rarity]) return def.artByRarity[rarity]
   if (def.isCustom || !def.art) return def.art
