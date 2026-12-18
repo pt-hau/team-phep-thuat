@@ -339,15 +339,15 @@ export function Battle5v5Page({ state, defsMap, teamSlots, equipOf, quoteFxOn, o
               <div className="mb-0.5 h-1 overflow-hidden rounded-full bg-black/60">
                 <div className="h-full bg-amber-300 transition-all duration-150" style={{ width: `${(u.unit.energy / u.unit.maxEnergy) * 100}%` }} />
               </div>
-              <div data-animated-frameless={animated || undefined} className={`relative aspect-[3/4] overflow-hidden ${animated ? '' : `rounded-lg bg-gradient-to-b ${u.unit.gradient} ring-2 ${RARITY_RING[u.unit.rarity]}`} ${dead ? 'opacity-35 grayscale' : ''} ${u.casting ? 'shadow-[0_0_18px_rgba(251,191,36,.85)]' : ''}`}>
+              <div data-animated-frameless={animated || undefined} className={`relative ${animated ? 'aspect-[4/5]' : `aspect-[3/4] overflow-hidden rounded-lg bg-gradient-to-b ${u.unit.gradient} ring-2 ${RARITY_RING[u.unit.rarity]}`} ${dead ? 'opacity-35 grayscale' : ''} ${u.casting && !animated ? 'shadow-[0_0_18px_rgba(251,191,36,.85)]' : ''}`}>
                 {animated ? (
-                  <AnimatedStampArt stampKey={u.unit.key} rarity={u.unit.rarity} kind={u.casting || u.channel ? 'skill' : attackFx[u.unit.uid] && performance.now() - attackFx[u.unit.uid] < 550 ? 'attack' : 'idle'} fallback={u.unit.art} alt={u.unit.name} className="h-full w-full object-cover object-top" />
+                  <AnimatedStampArt stampKey={u.unit.key} rarity={u.unit.rarity} kind={u.casting || u.channel ? 'skill' : attackFx[u.unit.uid] && performance.now() - attackFx[u.unit.uid] < 550 ? 'attack' : 'idle'} fallback={u.unit.art} alt={u.unit.name} className="h-full w-full object-contain" />
                 ) : u.unit.art ? (
                   <StampArtImg src={u.unit.art} fallback={u.unit.artFallback} alt={u.unit.name} className="h-full w-full object-cover object-top" />
                 ) : (
                   <span className="flex h-full items-center justify-center text-2xl">{u.unit.evolvedEmoji ?? u.unit.emoji}</span>
                 )}
-                <span className="absolute left-0.5 top-0.5"><ElementIcon element={u.unit.element} size={14} /></span>
+                {animated ? null : <span className="absolute left-0.5 top-0.5"><ElementIcon element={u.unit.element} size={14} /></span>}
                 {stunned && !dead ? <span className="absolute right-0.5 top-0.5 rounded bg-sky-500/85 px-1 text-[9px] font-black text-white">CHOÁNG</span> : null}
                 {u.channel ? <span className="absolute bottom-0.5 right-0.5 rounded bg-fuchsia-600/85 px-1 text-[9px] font-black text-white">{u.channel.hitsLeft} đợt</span> : null}
                 {dead ? <span className="absolute inset-0 flex items-center justify-center text-xl font-black text-white/85">✕</span> : null}

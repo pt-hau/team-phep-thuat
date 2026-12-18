@@ -41,11 +41,11 @@ export function StampCard({ def, grade, count, selected, onClick, testId, compac
         className={`block w-full overflow-hidden text-left text-white transition active:scale-95 ${frameless ? 'bg-transparent' : 'rounded-lg bg-gradient-to-b from-[#1d1038] to-[#0b0618]'}`}>
         <div className="flex items-start justify-between px-1.5 pt-1.5">
           <span className="min-w-0 truncate text-[12px] font-black leading-tight">{isLeader ? <Crown size={12} className="mr-0.5 inline text-amber-300" /> : null}{evolved ? '✦ ' : ''}{def.name}{enhanceLevel > 0 ? ` · Cấp ${enhanceLevel}` : ''}</span>
-          <span className="ml-1 shrink-0 rounded-sm bg-amber-300 px-1 py-px text-[10px] font-black tracking-wide text-slate-900 shadow">{RANK_LABEL[def.rarity]}</span>
+          {frameless ? null : <span className="ml-1 shrink-0 rounded-sm bg-amber-300 px-1 py-px text-[10px] font-black tracking-wide text-slate-900 shadow">{RANK_LABEL[def.rarity]}</span>}
         </div>
-        <div className={`stamp-portrait relative mt-1 aspect-square overflow-hidden ${frameless ? 'mx-0' : `mx-1.5 rounded-md bg-gradient-to-br ${def.gradient}`}`}>
+        <div className={`stamp-portrait relative mt-1 ${frameless ? 'mx-0 aspect-[4/5]' : `mx-1.5 aspect-square overflow-hidden rounded-md bg-gradient-to-br ${def.gradient}`}`}>
           {frameless ? (
-            <AnimatedStampArt stampKey={def.key} rarity={def.rarity} kind="idle" fallback={def.art} alt={def.name} className="h-full w-full object-cover object-top" />
+            <AnimatedStampArt stampKey={def.key} rarity={def.rarity} kind="idle" fallback={def.art} alt={def.name} className="h-full w-full object-contain" />
           ) : swapOn ? (
             <CardArtSwap faces={faces} style={resolved.swap} />
           ) : def.art ? (
@@ -58,6 +58,7 @@ export function StampCard({ def, grade, count, selected, onClick, testId, compac
           )}
           {frameless ? null : <span className={glossClassName(resolved)} aria-hidden />}
           {/* v70: hệ trên thẻ chỉ hiện ICON (bỏ chữ Nước/Lửa/Sét), title giữ tên hệ. */}
+          {frameless ? null : <>
           <span className="absolute left-1 top-1 z-10"><ElementIcon element={def.element} size={20} /></span>
           {def.element2 ? <span className="absolute left-[24px] top-1 z-10 rounded-[22%] ring-1 ring-fuchsia-300/70"><ElementIcon element={def.element2} size={20} /></span> : null}
           <span className="absolute right-1 top-1 z-10 text-[9px] font-black text-yellow-200" style={{ textShadow: '0 1px 3px rgba(0,0,0,.6)' }}>{gradeStars(grade)}</span>
@@ -67,6 +68,7 @@ export function StampCard({ def, grade, count, selected, onClick, testId, compac
           {count !== undefined ? (
             <span className="absolute bottom-1 right-1 rounded-full bg-black/65 px-1.5 py-0.5 text-[10px] font-bold">x{count}</span>
           ) : null}
+          </>}
         </div>
         <div className="flex items-center justify-between px-1.5 py-1.5 text-[11px] font-bold">
           <span className="flex items-center gap-1.5">

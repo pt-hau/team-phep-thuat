@@ -74,8 +74,8 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
             {/* v92: khung ảnh dùng viền chạy 2 cung theo bậc như thẻ Bộ tem
                 (NftSlot classes + .cfx-line), ôm sát ảnh, không khoảng xám. */}
             {animated ? (
-              <div data-testid="detail-portrait-frame" data-animated-frameless className="relative h-28 w-28 shrink-0 overflow-hidden">
-                <AnimatedStampArt testId="detail-animated-idle" stampKey={def.key} rarity={def.rarity} kind="idle" fallback={def.art} alt={def.name} className="h-full w-full object-cover object-top" />
+              <div data-testid="detail-portrait-frame" data-animated-frameless className="relative aspect-[4/5] w-24 shrink-0">
+                <AnimatedStampArt testId="detail-animated-idle" stampKey={def.key} rarity={def.rarity} kind="idle" fallback={def.art} alt={def.name} className="h-full w-full object-contain" />
               </div>
             ) : (
             <div data-testid="detail-portrait-frame" className={`nft-slot nft-slot--${def.rarity} ${borderClassName(detailFx)} detail-portrait-frame relative h-28 w-28 shrink-0`}>

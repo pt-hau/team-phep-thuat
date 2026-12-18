@@ -51,9 +51,9 @@ export function SoloUnit({ unit, fx, variant, isCurrent, skillActive = false, at
     <motion.div className={`battle-unit battle-unit--${variant} w-full`} data-testid={`battle-${unit.side}-${unit.key}`}
       animate={isMissFx ? { x: [0, isPlayer ? -38 : 38, 0], y: [0, -10, 0] } : isCritFx ? { x: [0, -13, 13, -8, 8, 0] } : isFx ? { x: [0, -7, 7, -4, 0] } : skillActive || attacking ? { x: [0, isPlayer ? 42 : -42, 0] } : { x: 0 }} transition={{ duration: (skillActive ? 0.55 : 0.4) / speed, delay: skillActive ? skillBannerMs() / 1000 / speed : 0 }}>
       <div className="battle-unit-stage relative">
-        <motion.div className="battle-unit-aura unit-aura absolute left-1/2 top-1/2 -z-0 h-32 w-32 -translate-x-1/2 -translate-y-1/2 rounded-full sm:h-36 sm:w-36"
+        {animated ? null : <motion.div className="battle-unit-aura unit-aura absolute left-1/2 top-1/2 -z-0 h-32 w-32 -translate-x-1/2 -translate-y-1/2 rounded-full sm:h-36 sm:w-36"
           animate={{ opacity: skillActive ? [0.6, 1, 0.6] : 0.85, scale: skillActive ? [1, 1.25, 1] : 1 }} transition={{ duration: 0.7 / speed }}
-          style={{ background: `radial-gradient(circle, ${ELEMENT_COLOR[unit.element]}99 0%, transparent 68%)` }} />
+          style={{ background: `radial-gradient(circle, ${ELEMENT_COLOR[unit.element]}99 0%, transparent 68%)` }} />}
         {/* Vòng năng lượng VÀNG bao quanh thẻ: góc --bfx-a = tỉ lệ năng lượng * 360°
             (50% thì bao đúng nửa thẻ, đầy thì bao kín). Đầy năng lượng thì thêm
             class hiệu ứng full (bfx-full-*, xem registry battleFx). */}
@@ -64,15 +64,15 @@ export function SoloUnit({ unit, fx, variant, isCurrent, skillActive = false, at
           style={{ '--bfx-a': `${energyFrac * 360}deg` } as CSSProperties}>
           <NftSlot rarity={unit.rarity} frameless={animated}>
             <div data-testid={`battle-card-${unit.side}`}
-              className={`battle-unit-card relative overflow-hidden text-left text-white ${animated ? 'bg-transparent' : 'rounded-lg bg-gradient-to-b from-[#1d1038] to-[#0b0618] shadow-2xl'} ${skillActive ? 'skill-ready' : ''}`}
+              className={`battle-unit-card relative overflow-hidden text-left text-white ${animated ? 'bg-transparent' : 'rounded-lg bg-gradient-to-b from-[#1d1038] to-[#0b0618] shadow-2xl'} ${skillActive && !animated ? 'skill-ready' : ''}`}
               style={{ '--c': ELEMENT_COLOR[unit.element] } as CSSProperties}>
               <div className="battle-card-head flex items-start justify-between px-1.5 pt-1.5">
                 <span className="battle-card-name min-w-0 truncate font-black leading-tight">{unit.isLeader ? <Crown size={12} className="mr-0.5 inline text-amber-300" /> : null}{unit.evolved ? '✦ ' : ''}{unit.name}{unit.enhanceLevel > 0 ? ` · Cấp ${unit.enhanceLevel}` : ''}</span>
-                <span className="battle-card-rank ml-1 shrink-0 rounded-sm bg-amber-300 px-1 py-px font-black tracking-wide text-slate-900 shadow">{RANK_LABEL[unit.rarity]}</span>
+                {animated ? null : <span className="battle-card-rank ml-1 shrink-0 rounded-sm bg-amber-300 px-1 py-px font-black tracking-wide text-slate-900 shadow">{RANK_LABEL[unit.rarity]}</span>}
               </div>
-              <div className={`battle-card-portrait relative mt-1 aspect-square overflow-hidden ${animated ? 'mx-0 mb-0' : `mx-1.5 mb-1.5 rounded-md bg-gradient-to-br ${unit.gradient}`}`}>
+              <div className={`battle-card-portrait relative mt-1 ${animated ? 'mx-0 mb-0 aspect-[4/5]' : `mx-1.5 mb-1.5 aspect-square overflow-hidden rounded-md bg-gradient-to-br ${unit.gradient}`}`}>
                 {animated ? (
-                  <AnimatedStampArt testId={`battle-animated-${unit.side}`} stampKey={unit.key} rarity={unit.rarity} kind={animKind} fallback={unit.art} alt={unit.name} className={`h-full w-full object-cover object-top ${dead ? 'grayscale opacity-50' : ''}`} />
+                  <AnimatedStampArt testId={`battle-animated-${unit.side}`} stampKey={unit.key} rarity={unit.rarity} kind={animKind} fallback={unit.art} alt={unit.name} className={`h-full w-full object-contain ${dead ? 'grayscale opacity-50' : ''}`} />
                 ) : unit.art ? (
                   <AnimatedStampArt stampKey={unit.key} rarity={unit.rarity} kind="idle" fallback={unit.art} alt={unit.name} className={`h-full w-full object-cover object-top ${dead ? 'grayscale opacity-50' : ''}`} style={unit.evolved ? { filter: 'saturate(1.5) brightness(1.08)' } : undefined} />
                 ) : (
@@ -80,11 +80,14 @@ export function SoloUnit({ unit, fx, variant, isCurrent, skillActive = false, at
                 )}
                 {animated ? null : <span className={glossClassName(cardFx)} aria-hidden />}
                 {/* Hệ chỉ hiện ICON (v69 — bỏ nhãn chữ "Nước/Lửa/Sét"). */}
+                {/* v135: tem GIF chỉ hiện nhân vật — bỏ icon hệ/sao/chi phí trên ảnh. */}
+                {animated ? null : <>
                 <span className="battle-card-element absolute left-1 top-1 z-10" aria-hidden><ElementIcon element={unit.element} size={22} /></span>
                 {unit.skill2 ? <span className="absolute left-[27px] top-1 z-10 rounded-[22%] ring-1 ring-fuchsia-300/70" aria-hidden><ElementIcon element={unit.skill2.element} size={22} /></span> : null}
                 <span className="battle-card-stars absolute right-1 top-1 z-10 font-black text-yellow-200" style={{ textShadow: '0 1px 3px rgba(0,0,0,.6)' }}>{gradeStars(unit.grade)}</span>
                 <span className="battle-card-cost absolute bottom-1 left-1 z-10 rounded-full bg-black/55 px-1.5 py-0.5 font-black text-amber-200">{unit.maxEnergy}<Zap size={11} className="inline" /></span>
                 {unit.evolved && unit.evolvedEmoji && unit.art ? <span className="absolute bottom-1 right-1 z-10 rounded-full bg-amber-300 px-1.5 py-0.5 text-sm shadow">{unit.evolvedEmoji}</span> : null}
+                </>}
               </div>
               {/* Trạng thái trong trận (khiên/choáng/đốt): chip nhỏ góc phải dưới ảnh. */}
               {unit.shield > 0 || unit.stun || unit.burn > 0 ? (
