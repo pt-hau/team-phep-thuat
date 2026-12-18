@@ -74,8 +74,9 @@ export function StampDetailModal({ def, grade, count, enhanceLevel, evolved, isL
             {/* v92: khung ảnh dùng viền chạy 2 cung theo bậc như thẻ Bộ tem
                 (NftSlot classes + .cfx-line), ôm sát ảnh, không khoảng xám. */}
             {animated ? (
-              <div data-testid="detail-portrait-frame" data-animated-frameless className={`detail-stage detail-stage--${def.element} relative aspect-[4/5] w-48 shrink-0`}>
+              <div data-testid="detail-portrait-frame" data-animated-frameless className={`detail-stage detail-stage--${def.element} relative aspect-[4/5] w-56 shrink-0`}>
                 <img src="placeholders/detail-ice-platform.png" alt="" aria-hidden className="detail-stage-platform-img" />
+                <span className="detail-stage-flakes" aria-hidden><b>❄</b><b>❄</b><b>❄</b><b>❄</b><b>❄</b><b>❄</b><b>❄</b><b>❄</b><b>❄</b><b>❄</b></span>
                 <span className="detail-stage-orbit" aria-hidden><i /><i /><i /><i /><i /><i /><i /><i /></span>
                 <AnimatedStampArt testId="detail-animated-idle" stampKey={def.key} rarity={def.rarity} kind="idle" fallback={def.art} alt={def.name} className="detail-stage-character relative z-10 h-full w-full object-contain" />
               </div>

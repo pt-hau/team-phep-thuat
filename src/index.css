@@ -304,12 +304,12 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
 
 /* v114: Nữ Hoàng Băng Giá dùng GIF động thay lớp mí/gậy/cánh CSS. */
 
-/* v143-v145: chi tiết tem GIF — nhân vật bay trên bệ băng như demo 3D Nữ Hoàng. */
+/* v143-v146: chi tiết tem GIF — nhân vật bay trên bệ băng như demo 3D Nữ Hoàng. */
 .detail-stage { isolation: isolate; }
 .detail-stage-character { padding-bottom: 13%; animation: detailStageFloat 2.6s ease-in-out infinite; filter: drop-shadow(0 8px 10px rgba(56,189,248,.35)); }
 .detail-stage-platform-img {
   position: absolute; left: 50%; bottom: -3%; z-index: 0;
-  width: 158%; max-width: none; transform: translateX(-50%);
+  width: 176%; max-width: none; transform: translateX(-50%);
   pointer-events: none; filter: drop-shadow(0 10px 14px rgba(2,132,199,.45));
   animation: detailStagePlatform 3.2s ease-in-out infinite;
 }
@@ -317,7 +317,7 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
 .detail-stage-orbit i {
   position: absolute; left: 0; top: 0; width: 13px; height: 34px;
   background: linear-gradient(90deg, #7dd3fc 0 42%, #f0f9ff 43% 58%, #38bdf8 59% 100%);
-  clip-path: polygon(50% 0, 92% 58%, 68% 100%, 32% 100%, 8% 58%);
+  clip-path: polygon(50% 0, 88% 38%, 50% 100%, 12% 38%);
   filter: drop-shadow(0 0 6px rgba(125,211,252,.95));
   offset-path: ellipse(47% 40% at 50% 50%);
   offset-rotate: 0deg;
@@ -331,7 +331,21 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
 .detail-stage-orbit i:nth-child(7) { animation-delay: -5.25s; height: 25px; }
 .detail-stage-orbit i:nth-child(8) { animation-delay: -6.125s; height: 25px; }
 @keyframes detailStageOrbit { from { offset-distance: 0%; } to { offset-distance: 100%; } }
-.detail-stage--fire .detail-stage-platform-img, .detail-stage--fire .detail-stage-orbit i { filter: hue-rotate(155deg) saturate(1.25) drop-shadow(0 0 8px rgba(249,115,22,.65)); }
+.detail-stage-flakes { position: absolute; left: 50%; bottom: 7%; z-index: 5; width: 132%; aspect-ratio: 2.9; transform: translateX(-50%); pointer-events: none; color: rgba(224,242,254,.9); font-size: 13px; }
+.detail-stage-flakes b { position: absolute; left: 0; top: 0; font-weight: 400; offset-path: ellipse(46% 42% at 50% 50%); offset-rotate: 0deg; animation: detailStageOrbit 14s linear infinite; }
+.detail-stage-flakes b:nth-child(2) { animation-delay: -1.4s; } .detail-stage-flakes b:nth-child(3) { animation-delay: -2.8s; }
+.detail-stage-flakes b:nth-child(4) { animation-delay: -4.2s; } .detail-stage-flakes b:nth-child(5) { animation-delay: -5.6s; }
+.detail-stage-flakes b:nth-child(6) { animation-delay: -7s; } .detail-stage-flakes b:nth-child(7) { animation-delay: -8.4s; }
+.detail-stage-flakes b:nth-child(8) { animation-delay: -9.8s; } .detail-stage-flakes b:nth-child(9) { animation-delay: -11.2s; }
+.detail-stage-flakes b:nth-child(10) { animation-delay: -12.6s; }
+.detail-stage--fire .detail-stage-platform-img, .detail-stage-flakes { position: absolute; left: 50%; bottom: 7%; z-index: 5; width: 132%; aspect-ratio: 2.9; transform: translateX(-50%); pointer-events: none; color: rgba(224,242,254,.9); font-size: 13px; }
+.detail-stage-flakes b { position: absolute; left: 0; top: 0; font-weight: 400; offset-path: ellipse(46% 42% at 50% 50%); offset-rotate: 0deg; animation: detailStageOrbit 14s linear infinite; }
+.detail-stage-flakes b:nth-child(2) { animation-delay: -1.4s; } .detail-stage-flakes b:nth-child(3) { animation-delay: -2.8s; }
+.detail-stage-flakes b:nth-child(4) { animation-delay: -4.2s; } .detail-stage-flakes b:nth-child(5) { animation-delay: -5.6s; }
+.detail-stage-flakes b:nth-child(6) { animation-delay: -7s; } .detail-stage-flakes b:nth-child(7) { animation-delay: -8.4s; }
+.detail-stage-flakes b:nth-child(8) { animation-delay: -9.8s; } .detail-stage-flakes b:nth-child(9) { animation-delay: -11.2s; }
+.detail-stage-flakes b:nth-child(10) { animation-delay: -12.6s; }
+.detail-stage--fire .detail-stage-orbit i { filter: hue-rotate(155deg) saturate(1.25) drop-shadow(0 0 8px rgba(249,115,22,.65)); }
 .detail-stage--lightning .detail-stage-platform-img, .detail-stage--lightning .detail-stage-orbit i { filter: hue-rotate(48deg) saturate(1.35) brightness(1.08) drop-shadow(0 0 8px rgba(250,204,21,.65)); }
 @keyframes detailStageFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @keyframes detailStagePlatform { 0%,100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.025); } }
