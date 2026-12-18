@@ -304,7 +304,7 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
 
 /* v114: Nữ Hoàng Băng Giá dùng GIF động thay lớp mí/gậy/cánh CSS. */
 
-/* v143: chi tiết tem GIF — nhân vật bay trên bệ băng như demo 3D Nữ Hoàng. */
+/* v143-v144: chi tiết tem GIF — nhân vật bay trên bệ băng như demo 3D Nữ Hoàng. */
 .detail-stage { isolation: isolate; }
 .detail-stage-character { padding-bottom: 13%; animation: detailStageFloat 2.6s ease-in-out infinite; filter: drop-shadow(0 8px 10px rgba(56,189,248,.35)); }
 .detail-stage-platform-img {
@@ -330,6 +330,8 @@ body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, san
 .detail-stage-orbit i:nth-child(6) { right: 0; top: 42%; height: 26px; animation-delay: -1.3s; }
 .detail-stage-orbit i:nth-child(7) { right: 18%; bottom: -4%; height: 24px; animation-delay: -1.5s; }
 .detail-stage-orbit i:nth-child(8) { left: 18%; bottom: -4%; height: 24px; animation-delay: -1.7s; }
+.detail-stage--fire .detail-stage-platform-img, .detail-stage--fire .detail-stage-orbit i { filter: hue-rotate(155deg) saturate(1.25) drop-shadow(0 0 8px rgba(249,115,22,.65)); }
+.detail-stage--lightning .detail-stage-platform-img, .detail-stage--lightning .detail-stage-orbit i { filter: hue-rotate(48deg) saturate(1.35) brightness(1.08) drop-shadow(0 0 8px rgba(250,204,21,.65)); }
 @keyframes detailStageFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @keyframes detailStagePlatform { 0%,100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.025); } }
 @keyframes detailStageCube { from { transform: translateY(2px) rotate(-4deg) scale(.92); } to { transform: translateY(-5px) rotate(5deg) scale(1.08); } }
