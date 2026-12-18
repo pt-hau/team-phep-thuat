@@ -336,8 +336,17 @@ export function Battle5v5Page({ state, defsMap, teamSlots, equipOf, quoteFxOn, o
               {/* Bóng/vòng chân nhẹ: tem đứng trên nền cảnh như chiến trường thật. */}
               <span aria-hidden className="pointer-events-none absolute -bottom-1 left-1/2 h-[16%] w-[118%] -translate-x-1/2 rounded-[50%] bg-black/45 blur-[3px]" />
               <span aria-hidden className={`pointer-events-none absolute -bottom-1 left-1/2 h-[16%] w-[118%] -translate-x-1/2 rounded-[50%] ring-1 ${u.unit.side === 'player' ? 'ring-sky-300/50' : 'ring-rose-300/50'}`} />
-              <div className="relative mb-0.5 h-1.5 overflow-hidden rounded-full bg-black/60 ring-1 ring-white/25">
+              {/* v142: tem GIF tên + thanh máu kèm số máu ngay trên đầu
+                  nhân vật, không còn tên/số máu dưới chân. */}
+              {animated ? (
+                <p data-testid={`b5-name-above-${u.unit.uid}`} className="relative mb-0.5 truncate rounded bg-black/50 px-0.5 text-center text-[9px] font-black leading-tight text-white sm:text-[10px]">{u.unit.name.replace(/ ✦$/, '')}</p>
+              ) : null}
+              <div data-testid={`b5-hp-bar-${u.unit.uid}`} data-hp-position={animated ? 'above-head' : 'above-card'}
+                className={`relative mb-0.5 overflow-hidden rounded-full bg-black/60 ring-1 ring-white/25 ${animated ? 'h-3.5' : 'h-1.5'}`}>
                 <div className="h-full bg-rose-500 transition-all duration-150" style={{ width: `${(u.unit.hp / u.unit.maxHp) * 100}%` }} />
+                {animated ? (
+                  <span className="absolute inset-0 flex items-center justify-center text-[8px] font-black leading-none text-white" style={{ textShadow: '0 1px 2px rgba(0,0,0,.9)' }}>{u.unit.hp}/{u.unit.maxHp}</span>
+                ) : null}
               </div>
               <div className="mb-0.5 h-1 overflow-hidden rounded-full bg-black/60">
                 <div className="h-full bg-amber-300 transition-all duration-150" style={{ width: `${(u.unit.energy / u.unit.maxEnergy) * 100}%` }} />
@@ -360,8 +369,10 @@ export function Battle5v5Page({ state, defsMap, teamSlots, equipOf, quoteFxOn, o
                   <div className="h-full bg-amber-300" style={{ width: `${castPct}%` }} />
                 </div>
               ) : null}
-              <p className="relative mt-0.5 truncate rounded bg-black/50 px-0.5 text-center text-[9px] font-black leading-tight text-white sm:text-[10px]">{u.unit.name.replace(/ ✦$/, '')}</p>
-              <p className="relative text-center text-[8px] font-bold leading-tight text-white [text-shadow:0_1px_3px_rgba(0,0,0,.9)]">{u.unit.hp}/{u.unit.maxHp}</p>
+              {animated ? null : <>
+                <p className="relative mt-0.5 truncate rounded bg-black/50 px-0.5 text-center text-[9px] font-black leading-tight text-white sm:text-[10px]">{u.unit.name.replace(/ ✦$/, '')}</p>
+                <p className="relative text-center text-[8px] font-bold leading-tight text-white [text-shadow:0_1px_3px_rgba(0,0,0,.9)]">{u.unit.hp}/{u.unit.maxHp}</p>
+              </>}
             </div>
           )
         })}

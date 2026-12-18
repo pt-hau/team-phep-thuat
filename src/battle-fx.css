@@ -18,6 +18,9 @@
 /* ---------- THANH MÁU ĐỎ (rộng bằng đúng card nhân vật) ---------- */
 .bfx-hp { height: 12px; border-radius: 9999px; background: rgba(0, 0, 0, .62); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .55), 0 1px 3px rgba(0, 0, 0, .45); overflow: hidden; position: relative; }
 .bfx-hp-fill { height: 100%; border-radius: 9999px; background: linear-gradient(180deg, #fb7185, #e11d48 55%, #9f1239); }
+/* v142: tem GIF thanh máu trên đầu nhân vật — nằm trong thẻ, rộng
+   bằng thẻ, sát trên ảnh, không tràn/không che nhân vật. */
+.nft-root .battle-unit .bfx-hp.bfx-hp--above-head { width: 100%; margin-top: .15rem; }
 
 /* ---------- VÒNG NĂNG LƯỢNG VÀNG QUANH CARD ----------
    Vòng = padding 2px của wrapper (v70: mỏng lại từ 5px), nền conic-gradient: phần vàng = góc
